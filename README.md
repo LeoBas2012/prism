@@ -34,8 +34,10 @@ L'installer non è firmato con un certificato: se compare SmartScreen, "Ulterior
 
 ## Registrarsi
 
-Serve il **codice invito** di un server: chi è già dentro lo trova con "Invita amici".
-Si inserisce il codice, si sceglie nome, email e password, e si è subito nel server.
+Chiunque può creare un account con nome, email e password, e conferma l'email. Ha un suo server, in cui può invitare altri.
+Per entrare nel server di un amico serve il suo **codice invito** ("Invita amici"): si inserisce con **+** nella barra dei server.
+
+I limiti, per proteggere la quota gratuita di Supabase: 100 account in totale, 3 server per account, 200 MB di allegati per account.
 
 ## Sviluppo
 

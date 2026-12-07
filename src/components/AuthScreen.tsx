@@ -2,8 +2,7 @@ import { motion } from "framer-motion";
 import { Eye, EyeOff } from "lucide-react";
 import { type FormEvent, useState } from "react";
 import { supabase } from "../services/supabase";
-import { useApp } from "../stores/app";
-import { COLORS, joinServer } from "../stores/data";
+import { COLORS } from "../stores/data";
 import { PrismLogo } from "./PrismLogo";
 import { Recovery } from "./Recovery";
 
@@ -31,22 +30,17 @@ export function AuthScreen() {
     const password = String(form.get("password"));
     setBusy(true);
     setError("");
-    const code = String(form.get("invite") ?? "").trim();
-    if (signup) {
-      const { data: valid } = await supabase.rpc("check_invite", { code });
-      if (valid === false) {
-        setBusy(false);
-        return setError("Codice invito non valido: chiedine uno a chi ti ha invitato.");
-      }
-    }
-    const { error } = signup
-      ? await supabase.auth.signUp({ email, password, options: { data: { username: String(form.get("username")).trim(), color, invite_code: code } } })
+    const { data, error } = signup
+      ? await supabase.auth.signUp({ email, password, options: { data: { username: String(form.get("username")).trim(), color } } })
       : await supabase.auth.signInWithPassword({ email, password });
     setBusy(false);
-    // Appena registrato si è già nel server di chi ha dato il codice.
-    if (!error && signup && code) await joinServer(code).then(useApp.getState().selectServer, () => {});
     // Il database rifiuta un username già preso con un errore generico.
-    if (error) setError(messages[error.code ?? ""] ?? (error.message.includes("Database error") ? "Username già in uso, scegline un altro." : error.message));
+    if (error) return setError(messages[error.code ?? ""] ?? (error.message.includes("Database error") ? "Username già in uso, scegline un altro." : error.message));
+    // Con la conferma email attiva non c'è ancora una sessione: si torna all'accesso con un avviso.
+    if (signup && !data.session) {
+      setSignup(false);
+      setNotice("Ti abbiamo mandato un'email: conferma l'account, poi accedi.");
+    }
   };
 
   if (forgot)
@@ -69,7 +63,6 @@ export function AuthScreen() {
           <PrismLogo size={56} />
           <h1 className="font-display text-lg font-semibold">{signup ? "Crea il tuo account" : "Bentornato su Prism"}</h1>
         </div>
-        {signup && <input name="invite" maxLength={20} autoFocus placeholder="Codice invito" aria-label="Codice invito" className={field} />}
         {signup && <input name="username" required minLength={2} maxLength={32} placeholder="Username" aria-label="Username" className={field} />}
         <input name="email" type="email" required placeholder="Email" aria-label="Email" className={field} />
         <div className="relative">
