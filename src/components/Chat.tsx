@@ -9,6 +9,7 @@ import { useMessages } from "../stores/messages";
 import type { Channel, Message } from "../types";
 import { Avatar } from "./Avatar";
 import { IconButton } from "./IconButton";
+import { TypingLine, useSendTyping } from "./Typing";
 
 const time = new Intl.DateTimeFormat("it-IT", { hour: "2-digit", minute: "2-digit" });
 const day = new Intl.DateTimeFormat("it-IT", { day: "numeric", month: "long", year: "numeric" });
@@ -105,6 +106,7 @@ function Row({ message, grouped }: { message: Message; grouped: boolean }) {
 
 function Composer({ channelId, label }: { channelId: string; label: string }) {
   const [text, setText] = useState("");
+  const typing = useSendTyping(channelId);
   const send = async () => {
     const content = text.trim();
     if (!content) return;
@@ -112,6 +114,8 @@ function Composer({ channelId, label }: { channelId: string; label: string }) {
     if (!(await useMessages.getState().send(channelId, content))) setText(content);
   };
   return (
+    <>
+    <TypingLine channelId={channelId} />
     <div className="glass-raised mx-4 mb-4 flex items-end gap-2 rounded-2xl px-4 py-2.5 transition-shadow focus-within:border-violet/60 focus-within:shadow-[0_0_28px_-6px_rgb(139_92_246/0.8)]">
       <textarea
         rows={1}
@@ -119,7 +123,10 @@ function Composer({ channelId, label }: { channelId: string; label: string }) {
         maxLength={MAX}
         placeholder={label}
         aria-label={label}
-        onChange={(e) => setText(e.target.value)}
+        onChange={(e) => {
+          setText(e.target.value);
+          if (e.target.value.trim()) typing();
+        }}
         onKeyDown={(e) => {
           if (isSubmit(e)) {
             e.preventDefault();
@@ -130,6 +137,7 @@ function Composer({ channelId, label }: { channelId: string; label: string }) {
       />
       <IconButton label="Invia" onClick={() => void send()}><SendHorizontal size={17} /></IconButton>
     </div>
+    </>
   );
 }
 

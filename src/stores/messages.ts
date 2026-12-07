@@ -2,6 +2,7 @@ import { create } from "zustand";
 import { must, supabase } from "../services/supabase";
 import type { Message } from "../types";
 import { useData } from "./data";
+import { stopTyping } from "./typing";
 
 // Le conversazioni dirette hanno id "dm-<utente>" e vivono in una tabella a parte.
 const peerOf = (channelId: string) => (channelId.startsWith("dm-") ? channelId.slice(3) : null);
@@ -102,7 +103,9 @@ export function subscribeRealtime() {
     const r = p.new as Row;
     const me = useData.getState().me.id;
     const channelId = table === "messages" ? r.channel_id! : `dm-${r.author_id === me ? r.recipient_id : r.author_id}`;
-    if (!useData.getState().users[r.author_id]) reloadData();
+    stopTyping(channelId, r.author_id);
+    // Autore o contatto nuovo: ricarica profili e conversazioni.
+    if (!useData.getState().users[r.author_id] || table === "direct_messages") reloadData();
     if (byChannel[channelId]) void load(channelId);
   };
 
@@ -110,6 +113,7 @@ export function subscribeRealtime() {
     .channel("db")
     .on("postgres_changes", { event: "*", schema: "public", table: "messages" }, onMessage("messages"))
     .on("postgres_changes", { event: "*", schema: "public", table: "direct_messages" }, onMessage("direct_messages"))
+    .on("postgres_changes", { event: "*", schema: "public", table: "servers" }, reloadData)
     .on("postgres_changes", { event: "*", schema: "public", table: "channels" }, reloadData)
     .on("postgres_changes", { event: "*", schema: "public", table: "server_members" }, reloadData)
     .subscribe((status) => {

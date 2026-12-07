@@ -2,10 +2,11 @@ import { AnimatePresence, motion } from "framer-motion";
 import { useState } from "react";
 import { createPortal } from "react-dom";
 import { useApp, useCurrent } from "../stores/app";
-import { HOME, useData } from "../stores/data";
+import { HOME, removeMember, useData } from "../stores/data";
 import type { User } from "../types";
 import { primary } from "./AuthScreen";
 import { Avatar } from "./Avatar";
+import { DangerButton } from "./DangerButton";
 
 export function MemberList() {
   const { server } = useCurrent();
@@ -59,6 +60,17 @@ export function MemberList() {
                   <button className={`${primary} mt-3`} onClick={() => useApp.getState().openChannel(HOME, `dm-${card.user.id}`)}>
                     Scrivi in privato
                   </button>
+                )}
+                {server.ownerId === me.id && card.user.id !== me.id && (
+                  <DangerButton
+                    key={card.user.id}
+                    label="Espelli"
+                    confirm="Confermi? Rigenera poi il codice invito"
+                    action={async () => {
+                      await removeMember(server.id, card.user.id);
+                      setCard(null);
+                    }}
+                  />
                 )}
               </div>
             </motion.div>

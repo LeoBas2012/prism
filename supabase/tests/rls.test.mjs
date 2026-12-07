@@ -75,6 +75,74 @@ try {
   await denied(estraneo.c.from("direct_messages").insert({ recipient_id: anna.id, content: "spam" }).select(), "DM senza server in comune");
   await denied(estraneo.c.from("profiles").select().eq("id", anna.id), "estraneo legge i profili");
 
+  // --- Risposte e reazioni
+  const [reply] = await rows(bruno.c.from("messages").insert({ channel_id: text.id, content: "re", reply_to_id: msg.id }).select());
+  const [other] = await rows(anna.c.from("channels").insert({ server_id: sid, name: "altro", kind: "text" }).select());
+  await denied(bruno.c.from("messages").insert({ channel_id: other.id, content: "x", reply_to_id: msg.id }).select(), "risposta a un altro canale");
+  const [reaction] = await rows(bruno.c.from("message_reactions").insert({ message_id: msg.id, emoji: "👍" }).select());
+  await denied(bruno.c.from("message_reactions").insert({ message_id: msg.id, emoji: "👍" }).select(), "reazione doppia");
+  await denied(estraneo.c.from("message_reactions").insert({ message_id: msg.id, emoji: "💀" }).select(), "estraneo reagisce");
+  await denied(estraneo.c.from("message_reactions").insert({ dm_id: dm.id, emoji: "💀" }).select(), "estraneo reagisce a un DM");
+  await denied(estraneo.c.from("message_reactions").select(), "estraneo legge reazioni");
+  await denied(anna.c.from("message_reactions").delete().eq("id", reaction.id).select(), "tolgo reazione altrui");
+  await rows(anna.c.from("messages").delete().eq("id", msg.id).select());
+  const [orphan] = await rows(bruno.c.from("messages").select().eq("id", reply.id));
+  assert.equal(orphan.reply_to_id, null);
+  assert.equal(orphan.edited_at, null, "perdere la citazione non è una modifica");
+
+  // --- Storage e avatar
+  const png = new Blob([Uint8Array.from(atob("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=="), (c) => c.charCodeAt(0))], { type: "image/png" });
+  const bucket = (u) => u.c.storage.from("attachments");
+  const path = `avatars/${anna.id}/${run}.png`;
+  assert.ifError((await bucket(anna).upload(path, png)).error);
+  const publicUrl = bucket(anna).getPublicUrl(path).data.publicUrl;
+  assert.equal((await fetch(publicUrl)).status, 200);
+  assert.ok((await bucket(bruno).upload(`avatars/${anna.id}/x.png`, png)).error, "carico nella cartella altrui");
+  assert.ok((await bucket(anna).upload(`altro/${anna.id}/x.png`, png)).error, "cartella non prevista");
+  assert.ok((await bucket(anna).upload(`chat/${anna.id}/x.html`, new Blob(["<b>"], { type: "text/html" }))).error, "tipo vietato");
+  assert.ok((await bucket(anna).upload(`chat/${anna.id}/big.png`, new Blob([new Uint8Array(11e6)], { type: "image/png" }))).error, "oltre 10MB");
+  await bucket(bruno).remove([path]);
+  assert.equal((await bucket(anna).list(`avatars/${anna.id}`)).data.length, 1, "elimino file altrui");
+  await rows(anna.c.from("profiles").update({ avatar_url: publicUrl }).eq("id", anna.id).select());
+  await denied(bruno.c.from("profiles").update({ avatar_url: publicUrl }).eq("id", bruno.id).select(), "avatar di un altro");
+  await denied(bruno.c.from("profiles").update({ avatar_url: "https://evil.example/x.png" }).eq("id", bruno.id).select(), "avatar esterno");
+  await bucket(anna).remove([path]);
+
+  // --- Canali realtime privati
+  const join = (u, topic) =>
+    new Promise((resolve) => {
+      const ch = u.c.channel(topic, { config: { private: true } });
+      ch.subscribe((s) => {
+        if (s === "SUBSCRIBED" || s === "CHANNEL_ERROR" || s === "TIMED_OUT") {
+          resolve(s === "SUBSCRIBED");
+          void u.c.removeChannel(ch);
+        }
+      });
+    });
+  assert.ok(await join(bruno, `server:${sid}`), "il membro entra");
+  assert.ok(!(await join(estraneo, `server:${sid}`)), "estraneo ascolta la presenza");
+  const pair = `dm:${[anna.id, bruno.id].sort().join(":")}`;
+  assert.ok(await join(anna, pair));
+  assert.ok(!(await join(estraneo, pair)), "estraneo ascolta un DM");
+
+  // --- Gestione server
+  await denied(bruno.c.rpc("regenerate_invite", { sid }), "non proprietario rigenera");
+  await denied(bruno.c.from("servers").delete().eq("id", sid).select(), "non proprietario elimina");
+  await denied(anna.c.from("server_members").delete().eq("user_id", anna.id).select(), "il proprietario non può uscire");
+  const code = await rows(anna.c.rpc("regenerate_invite", { sid }));
+  assert.notEqual(code, server.invite_code);
+  await denied(estraneo.c.rpc("join_server", { code: server.invite_code }), "vecchio codice");
+  await rows(estraneo.c.rpc("join_server", { code }));
+  await denied(estraneo.c.from("server_members").delete().eq("user_id", bruno.id).select(), "un membro espelle");
+  await rows(estraneo.c.from("server_members").delete().eq("user_id", estraneo.id).select()); // esce
+  assert.equal((await rows(estraneo.c.from("servers").select())).length, 0);
+  assert.equal((await rows(anna.c.from("server_members").delete().eq("user_id", bruno.id).select())).length, 1); // espulso
+  await denied(bruno.c.from("messages").select(), "l'espulso legge ancora");
+  assert.ok(!(await join(bruno, `server:${sid}`)), "l'espulso ascolta ancora");
+  assert.equal((await rows(anna.c.from("profiles").select().eq("id", bruno.id))).length, 1, "l'autore resta riconoscibile");
+  await rows(anna.c.from("servers").delete().eq("id", sid).select());
+  assert.equal((await rows(anna.c.from("channels").select())).length, 0);
+
   console.log("RLS e Realtime: tutto ok");
 } catch (e) {
   console.error(e);

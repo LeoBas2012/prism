@@ -2,9 +2,10 @@ import { motion } from "framer-motion";
 import { type FormEvent, type ReactNode, useState } from "react";
 import { createPortal } from "react-dom";
 import { useApp } from "../stores/app";
-import { createChannel, createServer, joinServer } from "../stores/data";
+import { createChannel, createServer, deleteServer, joinServer, regenerateInvite, removeMember, HOME, useData } from "../stores/data";
 import type { Server } from "../types";
 import { field, primary } from "./AuthScreen";
+import { DangerButton } from "./DangerButton";
 
 function Modal({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {
   return createPortal(
@@ -93,6 +94,7 @@ export function AddChannelDialog({ server, onClose }: { server: Server; onClose:
 
 export function InviteDialog({ server, onClose }: { server: Server; onClose: () => void }) {
   const [copied, setCopied] = useState(false);
+  const owner = useData((s) => s.me.id === server.ownerId);
   return (
     <Modal title={`Invita in ${server.name}`} onClose={onClose}>
       <p className="text-sm text-zinc-400">Manda questo codice agli amici: lo incollano premendo + nella barra dei server.</p>
@@ -100,6 +102,40 @@ export function InviteDialog({ server, onClose }: { server: Server; onClose: () 
       <button autoFocus className={primary} onClick={() => void navigator.clipboard.writeText(server.inviteCode).then(() => setCopied(true))}>
         {copied ? "Copiato" : "Copia codice"}
       </button>
+      {owner && (
+        <DangerButton
+          label="Rigenera codice"
+          confirm="Il vecchio codice smetterà di funzionare: confermi?"
+          action={async () => {
+            await regenerateInvite(server.id);
+            setCopied(false);
+          }}
+        />
+      )}
+    </Modal>
+  );
+}
+
+export function ServerDialog({ server, onClose }: { server: Server; onClose: () => void }) {
+  const myId = useData((s) => s.me.id);
+  const owner = server.ownerId === myId;
+  const done = () => {
+    useApp.getState().selectServer(HOME);
+    onClose();
+  };
+  return (
+    <Modal title={server.name} onClose={onClose}>
+      <p className="text-sm text-zinc-400">
+        {owner ? "Eliminando il server cancelli per tutti canali e messaggi. Non si può annullare." : "Per rientrare ti servirà un codice invito."}
+      </p>
+      <DangerButton
+        label={owner ? "Elimina server" : "Esci dal server"}
+        confirm={owner ? "Sì, elimina definitivamente" : "Sì, esci"}
+        action={async () => {
+          await (owner ? deleteServer(server.id) : removeMember(server.id, myId));
+          done();
+        }}
+      />
     </Modal>
   );
 }

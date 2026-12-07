@@ -1,6 +1,6 @@
-// Rilascia un token LiveKit solo a chi può vedere quel canale vocale.
+// Rilascia un token LiveKit solo a chi può vedere quel canale vocale, e scollega chi viene espulso.
 import { createClient } from "npm:@supabase/supabase-js@2";
-import { AccessToken } from "npm:livekit-server-sdk@2";
+import { AccessToken, RoomServiceClient } from "npm:livekit-server-sdk@2";
 
 const cors = {
   "Access-Control-Allow-Origin": "*",
@@ -17,16 +17,30 @@ Deno.serve(async (req) => {
   const { data: auth } = await supabase.auth.getUser(authorization.replace("Bearer ", ""));
   if (!auth.user) return reply({ error: "Non autenticato" }, 401);
 
-  const { channelId } = await req.json().catch(() => ({}));
+  const { channelId, kick } = await req.json().catch(() => ({}));
+  const key = Deno.env.get("LIVEKIT_API_KEY");
+  const secret = Deno.env.get("LIVEKIT_API_SECRET");
+  const url = Deno.env.get("LIVEKIT_URL");
+  if (!key || !secret || !url) return reply({ error: "LiveKit non configurato" }, 500);
+
+  if (kick) {
+    // Solo il proprietario, e solo per chi non è (più) membro.
+    const { data: server } = await supabase.from("servers").select("channels(id, kind)")
+      .eq("id", kick.serverId).eq("owner_id", auth.user.id).maybeSingle();
+    const { data: member } = await supabase.from("server_members").select("user_id")
+      .eq("server_id", kick.serverId).eq("user_id", kick.userId).maybeSingle();
+    if (!server || member) return reply({ error: "Non consentito" }, 403);
+    const rooms = new RoomServiceClient(url.replace(/^ws/, "http"), key, secret);
+    // Errore atteso per le stanze in cui non si trova.
+    await Promise.allSettled(server.channels.filter((c) => c.kind === "voice").map((c) => rooms.removeParticipant(c.id, kick.userId)));
+    return reply({ ok: true });
+  }
   // La query passa dalle policy: un non membro non trova il canale.
   const { data: channel } = await supabase.from("channels").select("id").eq("id", channelId).eq("kind", "voice").maybeSingle();
   if (!channel) return reply({ error: "Canale non accessibile" }, 403);
 
-  const key = Deno.env.get("LIVEKIT_API_KEY");
-  const secret = Deno.env.get("LIVEKIT_API_SECRET");
-  if (!key || !secret) return reply({ error: "LiveKit non configurato" }, 500);
-
-  const token = new AccessToken(key, secret, { identity: auth.user.id, ttl: "10m" });
+  // Serve solo per collegarsi: breve, così un espulso non può riusarlo.
+  const token = new AccessToken(key, secret, { identity: auth.user.id, ttl: "1m" });
   token.addGrant({ roomJoin: true, room: channel.id, canPublish: true, canSubscribe: true });
   return reply({ token: await token.toJwt() });
 });

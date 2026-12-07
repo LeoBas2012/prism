@@ -1,7 +1,8 @@
 import { type Participant, Room, RoomEvent, Track } from "livekit-client";
 import { create } from "zustand";
 import { must, supabase } from "../services/supabase";
-import { useApp } from "./app";
+import { channelsOf, useApp } from "./app";
+import { useData } from "./data";
 
 interface VoiceState {
   channelId: string | null;
@@ -77,6 +78,12 @@ export const useVoice = create<VoiceState>()((set, get) => ({
     await old?.disconnect();
   },
 }));
+
+// Server lasciato, eliminato o espulsione: si esce anche dalla voce.
+useData.subscribe((s) => {
+  const { channelId, leave } = useVoice.getState();
+  if (channelId && !s.servers.some((server) => channelsOf(server).some((c) => c.id === channelId))) void leave();
+});
 
 // Mute e deafen della barra utente comandano l'audio vero.
 useApp.subscribe((s, prev) => {

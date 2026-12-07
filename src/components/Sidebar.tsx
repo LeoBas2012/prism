@@ -1,5 +1,5 @@
 import { AnimatePresence, motion } from "framer-motion";
-import { Hash, HeadphoneOff, Headphones, LogOut, Mic, MicOff, PhoneOff, Plus, Settings, UserPlus, Volume2 } from "lucide-react";
+import { Hash, HeadphoneOff, Headphones, Ellipsis, LogOut, Mic, MicOff, PhoneOff, Plus, Settings, UserPlus, Volume2 } from "lucide-react";
 import { useState } from "react";
 import { supabase } from "../services/supabase";
 import { channelsOf, useApp, useCurrent } from "../stores/app";
@@ -7,7 +7,7 @@ import { useData } from "../stores/data";
 import { useVoice } from "../stores/voice";
 import type { Channel } from "../types";
 import { Avatar } from "./Avatar";
-import { AddChannelDialog, InviteDialog } from "./Dialogs";
+import { AddChannelDialog, InviteDialog, ServerDialog } from "./Dialogs";
 import { IconButton } from "./IconButton";
 
 function ChannelRow({ channel, active }: { channel: Channel; active: boolean }) {
@@ -118,13 +118,17 @@ function UserBar() {
 export function Sidebar() {
   const { server, channel } = useCurrent();
   const myId = useData((s) => s.me.id);
-  const [dialog, setDialog] = useState<"channel" | "invite" | null>(null);
+  // Legato al server: se quello sparisce (espulsione), il dialogo non passa a un altro.
+  const [open, setOpen] = useState<{ kind: "channel" | "invite" | "server"; serverId: string } | null>(null);
+  const dialog = open?.serverId === server.id ? open.kind : null;
+  const setDialog = (kind: "channel" | "invite" | "server" | null) => setOpen(kind && { kind, serverId: server.id });
   return (
     <aside className="glass flex w-64 shrink-0 flex-col border-y-0">
       <header className="flex h-13 shrink-0 items-center gap-1 border-b border-white/10 px-3">
         <h1 className="mr-auto truncate pl-1 font-display text-sm font-semibold">{server.name}</h1>
         {server.ownerId && <IconButton label="Invita amici" onClick={() => setDialog("invite")}><UserPlus size={16} /></IconButton>}
         {server.ownerId === myId && <IconButton label="Crea canale" onClick={() => setDialog("channel")}><Plus size={17} /></IconButton>}
+        {server.ownerId && <IconButton label="Opzioni server" onClick={() => setDialog("server")}><Ellipsis size={17} /></IconButton>}
       </header>
       <div className="flex-1 overflow-y-auto px-2 py-2">
         {server.categories.map((category) => (
@@ -142,6 +146,7 @@ export function Sidebar() {
       <UserBar />
       {dialog === "channel" && <AddChannelDialog server={server} onClose={() => setDialog(null)} />}
       {dialog === "invite" && <InviteDialog server={server} onClose={() => setDialog(null)} />}
+      {dialog === "server" && <ServerDialog server={server} onClose={() => setDialog(null)} />}
     </aside>
   );
 }
