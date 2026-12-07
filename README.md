@@ -1,46 +1,93 @@
+<div align="center">
+
+<img src="assets/prism-icon.svg" width="96" alt="">
+
 # Prism
 
-Chat desktop in stile "Dark Liquid Glass": Tauri v2, React, TypeScript, SQLite.
+**Chat desktop per il tuo gruppo di amici, in stile "Dark Liquid Glass".**
 
-## Comandi
+Server, canali, messaggi diretti, vocale e condivisione schermo.
+Tauri v2 · React · TypeScript · Supabase · LiveKit
+
+<img src="docs/images/chat.png" width="900" alt="Un canale testuale di Prism">
+
+</div>
+
+## Cosa fa
+
+- **Server e canali** testuali e vocali, ingresso con codice invito
+- **Chat in tempo reale** con Markdown, risposte, reazioni, emoji, menzioni, allegati e immagini
+- **Messaggi diretti**, presenza online e "sta scrivendo"
+- **Vocale** con condivisione schermo, scelta dei dispositivi e volume per persona
+- **Suoni e notifiche di Windows** per messaggi diretti e menzioni
+- **Ricerca rapida** con Ctrl K
+- **Aggiornamenti automatici** da GitHub Releases
+
+| Accesso | Ricerca rapida |
+| --- | --- |
+| <img src="docs/images/accesso.png" alt="Schermata di accesso"> | <img src="docs/images/ricerca.png" alt="Ricerca rapida"> |
+
+## Installazione (Windows)
+
+Scarica `Prism_x.y.z_x64-setup.exe` dall'ultima [release](../../releases/latest).
+L'installer non è firmato con un certificato: se compare SmartScreen, "Ulteriori informazioni" → "Esegui comunque".
+
+## Sviluppo
+
+Servono Node.js, Rust e gli strumenti C++ di Visual Studio, più un progetto
+[Supabase](https://supabase.com) e uno [LiveKit](https://livekit.io).
 
     npm install
-    npm run tauri dev      # app in sviluppo
-    npm run tauri build    # installer in src-tauri/target/release/bundle
+    cp .env.example .env     # poi inserire i propri valori
+    npm run tauri dev        # app in sviluppo
+    npm run tauri build      # installer in src-tauri/target/release/bundle
+
+Per preparare Supabase:
+
+    npx supabase login
+    npx supabase link --project-ref <ref>
+    npx supabase db push
+    npx supabase secrets set LIVEKIT_API_KEY=... LIVEKIT_API_SECRET=...
+    npx supabase functions deploy livekit-token
+
+Test:
+
     cargo test --manifest-path src-tauri/Cargo.toml
-
-Servono Node.js, Rust, (su Windows) gli strumenti C++ di Visual Studio e un file `.env` con
-`VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY` e `VITE_LIVEKIT_URL`.
-
+    node src/services/alerts.test.mjs
     node --env-file=.env supabase/tests/rls.test.mjs   # sicurezza e realtime sul progetto collegato
 
 ## Struttura
 
     src/components   interfaccia
     src/stores       stato (Zustand)
-    src/services     Supabase e impostazioni locali
+    src/services     Supabase, suoni, notifiche, impostazioni locali
     supabase         migrazioni, funzione livekit-token, test
     src-tauri/src    impostazioni locali in SQLite
 
-Account, server e messaggi stanno su Supabase; le impostazioni in `%APPDATA%pp.prism.chatprism.db`.
+Account, server e messaggi stanno su Supabase; le impostazioni in `%APPDATA%\app.prism.chat\prism.db`.
 
-## Aggiornamenti (GitHub Releases)
+## Segreti
 
-L'app controlla all'avvio se c'è una versione nuova e mostra "Aggiorna" nella barra del titolo.
+`.env` e la chiave di firma non vanno mai in Git. Nell'app finiscono solo le variabili `VITE_*`
+(indirizzi e chiave `anon`, pubblici per natura: i dati sono protetti dalle policy RLS).
+I segreti di LiveKit restano nella funzione Supabase.
 
-1. Una volta sola: in `src-tauri/tauri.conf.json` sostituire `OWNER/prism` con il repository GitHub
-   (deve essere pubblico, altrimenti l'app non può scaricare).
-2. Alzare la versione in `tauri.conf.json`, `Cargo.toml` e `package.json`.
-3. In PowerShell:
+## Pubblicare un aggiornamento
+
+All'avvio l'app controlla se c'è una versione nuova e mostra "Aggiorna" nella barra del titolo.
+Funziona solo con il repository **pubblico**: da privato GitHub non lascia scaricare le release.
+
+1. Alzare la versione in `src-tauri/tauri.conf.json`, `Cargo.toml` e `package.json`.
+2. In PowerShell:
 
        $env:TAURI_SIGNING_PRIVATE_KEY = "$HOME\.tauri\prism.key"
        $env:TAURI_SIGNING_PRIVATE_KEY_PASSWORD = ""
        npm run release
 
-4. Creare la release con tag `v<versione>` allegando i due installer e `latest.json`
+3. Creare la release con tag `v<versione>` allegando i due installer, e `latest.json`
    (da `src-tauri/target/release/bundle`).
 
-La chiave `~/.tauri/prism.key` non va in Git. Va conservata: senza, le app installate rifiutano gli aggiornamenti.
+La chiave `~/.tauri/prism.key` va conservata: senza, le app installate rifiutano gli aggiornamenti.
 
 ## Password dimenticata
 
