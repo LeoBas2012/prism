@@ -32,6 +32,11 @@ Tauri v2 · React · TypeScript · Supabase · LiveKit
 Scarica `Prism_x.y.z_x64-setup.exe` dall'ultima [release](../../releases/latest).
 L'installer non è firmato con un certificato: se compare SmartScreen, "Ulteriori informazioni" → "Esegui comunque".
 
+## Registrarsi
+
+Serve il **codice invito** di un server: chi è già dentro lo trova con "Invita amici".
+Si inserisce il codice, si sceglie nome, email e password, e si è subito nel server.
+
 ## Sviluppo
 
 Servono Node.js, Rust e gli strumenti C++ di Visual Studio, più un progetto

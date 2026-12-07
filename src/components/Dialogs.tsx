@@ -97,7 +97,7 @@ export function InviteDialog({ server, onClose }: { server: Server; onClose: () 
   const owner = useData((s) => s.me.id === server.ownerId);
   return (
     <Modal title={`Invita in ${server.name}`} onClose={onClose}>
-      <p className="text-sm text-zinc-400">Manda questo codice agli amici: lo incollano premendo + nella barra dei server.</p>
+      <p className="text-sm text-zinc-400">Manda questo codice agli amici: lo inseriscono quando si registrano, oppure premendo + se hanno già un account.</p>
       <code className="block rounded-lg bg-black/40 py-2 text-center text-lg tracking-widest select-text">{server.inviteCode}</code>
       <button autoFocus className={primary} onClick={() => void navigator.clipboard.writeText(server.inviteCode).then(() => setCopied(true))}>
         {copied ? "Copiato" : "Copia codice"}

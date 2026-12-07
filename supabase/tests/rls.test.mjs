@@ -13,12 +13,14 @@ const admin = createClient(url, serviceKey, opts);
 const run = Date.now().toString(36);
 const created = [];
 
+// Per registrarsi serve il codice di un server esistente; non ci si entra.
+const [any] = (await admin.from("servers").select("invite_code").limit(1)).data;
 async function user(name) {
   const c = createClient(url, process.env.VITE_SUPABASE_ANON_KEY, opts);
   const { data, error } = await c.auth.signUp({
     email: `rls-${name}-${run}@example.com`,
     password: crypto.randomUUID(),
-    options: { data: { username: `${name}-${run}`, color: "#38bdf8" } },
+    options: { data: { username: `${name}-${run}`, color: "#38bdf8", invite_code: any?.invite_code } },
   });
   assert.ifError(error);
   assert.ok(data.session, "la registrazione deve entrare subito (senza conferma email)");
@@ -37,6 +39,16 @@ const denied = async (q, what) => {
 
 try {
   const [anna, bruno, estraneo] = [await user("anna"), await user("bruno"), await user("eve")];
+  if (any) {
+    const intruso = createClient(url, process.env.VITE_SUPABASE_ANON_KEY, opts);
+    const { data, error } = await intruso.auth.signUp({
+      email: `rls-intruso-${run}@example.com`,
+      password: crypto.randomUUID(),
+      options: { data: { username: `intruso-${run}`, invite_code: "sbagliato" } },
+    });
+    if (data.user) created.push(data.user.id);
+    assert.ok(error, "registrazione senza codice valido");
+  }
   const sid = await rows(anna.c.rpc("create_server", { server_name: "Test" }));
   const [server] = await rows(anna.c.from("servers").select().eq("id", sid));
   const [text] = await rows(anna.c.from("channels").select().eq("server_id", sid).eq("kind", "text"));
