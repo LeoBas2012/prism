@@ -3,6 +3,7 @@ import { getCurrentWindow } from "@tauri-apps/api/window";
 import { Minus, Search, Square, X } from "lucide-react";
 import { useApp } from "../stores/app";
 import { PrismLogo } from "./PrismLogo";
+import { UpdateButton } from "./UpdateButton";
 
 const controls = [
   { label: "Riduci a icona", icon: Minus, size: 15, hover: "hover:bg-white/10", run: () => getCurrentWindow().minimize() },
@@ -26,6 +27,7 @@ export function Titlebar() {
         <kbd className="ml-auto font-sans text-[10px]">Ctrl K</kbd>
       </button>
       <div data-tauri-drag-region className="flex h-full flex-1 justify-end">
+        <UpdateButton />
         {controls.map(({ label, icon: Icon, size, hover, run }) => (
           <button
             key={label}

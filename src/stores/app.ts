@@ -13,6 +13,8 @@ interface AppState {
   deafened: boolean;
   ambientGlow: boolean;
   paletteOpen: boolean;
+  /** Suoni dell'interfaccia. */
+  sounds: boolean;
   /** Dispositivi audio scelti; "" = predefinito di Windows. */
   micId: string;
   speakerId: string;
@@ -20,7 +22,7 @@ interface AppState {
   volumes: Record<string, number>;
   selectServer(id: string): void;
   openChannel(serverId: string, channelId: string): void;
-  toggle(key: "showMembers" | "muted" | "deafened" | "ambientGlow" | "paletteOpen"): void;
+  toggle(key: "showMembers" | "muted" | "deafened" | "sounds" | "ambientGlow" | "paletteOpen"): void;
 }
 
 export const channelsOf = (s: Server): Channel[] => s.categories.flatMap((c) => c.channels);
@@ -35,6 +37,7 @@ export const useApp = create<AppState>()(
       deafened: false,
       ambientGlow: true,
       paletteOpen: false,
+      sounds: true,
       micId: "",
       speakerId: "",
       volumes: {},
@@ -46,12 +49,13 @@ export const useApp = create<AppState>()(
     {
       name: "prism.settings",
       storage: createJSONStorage(() => ({ getItem: api.getKv, setItem: api.setKv, removeItem: async () => {} })),
-      partialize: ({ serverId, lastChannel, showMembers, muted, deafened, ambientGlow, micId, speakerId, volumes }) => ({
+      partialize: ({ serverId, lastChannel, showMembers, muted, deafened, sounds, ambientGlow, micId, speakerId, volumes }) => ({
         serverId,
         lastChannel,
         showMembers,
         muted,
         deafened,
+        sounds,
         ambientGlow,
         micId,
         speakerId,
@@ -62,12 +66,19 @@ export const useApp = create<AppState>()(
   ),
 );
 
+function pick(servers: Server[], serverId: string, lastChannel: Record<string, string>) {
+  const server = servers.find((s) => s.id === serverId) ?? servers[0]!;
+  const all = channelsOf(server);
+  return { server, channel: all.find((c) => c.id === lastChannel[serverId]) ?? all[0] };
+}
+
+/** Il canale a schermo, fuori da React. */
+export const currentChannel = () => pick(useData.getState().servers, useApp.getState().serverId, useApp.getState().lastChannel).channel;
+
 /** `channel` manca quando il server non ha canali (es. nessun contatto nei messaggi diretti). */
 export function useCurrent(): { server: Server; channel: Channel | undefined } {
   const servers = useData((s) => s.servers);
   const serverId = useApp((s) => s.serverId);
-  const channelId = useApp((s) => s.lastChannel[s.serverId]);
-  const server = servers.find((s) => s.id === serverId) ?? servers[0]!;
-  const all = channelsOf(server);
-  return { server, channel: all.find((c) => c.id === channelId) ?? all[0] };
+  const lastChannel = useApp((s) => s.lastChannel);
+  return pick(servers, serverId, lastChannel);
 }

@@ -1,5 +1,6 @@
 import { type Participant, type RemoteParticipant, Room, RoomEvent, Track, type VideoTrack } from "livekit-client";
 import { create } from "zustand";
+import { play } from "../services/sounds";
 import { must, supabase } from "../services/supabase";
 import { channelsOf, useApp } from "./app";
 import { setVoiceChannel, useData } from "./data";
@@ -58,8 +59,14 @@ export const useVoice = create<VoiceState>()((set, get) => ({
       });
     };
     next
-      .on(RoomEvent.ParticipantConnected, sync)
-      .on(RoomEvent.ParticipantDisconnected, sync)
+      .on(RoomEvent.ParticipantConnected, () => {
+        play("join");
+        sync();
+      })
+      .on(RoomEvent.ParticipantDisconnected, () => {
+        play("leave");
+        sync();
+      })
       .on(RoomEvent.ActiveSpeakersChanged, (list: Participant[]) => set({ speaking: list.map((p) => p.identity) }))
       .on(RoomEvent.TrackSubscribed, (track, _publication, participant) => {
         if (track.kind !== Track.Kind.Audio) return sync();
@@ -82,6 +89,7 @@ export const useVoice = create<VoiceState>()((set, get) => ({
         if (room !== next) return;
         room = null;
         audioElements().forEach((el) => el.remove());
+        play("leave");
         set({ ...idle, error: "Connessione vocale persa" });
       });
     try {
@@ -91,6 +99,7 @@ export const useVoice = create<VoiceState>()((set, get) => ({
       await next.connect(import.meta.env.VITE_LIVEKIT_URL, token);
       if (room !== next) return void next.disconnect();
       set({ connected: true });
+      play("join");
       sync();
     } catch (e) {
       if (room !== next) return;
@@ -107,6 +116,7 @@ export const useVoice = create<VoiceState>()((set, get) => ({
   },
   leave: async () => {
     const old = room;
+    if (get().connected) play("leave");
     room = null;
     audioElements().forEach((el) => el.remove());
     set(idle);

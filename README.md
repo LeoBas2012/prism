@@ -24,6 +24,24 @@ Servono Node.js, Rust, (su Windows) gli strumenti C++ di Visual Studio e un file
 
 Account, server e messaggi stanno su Supabase; le impostazioni in `%APPDATA%pp.prism.chatprism.db`.
 
+## Aggiornamenti (GitHub Releases)
+
+L'app controlla all'avvio se c'è una versione nuova e mostra "Aggiorna" nella barra del titolo.
+
+1. Una volta sola: in `src-tauri/tauri.conf.json` sostituire `OWNER/prism` con il repository GitHub
+   (deve essere pubblico, altrimenti l'app non può scaricare).
+2. Alzare la versione in `tauri.conf.json`, `Cargo.toml` e `package.json`.
+3. In PowerShell:
+
+       $env:TAURI_SIGNING_PRIVATE_KEY = "$HOME\.tauri\prism.key"
+       $env:TAURI_SIGNING_PRIVATE_KEY_PASSWORD = ""
+       npm run release
+
+4. Creare la release con tag `v<versione>` allegando i due installer e `latest.json`
+   (da `src-tauri/target/release/bundle`).
+
+La chiave `~/.tauri/prism.key` non va in Git. Va conservata: senza, le app installate rifiutano gli aggiornamenti.
+
 ## Password dimenticata
 
 L'app manda un codice via email. Richiede un server SMTP configurato su Supabase (il piano gratuito

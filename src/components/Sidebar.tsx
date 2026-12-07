@@ -80,7 +80,7 @@ function VoiceStatus() {
 }
 
 function UserBar() {
-  const { muted, deafened, ambientGlow, toggle } = useApp();
+  const { muted, deafened, sounds, ambientGlow, toggle } = useApp();
   const me = useData((s) => s.me);
   const [settings, setSettings] = useState(false);
   const [upload, setUpload] = useState<{ busy?: boolean; error?: string }>({});
@@ -117,6 +117,10 @@ function UserBar() {
             {upload.error && <p role="alert" className="mb-2 text-xs text-rose-400">{upload.error}</p>}
             <DeviceSelect kind="audioinput" label="Microfono" />
             <DeviceSelect kind="audiooutput" label="Uscita audio" />
+            <label className="mb-2 flex items-center justify-between text-sm">
+              Suoni
+              <input type="checkbox" checked={sounds} onChange={() => toggle("sounds")} className="accent-violet" />
+            </label>
             <label className="flex items-center justify-between text-sm">
               Bagliori ambientali
               <input type="checkbox" checked={ambientGlow} onChange={() => toggle("ambientGlow")} className="accent-violet" />
