@@ -1,18 +1,21 @@
 import { motion } from "framer-motion";
-import { Mic, MicOff, PhoneOff, Volume2 } from "lucide-react";
+import { Mic, MicOff, MonitorOff, MonitorUp, PhoneOff, Volume2 } from "lucide-react";
 import { useApp } from "../stores/app";
 import { useData } from "../stores/data";
 import { useVoice } from "../stores/voice";
 import type { Channel } from "../types";
 import { Avatar } from "./Avatar";
+import { ScreenTile } from "./ScreenTile";
 
 export function VoicePanel({ channel }: { channel: Channel }) {
-  const { muted, toggle } = useApp();
+  const { muted, toggle, volumes } = useApp();
   const users = useData((s) => s.users);
   const myId = useData((s) => s.me.id);
-  const { channelId, connected, people, speaking, error, join, leave } = useVoice();
+  const { channelId, connected, people, speaking, screens, error, join, leave, toggleShare } = useVoice();
+  const outside = useData((s) => s.voice[channel.id]);
   const joined = channelId === channel.id;
-  const shown = joined ? people : [];
+  const shown = joined ? people : (outside ?? []);
+  const sharing = screens.some((s) => s.id === myId);
 
   return (
     <main className="flex min-w-0 flex-1 flex-col bg-black/30">
@@ -21,6 +24,12 @@ export function VoicePanel({ channel }: { channel: Channel }) {
         <h2 className="font-display text-sm font-semibold">{channel.name}</h2>
       </header>
       <ul className="flex flex-1 flex-wrap content-center items-center justify-center gap-4 overflow-y-auto p-6">
+        {joined &&
+          screens.map((s) => (
+            <li key={s.track.sid} className="flex w-full justify-center">
+              <ScreenTile track={s.track} name={users[s.id]?.name ?? "Utente"} />
+            </li>
+          ))}
         {shown.map((id) => {
           const user = users[id] ?? { id, name: "Utente", color: "#71717a" };
           return (
@@ -41,11 +50,26 @@ export function VoicePanel({ channel }: { channel: Channel }) {
                 {user.name}
                 {id === myId && muted && <MicOff size={13} className="text-rose-400" />}
               </span>
+              {joined && id !== myId && (
+                <label className="flex w-full items-center gap-2 px-4 text-xs text-zinc-400">
+                  <input
+                    type="range"
+                    min={0}
+                    max={200}
+                    step={5}
+                    value={Math.round((volumes[id] ?? 1) * 100)}
+                    onChange={(e) => useApp.setState({ volumes: { ...volumes, [id]: Number(e.target.value) / 100 } })}
+                    aria-label={`Volume di ${user.name}`}
+                    className="min-w-0 flex-1 accent-violet"
+                  />
+                  <span className="w-9 text-right tabular-nums">{Math.round((volumes[id] ?? 1) * 100)}%</span>
+                </label>
+              )}
             </motion.li>
           );
         })}
         {!connected && (
-          <li className="text-sm text-zinc-500">{joined ? "Connessione…" : "Entra per parlare: si accenderà il microfono."}</li>
+          <li className="w-full text-center text-sm text-zinc-500">{joined ? "Connessione…" : "Entra per parlare: si accenderà il microfono."}</li>
         )}
       </ul>
       {error && <p role="alert" className="mb-2 text-center text-xs text-rose-400">{error}</p>}
@@ -56,6 +80,12 @@ export function VoicePanel({ channel }: { channel: Channel }) {
               {muted ? <MicOff size={16} /> : <Mic size={16} />}
               {muted ? "Attiva microfono" : "Disattiva microfono"}
             </button>
+            {connected && (
+              <button onClick={() => void toggleShare()} className="flex items-center gap-2 rounded-full bg-white/10 px-4 py-2 text-sm hover:bg-white/20">
+                {sharing ? <MonitorOff size={16} /> : <MonitorUp size={16} />}
+                {sharing ? "Interrompi" : "Condividi schermo"}
+              </button>
+            )}
             <button onClick={() => void leave()} className="flex items-center gap-2 rounded-full bg-rose-600 px-4 py-2 text-sm hover:bg-rose-500">
               <PhoneOff size={16} /> Disconnetti
             </button>

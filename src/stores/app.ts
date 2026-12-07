@@ -13,6 +13,11 @@ interface AppState {
   deafened: boolean;
   ambientGlow: boolean;
   paletteOpen: boolean;
+  /** Dispositivi audio scelti; "" = predefinito di Windows. */
+  micId: string;
+  speakerId: string;
+  /** Volume per utente, 1 = 100%, fino a 2. Solo su questo PC. */
+  volumes: Record<string, number>;
   selectServer(id: string): void;
   openChannel(serverId: string, channelId: string): void;
   toggle(key: "showMembers" | "muted" | "deafened" | "ambientGlow" | "paletteOpen"): void;
@@ -30,6 +35,9 @@ export const useApp = create<AppState>()(
       deafened: false,
       ambientGlow: true,
       paletteOpen: false,
+      micId: "",
+      speakerId: "",
+      volumes: {},
       selectServer: (serverId) => set({ serverId }),
       openChannel: (serverId, channelId) =>
         set((s) => ({ serverId, lastChannel: { ...s.lastChannel, [serverId]: channelId } })),
@@ -38,13 +46,16 @@ export const useApp = create<AppState>()(
     {
       name: "prism.settings",
       storage: createJSONStorage(() => ({ getItem: api.getKv, setItem: api.setKv, removeItem: async () => {} })),
-      partialize: ({ serverId, lastChannel, showMembers, muted, deafened, ambientGlow }) => ({
+      partialize: ({ serverId, lastChannel, showMembers, muted, deafened, ambientGlow, micId, speakerId, volumes }) => ({
         serverId,
         lastChannel,
         showMembers,
         muted,
         deafened,
         ambientGlow,
+        micId,
+        speakerId,
+        volumes,
       }),
       skipHydration: true,
     },

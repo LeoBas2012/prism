@@ -1,6 +1,7 @@
 import type { RealtimeChannel } from "@supabase/supabase-js";
 import { create } from "zustand";
 import { removeFiles, uploadAvatar } from "../services/files";
+import { voiceMembers } from "../services/presence";
 import { must, supabase } from "../services/supabase";
 import type { Channel, ChannelKind, Server, User } from "../types";
 import { receiveTyping } from "./typing";
@@ -23,6 +24,8 @@ interface DataState {
   users: Record<string, User>;
   servers: Server[];
   online: Set<string>;
+  /** Chi è in ogni canale vocale, anche in quelli in cui non sono. */
+  voice: Record<string, string[]>;
   error: string | null;
   load(): Promise<void>;
 }
@@ -44,6 +47,7 @@ export const useData = create<DataState>()((set) => ({
   users: {},
   servers: [home([])],
   online: new Set<string>(),
+  voice: {},
   error: null,
   load: async () => {
     const seq = ++latest;
@@ -97,9 +101,26 @@ const presence = new Map<string, RealtimeChannel>();
 
 export const serverChannel = (serverId: string) => presence.get(serverId);
 
+let myVoice: string | null = null;
+
+/** Il canale vocale viene annunciato solo ai membri del server che lo contiene. */
+function announce(serverId: string, channel: RealtimeChannel) {
+  const server = useData.getState().servers.find((s) => s.id === serverId);
+  const here = server?.categories.some((c) => c.channels.some((ch) => ch.id === myVoice));
+  void channel.track({ voice: here ? myVoice : null });
+}
+
+export function setVoiceChannel(channelId: string | null) {
+  if (channelId === myVoice) return;
+  myVoice = channelId;
+  for (const [id, channel] of presence) if (channel.state === "joined") announce(id, channel);
+}
+
 function trackPresence(myId: string, serverIds: string[]) {
-  const update = () =>
-    useData.setState({ online: new Set([...presence.values()].flatMap((c) => Object.keys(c.presenceState()))) });
+  const update = () => {
+    const states = [...presence.values()].map((c) => c.presenceState<{ voice?: string | null }>());
+    useData.setState({ online: new Set(states.flatMap((s) => Object.keys(s))), voice: voiceMembers(states) });
+  };
   for (const [id, channel] of presence) {
     if (serverIds.includes(id)) continue;
     presence.delete(id);
@@ -114,7 +135,7 @@ function trackPresence(myId: string, serverIds: string[]) {
       .on("presence", { event: "sync" }, update)
       .on("broadcast", { event: "typing" }, ({ payload }) => receiveTyping(payload.channelId, payload.userId))
       .subscribe((status) => {
-        if (status === "SUBSCRIBED") void channel.track({});
+        if (status === "SUBSCRIBED") announce(id, channel);
       });
   }
 }

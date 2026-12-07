@@ -7,6 +7,7 @@ import { setAvatar, useData } from "../stores/data";
 import { useVoice } from "../stores/voice";
 import type { Channel } from "../types";
 import { Avatar } from "./Avatar";
+import { DeviceSelect } from "./DeviceSelect";
 import { AddChannelDialog, InviteDialog, ServerDialog } from "./Dialogs";
 import { IconButton } from "./IconButton";
 
@@ -15,7 +16,9 @@ function ChannelRow({ channel, active }: { channel: Channel; active: boolean }) 
   const open = useApp((s) => s.openChannel);
   const users = useData((s) => s.users);
   const peer = channel.kind === "dm" ? users[channel.id.slice(3)] : undefined;
-  const people = useVoice((s) => (s.channelId === channel.id ? s.people : null));
+  const live = useVoice((s) => (s.connected && s.channelId === channel.id ? s.people : null));
+  const announced = useData((s) => s.voice[channel.id]);
+  const people = live ?? announced;
   const click = () => {
     open(server.id, channel.id);
     if (channel.kind === "voice") void useVoice.getState().join(channel.id);
@@ -112,6 +115,8 @@ function UserBar() {
               />
             </label>
             {upload.error && <p role="alert" className="mb-2 text-xs text-rose-400">{upload.error}</p>}
+            <DeviceSelect kind="audioinput" label="Microfono" />
+            <DeviceSelect kind="audiooutput" label="Uscita audio" />
             <label className="flex items-center justify-between text-sm">
               Bagliori ambientali
               <input type="checkbox" checked={ambientGlow} onChange={() => toggle("ambientGlow")} className="accent-violet" />
