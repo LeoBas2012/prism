@@ -1,0 +1,129 @@
+import { AnimatePresence, motion } from "framer-motion";
+import { Hash, HeadphoneOff, Headphones, Mic, MicOff, PhoneOff, Settings, Volume2 } from "lucide-react";
+import { useState } from "react";
+import { ME, servers, users, voiceParticipants } from "../mocks/data";
+import { channelsOf, useApp, useCurrent } from "../stores/app";
+import type { Channel } from "../types";
+import { Avatar, statusLabel } from "./Avatar";
+import { IconButton } from "./IconButton";
+
+function ChannelRow({ channel, active }: { channel: Channel; active: boolean }) {
+  const { server } = useCurrent();
+  const open = useApp((s) => s.openChannel);
+  const joined = useApp((s) => s.voiceChannelId === channel.id);
+  const present = channel.kind === "voice" ? [...(voiceParticipants[channel.id] ?? []), ...(joined ? [ME] : [])] : [];
+  const peer = channel.kind === "dm" ? users[channel.id.slice(3)] : undefined;
+  return (
+    <li>
+      <button
+        onClick={() => open(server.id, channel.id)}
+        aria-current={active}
+        className={`relative flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-sm transition-colors ${
+          active ? "text-white" : "text-zinc-400 hover:bg-white/5 hover:text-zinc-100"
+        }`}
+      >
+        {active && (
+          <motion.span
+            layoutId="channel-active"
+            className="absolute inset-0 rounded-lg border border-violet/40 bg-violet/20 shadow-[0_0_18px_-4px_rgb(139_92_246/0.7)]"
+          />
+        )}
+        <span className="relative flex min-w-0 items-center gap-2">
+          {peer ? <Avatar user={peer} size={28} status /> : channel.kind === "voice" ? <Volume2 size={16} /> : <Hash size={16} />}
+          <span className="truncate">{channel.name}</span>
+        </span>
+      </button>
+      {present.length > 0 && (
+        <ul className="my-1 ml-7 space-y-1">
+          {present.map((id) => (
+            <li key={id} className="flex items-center gap-2 text-xs text-zinc-400">
+              <Avatar user={users[id]!} size={20} /> {users[id]!.name}
+            </li>
+          ))}
+        </ul>
+      )}
+    </li>
+  );
+}
+
+function VoiceStatus() {
+  const id = useApp((s) => s.voiceChannelId);
+  const leave = useApp((s) => s.leaveVoice);
+  const open = useApp((s) => s.openChannel);
+  const server = servers.find((s) => channelsOf(s).some((c) => c.id === id));
+  const channel = server && channelsOf(server).find((c) => c.id === id);
+  if (!server || !channel) return null;
+  return (
+    <div className="glass-raised mx-2 mb-2 flex items-center rounded-xl px-3 py-2">
+      <button className="min-w-0 flex-1 text-left" onClick={() => open(server.id, channel.id)}>
+        <p className="text-xs font-semibold text-emerald-400">Voce connessa</p>
+        <p className="truncate text-xs text-zinc-400">{channel.name} · {server.name}</p>
+      </button>
+      <IconButton label="Disconnetti" onClick={leave}><PhoneOff size={16} /></IconButton>
+    </div>
+  );
+}
+
+function UserBar() {
+  const { muted, deafened, ambientGlow, toggle } = useApp();
+  const [settings, setSettings] = useState(false);
+  const me = users[ME]!;
+  return (
+    <div className="relative mx-2 mb-2">
+      <AnimatePresence>
+        {settings && (
+          <motion.div
+            initial={{ opacity: 0, y: 6 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: 6 }}
+            className="glass-raised absolute right-0 bottom-full left-0 mb-2 rounded-xl p-3"
+          >
+            <label className="flex items-center justify-between text-sm">
+              Bagliori ambientali
+              <input type="checkbox" checked={ambientGlow} onChange={() => toggle("ambientGlow")} className="accent-violet" />
+            </label>
+          </motion.div>
+        )}
+      </AnimatePresence>
+      <div className="glass-raised flex items-center gap-1 rounded-full py-1.5 pr-2 pl-1.5">
+        <Avatar user={me} size={32} status />
+        <div className="ml-1 min-w-0 flex-1 leading-tight">
+          <p className="truncate text-sm font-semibold">{me.name}</p>
+          <p className="truncate text-[11px] text-zinc-400">{statusLabel[me.status]}</p>
+        </div>
+        <IconButton label={muted ? "Attiva microfono" : "Disattiva microfono"} pressed={muted} onClick={() => toggle("muted")}>
+          {muted ? <MicOff size={16} /> : <Mic size={16} />}
+        </IconButton>
+        <IconButton label={deafened ? "Riattiva audio" : "Disattiva audio"} pressed={deafened} onClick={() => toggle("deafened")}>
+          {deafened ? <HeadphoneOff size={16} /> : <Headphones size={16} />}
+        </IconButton>
+        <IconButton label="Impostazioni" onClick={() => setSettings((v) => !v)}><Settings size={16} /></IconButton>
+      </div>
+    </div>
+  );
+}
+
+export function Sidebar() {
+  const { server, channel } = useCurrent();
+  return (
+    <aside className="glass flex w-64 shrink-0 flex-col border-y-0">
+      <h1 className="flex h-13 shrink-0 items-center border-b border-white/10 px-4 font-display text-sm font-semibold">
+        {server.name}
+      </h1>
+      <div className="flex-1 overflow-y-auto px-2 py-2">
+        {server.categories.map((category) => (
+          <section key={category.name} className="mb-4">
+            <h2 className="px-2 pb-1 text-xs font-semibold text-zinc-500">{category.name}</h2>
+            <ul className="space-y-0.5">
+              {category.channels.map((c) => (
+                <ChannelRow key={c.id} channel={c} active={c.id === channel.id} />
+              ))}
+            </ul>
+          </section>
+        ))}
+      </div>
+      <VoiceStatus />
+      <UserBar />
+    </aside>
+  );
+}
