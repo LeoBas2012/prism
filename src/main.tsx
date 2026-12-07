@@ -22,3 +22,7 @@ async function start() {
 }
 
 start().catch((e) => root.render(<p role="alert">Prism non riesce ad avviarsi: {String(e)}</p>));
+
+// Un file rilasciato fuori posto non deve aprirsi al posto dell'app.
+for (const type of ["dragover", "drop"] as const)
+  window.addEventListener(type, (e) => e.dataTransfer?.types.includes("Files") && e.preventDefault());

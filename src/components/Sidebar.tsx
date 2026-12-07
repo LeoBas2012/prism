@@ -3,7 +3,7 @@ import { Hash, HeadphoneOff, Headphones, Ellipsis, LogOut, Mic, MicOff, PhoneOff
 import { useState } from "react";
 import { supabase } from "../services/supabase";
 import { channelsOf, useApp, useCurrent } from "../stores/app";
-import { useData } from "../stores/data";
+import { setAvatar, useData } from "../stores/data";
 import { useVoice } from "../stores/voice";
 import type { Channel } from "../types";
 import { Avatar } from "./Avatar";
@@ -80,6 +80,7 @@ function UserBar() {
   const { muted, deafened, ambientGlow, toggle } = useApp();
   const me = useData((s) => s.me);
   const [settings, setSettings] = useState(false);
+  const [upload, setUpload] = useState<{ busy?: boolean; error?: string }>({});
   return (
     <div className="relative mx-2 mb-2">
       <AnimatePresence>
@@ -90,6 +91,27 @@ function UserBar() {
             exit={{ opacity: 0, y: 6 }}
             className="glass-raised absolute right-0 bottom-full left-0 mb-2 rounded-xl p-3"
           >
+            <label className="mb-3 flex cursor-pointer items-center gap-3 text-sm hover:text-white">
+              <Avatar user={me} size={40} />
+              {upload.busy ? "Caricamento…" : "Cambia avatar"}
+              <input
+                type="file"
+                accept="image/png,image/jpeg,image/gif,image/webp"
+                className="sr-only"
+                disabled={upload.busy}
+                onChange={(e) => {
+                  const file = e.target.files?.[0];
+                  e.target.value = "";
+                  if (!file) return;
+                  setUpload({ busy: true });
+                  setAvatar(file).then(
+                    () => setUpload({}),
+                    (err) => setUpload({ error: String(err) }),
+                  );
+                }}
+              />
+            </label>
+            {upload.error && <p role="alert" className="mb-2 text-xs text-rose-400">{upload.error}</p>}
             <label className="flex items-center justify-between text-sm">
               Bagliori ambientali
               <input type="checkbox" checked={ambientGlow} onChange={() => toggle("ambientGlow")} className="accent-violet" />

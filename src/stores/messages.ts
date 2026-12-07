@@ -1,4 +1,5 @@
 import { create } from "zustand";
+import { removeFiles } from "../services/files";
 import { must, supabase } from "../services/supabase";
 import type { Message } from "../types";
 import { useData } from "./data";
@@ -16,6 +17,8 @@ interface Row {
   content: string;
   created_at: string;
   edited_at: string | null;
+  reply_to_id: string | null;
+  message_reactions?: { id: string; user_id: string; emoji: string }[];
 }
 
 const toMessage = (r: Row, channelId: string): Message => ({
@@ -25,6 +28,8 @@ const toMessage = (r: Row, channelId: string): Message => ({
   content: r.content,
   createdAt: Date.parse(r.created_at),
   editedAt: r.edited_at ? Date.parse(r.edited_at) : null,
+  replyToId: r.reply_to_id,
+  reactions: (r.message_reactions ?? []).map((x) => ({ id: x.id, userId: x.user_id, emoji: x.emoji })),
 });
 
 type Result = PromiseLike<{ data: unknown; error: { message: string } | null }>;
@@ -33,7 +38,12 @@ interface MessageState {
   byChannel: Record<string, Message[]>;
   error: string | null;
   load(channelId: string): Promise<void>;
-  send(channelId: string, content: string): Promise<boolean>;
+  /** Messaggio a cui si sta rispondendo, per conversazione. */
+  replies: Record<string, Message | null>;
+  replyTo(channelId: string, message: Message | null): void;
+  send(channelId: string, content: string, replyToId?: string): Promise<boolean>;
+  /** Mette la reazione, o la toglie se c'è già (con `addOnly` non la toglie). */
+  react(message: Message, emoji: string, addOnly?: boolean): Promise<void>;
   edit(message: Message, content: string): Promise<void>;
   remove(message: Message): Promise<void>;
 }
@@ -56,11 +66,13 @@ export const useMessages = create<MessageState>()((set, get) => {
   return {
     byChannel: {},
     error: null,
+    replies: {},
+    replyTo: (channelId, message) => set((s) => ({ replies: { ...s.replies, [channelId]: message } })),
     // shortcut: solo gli ultimi 200 messaggi, aggiungere la paginazione quando non bastano.
     load: async (channelId) => {
       try {
         const peer = peerOf(channelId);
-        let query = supabase.from(tableOf(channelId)).select().order("created_at", { ascending: false }).limit(200);
+        let query = supabase.from(tableOf(channelId)).select("*, message_reactions(id, user_id, emoji)").order("created_at", { ascending: false }).limit(200);
         if (peer) {
           const me = useData.getState().me.id;
           query = query.or(`and(author_id.eq.${me},recipient_id.eq.${peer}),and(author_id.eq.${peer},recipient_id.eq.${me})`);
@@ -72,16 +84,28 @@ export const useMessages = create<MessageState>()((set, get) => {
         set({ error: String(e) });
       }
     },
-    send: (channelId, content) => {
+    send: (channelId, content, replyToId) => {
       const peer = peerOf(channelId);
       const target = peer ? { recipient_id: peer } : { channel_id: channelId };
-      return write(channelId, () => supabase.from(tableOf(channelId)).insert({ content, ...target }).select());
+      return write(channelId, () => supabase.from(tableOf(channelId)).insert({ content, reply_to_id: replyToId ?? null, ...target }).select());
     },
     edit: async (m, content) => {
       await write(m.channelId, () => supabase.from(tableOf(m.channelId)).update({ content }).eq("id", m.id).select());
     },
     remove: async (m) => {
-      await write(m.channelId, () => supabase.from(tableOf(m.channelId)).delete().eq("id", m.id).select());
+      if (await write(m.channelId, () => supabase.from(tableOf(m.channelId)).delete().eq("id", m.id).select()))
+        await removeFiles(m.content);
+    },
+    react: async (m, emoji, addOnly) => {
+      const me = useData.getState().me.id;
+      const mine = m.reactions.find((r) => r.userId === me && r.emoji === emoji);
+      if (mine && addOnly) return;
+      const target = peerOf(m.channelId) ? { dm_id: m.id } : { message_id: m.id };
+      await write(m.channelId, () =>
+        mine
+          ? supabase.from("message_reactions").delete().eq("id", mine.id).select()
+          : supabase.from("message_reactions").insert({ emoji, ...target }).select(),
+      );
     },
   };
 });
@@ -109,8 +133,21 @@ export function subscribeRealtime() {
     if (byChannel[channelId]) void load(channelId);
   };
 
+  // L'eliminazione porta solo l'id della reazione, l'inserimento quello del messaggio.
+  const onReaction = (p: { new: object; old: object }) => {
+    const r = p.new as { message_id?: string; dm_id?: string };
+    const gone = (p.old as { id?: string }).id;
+    const { byChannel, load } = useMessages.getState();
+    for (const [channelId, list] of Object.entries(byChannel))
+      if (list.some((m) => m.id === (r.message_id ?? r.dm_id) || m.reactions.some((x) => x.id === gone))) void load(channelId);
+  };
+
+  // Canale a parte: se una tabella non è pubblicata, Supabase rifiuta tutto il canale.
+  supabase.channel("profiles").on("postgres_changes", { event: "UPDATE", schema: "public", table: "profiles" }, reloadData).subscribe();
+
   supabase
     .channel("db")
+    .on("postgres_changes", { event: "*", schema: "public", table: "message_reactions" }, onReaction)
     .on("postgres_changes", { event: "*", schema: "public", table: "messages" }, onMessage("messages"))
     .on("postgres_changes", { event: "*", schema: "public", table: "direct_messages" }, onMessage("direct_messages"))
     .on("postgres_changes", { event: "*", schema: "public", table: "servers" }, reloadData)

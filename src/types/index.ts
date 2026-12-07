@@ -2,6 +2,7 @@ export interface User {
   id: string;
   name: string;
   color: string;
+  avatar?: string | null;
 }
 
 export type ChannelKind = "text" | "voice" | "dm";
@@ -34,4 +35,12 @@ export interface Message {
   content: string;
   createdAt: number;
   editedAt: number | null;
+  replyToId: string | null;
+  reactions: Reaction[];
+}
+
+export interface Reaction {
+  id: string;
+  userId: string;
+  emoji: string;
 }

@@ -1,5 +1,6 @@
 import type { RealtimeChannel } from "@supabase/supabase-js";
 import { create } from "zustand";
+import { removeFiles, uploadAvatar } from "../services/files";
 import { must, supabase } from "../services/supabase";
 import type { Channel, ChannelKind, Server, User } from "../types";
 import { receiveTyping } from "./typing";
@@ -51,7 +52,7 @@ export const useData = create<DataState>()((set) => ({
       const myId = data.session!.user.id;
       const [profiles, rows, dms] = await Promise.all([
         // Le policy restituiscono me, i compagni di server, chi mi ha scritto e gli autori che leggo.
-        must(supabase.from("profiles").select("id, username, color").order("username")),
+        must(supabase.from("profiles").select("id, username, color, avatar_url").order("username")),
         must(
           supabase
             .from("servers")
@@ -64,7 +65,7 @@ export const useData = create<DataState>()((set) => ({
       ]);
       if (seq !== latest) return;
       const users: Record<string, User> = Object.fromEntries(
-        profiles.map((p) => [p.id, { id: p.id, name: p.username, color: p.color }]),
+        profiles.map((p) => [p.id, { id: p.id, name: p.username, color: p.color, avatar: p.avatar_url }]),
       );
       const servers: Server[] = (rows as ServerRow[]).map((s) => ({
         id: s.id,
@@ -116,6 +117,14 @@ function trackPresence(myId: string, serverIds: string[]) {
         if (status === "SUBSCRIBED") void channel.track({});
       });
   }
+}
+
+export async function setAvatar(file: File): Promise<void> {
+  const { me, load } = useData.getState();
+  const url = await uploadAvatar(me.id, file);
+  await must(supabase.from("profiles").update({ avatar_url: url }).eq("id", me.id).select());
+  if (me.avatar) await removeFiles(me.avatar);
+  await load();
 }
 
 export async function createServer(name: string): Promise<string> {

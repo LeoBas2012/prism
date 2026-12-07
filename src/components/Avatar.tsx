@@ -9,7 +9,7 @@ export function Avatar({ user, size = 36, status = false }: { user: User; size?:
         className="grid h-full w-full place-items-center rounded-full font-display font-semibold text-white uppercase"
         style={{ background: `linear-gradient(140deg, ${user.color}, ${user.color}55)`, fontSize: size * 0.4 }}
       >
-        {user.name[0]}
+        {user.avatar ? <img src={user.avatar} alt="" className="h-full w-full rounded-full object-cover" /> : user.name[0]}
       </span>
       {status && (
         <span
