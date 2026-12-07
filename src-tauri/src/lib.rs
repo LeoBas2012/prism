@@ -14,11 +14,6 @@ pub fn run() {
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
-            commands::list_messages,
-            commands::send_message,
-            commands::edit_message,
-            commands::delete_message,
-            commands::seed_messages,
             commands::get_kv,
             commands::set_kv,
         ])

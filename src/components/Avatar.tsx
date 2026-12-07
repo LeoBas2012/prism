@@ -1,24 +1,12 @@
-import type { Status, User } from "../types";
-
-export const statusColor: Record<Status, string> = {
-  online: "#34d399",
-  idle: "#fbbf24",
-  dnd: "#fb7185",
-  offline: "#71717a",
-};
-
-export const statusLabel: Record<Status, string> = {
-  online: "Online",
-  idle: "Assente",
-  dnd: "Non disturbare",
-  offline: "Offline",
-};
+import { useData } from "../stores/data";
+import type { User } from "../types";
 
 export function Avatar({ user, size = 36, status = false }: { user: User; size?: number; status?: boolean }) {
+  const online = useData((s) => s.online.has(user.id));
   return (
     <span className="relative inline-block shrink-0" style={{ width: size, height: size }}>
       <span
-        className="grid h-full w-full place-items-center rounded-full font-display font-semibold text-white"
+        className="grid h-full w-full place-items-center rounded-full font-display font-semibold text-white uppercase"
         style={{ background: `linear-gradient(140deg, ${user.color}, ${user.color}55)`, fontSize: size * 0.4 }}
       >
         {user.name[0]}
@@ -26,8 +14,8 @@ export function Avatar({ user, size = 36, status = false }: { user: User; size?:
       {status && (
         <span
           className="absolute -right-0.5 -bottom-0.5 size-3 rounded-full border-2 border-slab"
-          style={{ background: statusColor[user.status] }}
-          title={statusLabel[user.status]}
+          style={{ background: online ? "#34d399" : "#71717a" }}
+          title={online ? "Online" : "Offline"}
         />
       )}
     </span>

@@ -1,17 +1,20 @@
 import { AnimatePresence, motion } from "framer-motion";
 import { AtSign, Hash, Layers, Volume2 } from "lucide-react";
 import { useEffect, useState } from "react";
-import { servers } from "../mocks/data";
 import { channelsOf, useApp } from "../stores/app";
+import { useData } from "../stores/data";
+import { useVoice } from "../stores/voice";
+import type { Server } from "../types";
 
 const icons = { text: Hash, voice: Volume2, dm: AtSign, server: Layers };
 
-const entries = servers.flatMap((s) => [
+const entriesOf = (servers: Server[]) => servers.flatMap((s) => [
   { key: s.id, label: s.name, hint: "Server", icon: icons.server, serverId: s.id, channelId: null as string | null },
   ...channelsOf(s).map((c) => ({ key: c.id, label: c.name, hint: s.name, icon: icons[c.kind], serverId: s.id, channelId: c.id as string | null })),
 ]);
 
 function Dialog() {
+  const entries = entriesOf(useData((s) => s.servers));
   const [query, setQuery] = useState("");
   const [index, setIndex] = useState(0);
   const q = query.trim().toLowerCase();
@@ -22,7 +25,10 @@ function Dialog() {
     const entry = results[i];
     if (!entry) return;
     const app = useApp.getState();
-    if (entry.channelId) app.openChannel(entry.serverId, entry.channelId);
+    if (entry.channelId) {
+      app.openChannel(entry.serverId, entry.channelId);
+      if (entry.icon === icons.voice) void useVoice.getState().join(entry.channelId);
+    }
     else app.selectServer(entry.serverId);
     close();
   };

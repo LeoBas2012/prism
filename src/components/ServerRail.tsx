@@ -1,14 +1,18 @@
 import { motion } from "framer-motion";
-import { Fragment } from "react";
-import { HOME, servers } from "../mocks/data";
-import { useApp } from "../stores/app";
+import { Plus } from "lucide-react";
+import { Fragment, useState } from "react";
+import { useApp, useCurrent } from "../stores/app";
+import { HOME, useData } from "../stores/data";
+import { AddServerDialog } from "./Dialogs";
 import { PrismLogo } from "./PrismLogo";
 
 export function ServerRail() {
-  const serverId = useApp((s) => s.serverId);
+  const servers = useData((s) => s.servers);
+  const serverId = useCurrent().server.id;
+  const [adding, setAdding] = useState(false);
   const select = useApp((s) => s.selectServer);
   return (
-    <nav aria-label="Server" className="flex w-[72px] shrink-0 flex-col items-center gap-2 bg-black/40 py-3">
+    <nav aria-label="Server" className="flex w-[72px] shrink-0 flex-col items-center gap-2 overflow-y-auto bg-black/40 py-3">
       {servers.map((server) => {
         const active = server.id === serverId;
         return (
@@ -31,13 +35,17 @@ export function ServerRail() {
                 className="glass-raised grid size-12 place-items-center font-display text-sm font-semibold"
                 style={active ? { background: `linear-gradient(140deg, ${server.color}cc, ${server.color}44)` } : undefined}
               >
-                {server.id === HOME ? <PrismLogo size={28} /> : server.name.split(" ").map((w) => w[0]).join("")}
+                {server.id === HOME ? <PrismLogo size={28} /> : server.name.split(/\s+/).map((w) => w[0]).join("").slice(0, 3)}
               </motion.button>
             </div>
             {server.id === HOME && <hr className="w-8 border-white/10" />}
           </Fragment>
         );
       })}
+      <button onClick={() => setAdding(true)} title="Aggiungi server" aria-label="Aggiungi server" className="glass-raised grid size-12 shrink-0 place-items-center rounded-full text-emerald-400 hover:bg-emerald-500/20">
+        <Plus size={20} />
+      </button>
+      {adding && <AddServerDialog onClose={() => setAdding(false)} />}
     </nav>
   );
 }

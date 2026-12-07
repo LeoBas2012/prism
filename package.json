@@ -1,7 +1,7 @@
 {
   "name": "prism",
   "private": true,
-  "version": "0.1.0",
+  "version": "0.2.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -11,8 +11,10 @@
   "dependencies": {
     "@fontsource-variable/figtree": "^5.3.1",
     "@fontsource-variable/sora": "^5.3.1",
+    "@supabase/supabase-js": "^2.120.0",
     "@tauri-apps/api": "^2.13.0",
     "framer-motion": "^15.0.1",
+    "livekit-client": "^2.26.2",
     "lucide-react": "^1.88.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
@@ -26,6 +28,7 @@
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.3.1",
+    "supabase": "^3.5.0",
     "tailwindcss": "^4.3.5",
     "typescript": "^7.0.2",
     "vite": "^8.4.1"

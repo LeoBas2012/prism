@@ -3,10 +3,10 @@ import { AtSign, Hash, Pencil, SendHorizontal, Trash2, Users } from "lucide-reac
 import { Fragment, type KeyboardEvent, useEffect, useLayoutEffect, useRef, useState } from "react";
 import Markdown from "react-markdown";
 import remarkGfm from "remark-gfm";
-import { ME, users } from "../mocks/data";
-import { useApp, useCurrent } from "../stores/app";
+import { useApp } from "../stores/app";
+import { useData } from "../stores/data";
 import { useMessages } from "../stores/messages";
-import type { Message } from "../types";
+import type { Channel, Message } from "../types";
 import { Avatar } from "./Avatar";
 import { IconButton } from "./IconButton";
 
@@ -21,7 +21,9 @@ const isSubmit = (e: KeyboardEvent) => e.key === "Enter" && !e.shiftKey && !e.na
 function Row({ message, grouped }: { message: Message; grouped: boolean }) {
   const [draft, setDraft] = useState<string | null>(null);
   const [confirming, setConfirming] = useState(false);
-  const author = users[message.authorId]!;
+  const mine = useData((s) => s.me.id === message.authorId);
+  const known = useData((s) => s.users[message.authorId]);
+  const author = known ?? { id: message.authorId, name: "Utente", color: "#71717a" };
 
   const save = () => {
     const next = draft?.trim();
@@ -85,7 +87,7 @@ function Row({ message, grouped }: { message: Message; grouped: boolean }) {
           </div>
         )}
       </div>
-      {message.authorId === ME && draft === null && (
+      {mine && draft === null && (
         <div className="glass-raised absolute -top-3 right-4 flex rounded-lg p-0.5 opacity-0 group-hover:opacity-100 focus-within:opacity-100">
           <IconButton label="Modifica" onClick={() => setDraft(message.content)}><Pencil size={14} /></IconButton>
           {confirming ? (
@@ -131,8 +133,7 @@ function Composer({ channelId, label }: { channelId: string; label: string }) {
   );
 }
 
-export function Chat() {
-  const { channel } = useCurrent();
+export function Chat({ channel }: { channel: Channel }) {
   const messages = useMessages((s) => s.byChannel[channel.id]);
   const error = useMessages((s) => s.error);
   const toggle = useApp((s) => s.toggle);
@@ -155,7 +156,6 @@ export function Chat() {
       <header className="glass z-10 flex h-13 shrink-0 items-center gap-2 border-x-0 border-t-0 px-4">
         <Icon size={18} className="text-zinc-500" />
         <h2 className="font-display text-sm font-semibold">{channel.name}</h2>
-        {channel.topic && <p className="truncate border-l border-white/10 pl-3 text-xs text-zinc-400">{channel.topic}</p>}
         {channel.kind !== "dm" && (
           <span className="ml-auto">
             <IconButton label={showMembers ? "Nascondi membri" : "Mostra membri"} onClick={() => toggle("showMembers")}>

@@ -1,4 +1,6 @@
 import { AnimatePresence, MotionConfig } from "framer-motion";
+import { useEffect, useState } from "react";
+import { AuthScreen } from "./components/AuthScreen";
 import { Chat } from "./components/Chat";
 import { CommandPalette } from "./components/CommandPalette";
 import { MemberList } from "./components/MemberList";
@@ -6,27 +8,70 @@ import { ServerRail } from "./components/ServerRail";
 import { Sidebar } from "./components/Sidebar";
 import { Titlebar } from "./components/Titlebar";
 import { VoicePanel } from "./components/VoicePanel";
+import { supabase } from "./services/supabase";
 import { useApp, useCurrent } from "./stores/app";
+import { useData } from "./stores/data";
+import { subscribeRealtime } from "./stores/messages";
+
+let started = false;
+
+/** `null` finché non si sa se c'è una sessione salvata. */
+function useSignedIn() {
+  const [signedIn, setSignedIn] = useState<boolean | null>(null);
+  useEffect(() => {
+    const { data } = supabase.auth.onAuthStateChange((event, session) => {
+      // Uscendo si riparte da zero: nessun dato dell'account precedente resta in memoria.
+      if (event === "SIGNED_OUT") return location.reload();
+      setSignedIn(!!session);
+      if (session && !started) {
+        started = true;
+        // Fuori dal callback: chiamare Supabase qui dentro blocca l'autenticazione.
+        setTimeout(() => void useData.getState().load().then(subscribeRealtime));
+      }
+    });
+    return () => data.subscription.unsubscribe();
+  }, []);
+  return signedIn;
+}
+
+function Workspace() {
+  const { server, channel } = useCurrent();
+  const showMembers = useApp((s) => s.showMembers);
+  const ready = useData((s) => s.me.id !== "");
+  const error = useData((s) => s.error);
+
+  if (!ready) return <p className="m-auto text-sm text-zinc-400">{error ?? "Caricamento…"}</p>;
+
+  return (
+    <div className="flex min-h-0 flex-1">
+      <ServerRail />
+      <Sidebar />
+      {!channel ? (
+        <main className="grid flex-1 place-items-center bg-black/30 p-8 text-center text-sm text-zinc-400">
+          Crea un server o entra con un codice invito premendo + a sinistra.
+        </main>
+      ) : channel.kind === "voice" ? (
+        <VoicePanel channel={channel} />
+      ) : (
+        <Chat channel={channel} />
+      )}
+      <AnimatePresence initial={false}>{showMembers && server.ownerId && <MemberList />}</AnimatePresence>
+    </div>
+  );
+}
 
 export function App() {
-  const { channel } = useCurrent();
+  const signedIn = useSignedIn();
   const glow = useApp((s) => s.ambientGlow);
-  const showMembers = useApp((s) => s.showMembers);
   return (
     <MotionConfig reducedMotion="user">
       {glow && <div className="ambient" aria-hidden />}
       <div className="relative flex h-full flex-col">
         <Titlebar />
-        <div className="flex min-h-0 flex-1">
-          <ServerRail />
-          <Sidebar />
-          {channel.kind === "voice" ? <VoicePanel key={channel.id} /> : <Chat />}
-          <AnimatePresence initial={false}>
-            {showMembers && channel.kind !== "dm" && <MemberList />}
-          </AnimatePresence>
-        </div>
+        {signedIn === true && <Workspace />}
+        {signedIn === false && <AuthScreen />}
       </div>
-      <CommandPalette />
+      {signedIn && <CommandPalette />}
     </MotionConfig>
   );
 }
