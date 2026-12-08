@@ -15,6 +15,13 @@ con un aspetto che cambi come vuoi.
 
 </div>
 
+## Novità della 0.7.2
+
+- **Prism Official**: aggiornamenti, aiuto e feedback, per tutti gli account
+- Canali **community**, dove scrivono solo le persone scelte
+- **Immagine del server**, anche GIF
+- In chiamata puoi **togliere** le funzionalità che hai aggiunto
+
 ## Novità della 0.7.0
 
 - **Lavagna** dal vivo, **tris** e **scacchi**, con `/` o "Aggiungi funzionalità"
