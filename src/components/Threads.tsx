@@ -20,7 +20,7 @@ function ThreadList({ list, onOpen }: { list: Channel[]; onOpen: (id: string) =>
       {list.map((t) => (
         <li key={t.id}>
           <button onClick={() => onOpen(t.id)} className="glass flex w-full items-center gap-2 rounded-xl px-3 py-2 text-left text-sm hover:border-violet/60">
-            <MessagesSquare size={16} className="shrink-0 text-zinc-500" />
+            <MessagesSquare size={15} className="shrink-0 text-zinc-500" />
             <span className="min-w-0 flex-1">
               <span className="block truncate">{t.name}</span>
               {t.createdBy && users[t.createdBy] && <span className="block text-[0.6875rem] text-zinc-500">di {users[t.createdBy]!.name}</span>}
@@ -65,7 +65,7 @@ export function ThreadActions({ thread }: { thread: Channel }) {
       <IconButton label="Torna al canale" onClick={() => useApp.getState().openChannel(server.id, thread.parentId!)}><ArrowLeft size={16} /></IconButton>
       {mayDelete &&
         (confirming ? (
-          <button autoFocus onBlur={() => setConfirming(false)} className="px-2 text-xs font-medium text-rose-400" onClick={() => deleteThread(server.id, thread.id, thread.parentId!).catch((e) => useMessages.setState({ error: String(e) }))}>
+          <button autoFocus onBlur={() => setConfirming(false)} className="px-2 text-xs font-semibold text-rose-400" onClick={() => deleteThread(server.id, thread.id, thread.parentId!).catch((e) => useMessages.setState({ error: String(e) }))}>
             Elimina davvero
           </button>
         ) : (
@@ -93,7 +93,7 @@ export function ForumPanel({ channel }: { channel: Channel }) {
     <main className="flex min-h-0 min-w-0 flex-1 flex-col bg-black/30">
       <header className="glass flex h-13 shrink-0 items-center gap-2 border-x-0 border-t-0 px-4">
         <MessagesSquare size={18} className="text-zinc-500" />
-        <h2 className="font-display text-sm font-medium">{channel.name}</h2>
+        <h2 className="font-display text-sm font-semibold">{channel.name}</h2>
         <button onClick={() => setWriting((v) => !v)} className="ml-auto rounded-lg bg-indigo px-3 py-1 text-sm hover:bg-violet">
           {writing ? "Annulla" : "Nuovo post"}
         </button>

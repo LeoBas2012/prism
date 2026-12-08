@@ -67,13 +67,13 @@ export function Recorder({ onSend }: { onSend: (file: File) => void }) {
   }, [recording]);
 
   if (!recording)
-    return <IconButton label="Registra un vocale" onClick={() => void start()}><Mic size={18} /></IconButton>;
+    return <IconButton label="Registra un vocale" onClick={() => void start()}><Mic size={17} /></IconButton>;
   return (
     <span className="flex items-center gap-1" role="status">
       <span className="size-2 animate-pulse rounded-full bg-rose-500" />
       <span className="mr-1 text-xs tabular-nums">{clock(seconds)}</span>
       <IconButton label="Annulla vocale" onClick={() => stop(false)}><Trash2 size={16} /></IconButton>
-      <IconButton label="Invia vocale" onClick={() => stop(true)}><SendHorizontal size={18} /></IconButton>
+      <IconButton label="Invia vocale" onClick={() => stop(true)}><SendHorizontal size={17} /></IconButton>
     </span>
   );
 }

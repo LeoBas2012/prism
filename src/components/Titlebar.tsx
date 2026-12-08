@@ -20,7 +20,7 @@ export function Titlebar() {
       </button>
       <div className="pointer-events-none flex flex-1 items-center gap-2 max-md:hidden">
         <PrismLogo size={18} />
-        <span className="font-display text-[0.8125rem] font-medium tracking-wide">Prism</span>
+        <span className="font-display text-[0.8125rem] font-semibold tracking-wide">Prism</span>
       </div>
       <button
         onClick={() => toggle("paletteOpen")}

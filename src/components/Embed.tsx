@@ -53,7 +53,7 @@ export function Embed({ url }: { url: string }) {
         ))}
       <button onClick={() => open(url)} title={url} className="block w-full px-3 py-2 text-left hover:bg-white/5">
         <span className="block text-[0.6875rem] text-zinc-500">{video ? "YouTube" : new URL(url).hostname}</span>
-        <span className="line-clamp-2 text-sm font-medium break-all text-link">{data.title ?? url}</span>
+        <span className="line-clamp-2 text-sm font-semibold break-all text-cyan">{data.title ?? url}</span>
         {data.description && <span className="line-clamp-2 text-xs break-words text-zinc-400">{data.description}</span>}
         {data.image && <img src={data.image} alt="" className="mt-2 max-h-48 w-full rounded-lg object-cover" />}
       </button>

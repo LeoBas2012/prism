@@ -15,11 +15,11 @@ export function CallBanner() {
     );
   if (!call || call.accepted || !peer) return null;
   return (
-    <div role="alertdialog" aria-label="Chiamata" className="glass-raised fixed top-12 left-1/2 z-50 flex -translate-x-1/2 items-center gap-3 rounded-2xl bg-slab/95! py-2 pr-2 pl-3 border-violet/60! shadow-2xl">
+    <div role="alertdialog" aria-label="Chiamata" className="glass-raised fixed top-12 left-1/2 z-50 flex -translate-x-1/2 items-center gap-3 rounded-2xl bg-slab/95! py-2 pr-2 pl-3 shadow-[0_0_34px_-6px_rgb(from_var(--color-violet)_r_g_b/0.8)]">
       <Avatar user={peer} size={40} />
       <span className="mr-2">
-        <span className="block text-sm font-medium">{peer.name}</span>
-        <span className="block text-xs text-zinc-400">{call.incoming ? "Ti sta chiamando…" : "Sto chiamando…"}</span>
+        <span className="block text-sm font-semibold">{peer.name}</span>
+        <span className="block animate-pulse text-xs text-zinc-400">{call.incoming ? "Ti sta chiamando…" : "Sto chiamando…"}</span>
       </span>
       {call.incoming && (
         <button aria-label="Rispondi" title="Rispondi" onClick={() => void answer()} className="grid size-10 place-items-center rounded-full bg-emerald-600 hover:bg-emerald-500">

@@ -109,7 +109,7 @@ function Quote({ message }: { message: Message }) {
       <CornerUpRight size={12} className="shrink-0" />
       {original ? (
         <>
-          <span className="shrink-0 font-medium" style={{ color: (original && rolesOf(server, original.authorId)[0]?.color) ?? author?.color }}>{author?.name ?? "Utente"}</span>
+          <span className="shrink-0 font-semibold" style={{ color: (original && rolesOf(server, original.authorId)[0]?.color) ?? author?.color }}>{author?.name ?? "Utente"}</span>
           <span className="truncate">{preview(original.content)}</span>
         </>
       ) : (
@@ -194,14 +194,14 @@ export function MessageRow({ message, grouped }: { message: Message; grouped: bo
       </div>
       <div className="min-w-0 flex-1">
         {message.pinned && (
-          <p className="flex items-center gap-1 text-[0.6875rem] text-amber-400"><Pin size={12} /> Fissato</p>
+          <p className="flex items-center gap-1 text-[0.6875rem] text-amber-400"><Pin size={11} /> Fissato</p>
         )}
         {message.replyToId && <Quote message={message} />}
         {!grouped && (
           <p className="flex items-baseline gap-2">
-            <span className="font-medium" style={{ color: rolesOf(server, author.id)[0]?.color ?? author.color }}>{author.name}</span>
+            <span className="font-semibold" style={{ color: rolesOf(server, author.id)[0]?.color ?? author.color }}>{author.name}</span>
             <Badge user={author} />
-            {message.botName && <span className="rounded bg-sky-500/25 px-1 text-[0.625rem] font-semibold text-sky-200">BOT</span>}
+            {message.botName && <span className="rounded bg-sky-500/25 px-1 text-[0.625rem] font-bold text-sky-200">BOT</span>}
             <time className="text-[0.6875rem] text-zinc-500">{time.format(message.createdAt)}</time>
           </p>
         )}
@@ -232,7 +232,7 @@ export function MessageRow({ message, grouped }: { message: Message; grouped: bo
         )}
         <Reactions message={message} />
         {thread && (
-          <button onClick={() => useApp.getState().openChannel(server.id, thread.id)} className="mt-1 flex items-center gap-1.5 text-xs font-medium text-link hover:underline">
+          <button onClick={() => useApp.getState().openChannel(server.id, thread.id)} className="mt-1 flex items-center gap-1.5 text-xs font-semibold text-cyan hover:underline">
             <MessagesSquare size={12} /> {thread.name}
           </button>
         )}
@@ -258,7 +258,7 @@ export function MessageRow({ message, grouped }: { message: Message; grouped: bo
           {mine && <IconButton label="Modifica" onClick={() => setDraft(message.content)}><Pencil size={14} /></IconButton>}
           {mine &&
             (confirming ? (
-              <button className="px-2 text-xs font-medium text-rose-400" onClick={() => void useMessages.getState().remove(message)}>
+              <button className="px-2 text-xs font-semibold text-rose-400" onClick={() => void useMessages.getState().remove(message)}>
                 Elimina davvero
               </button>
             ) : (

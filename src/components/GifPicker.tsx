@@ -97,7 +97,7 @@ export function GifPicker({ onPick }: { onPick: (markdown: string) => void }) {
   const [open, setOpen] = useState(false);
   return (
     <span className="relative flex" onKeyDown={(e) => e.key === "Escape" && setOpen(false)}>
-      <IconButton label="GIF e sticker" onClick={() => setOpen((v) => !v)}><ImagePlay size={18} /></IconButton>
+      <IconButton label="GIF e sticker" onClick={() => setOpen((v) => !v)}><ImagePlay size={17} /></IconButton>
       {open && (
         <>
           <span className="fixed inset-0" onClick={() => setOpen(false)} />

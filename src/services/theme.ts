@@ -1,5 +1,5 @@
 export const ACCENTS = {
-  violet: { label: "Viola Prism", color: "#8b5cf6", strong: "#7c3aed" },
+  violet: { label: "Viola Prism", color: "#8b5cf6", strong: "#6366f1" },
   cyan: { label: "Ciano Ghiaccio", color: "#22d3ee", strong: "#0e7490" },
   emerald: { label: "Verde Smeraldo", color: "#34d399", strong: "#047857" },
   pink: { label: "Rosa Neon", color: "#f472b6", strong: "#db2777" },

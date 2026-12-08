@@ -21,7 +21,7 @@ export function ProfileHeader({ user, username }: { user: User; username: string
       <div className="relative -mt-7">
         <Avatar user={user} size={56} status />
       </div>
-      <p className="mt-2 flex items-center gap-1.5 font-display font-medium">
+      <p className="mt-2 flex items-center gap-1.5 font-display font-semibold">
         <span className="truncate">{user.name}</span>
         <Badge user={user} />
       </p>
