@@ -58,6 +58,7 @@ export interface Server {
   /** Ruoli assegnati, per utente. */
   memberRoles: Record<string, string[]>;
   profiles: Record<string, ServerProfile>;
+  assets: Asset[];
 }
 
 export interface Message {
@@ -72,7 +73,17 @@ export interface Message {
   pinned: boolean;
 }
 
+export type AssetKind = "emoji" | "sticker" | "sound";
+
+export interface Asset {
+  id: string;
+  kind: AssetKind;
+  name: string;
+  url: string;
+}
+
 export interface Reaction {
+  super: boolean;
   id: string;
   userId: string;
   emoji: string;

@@ -6,6 +6,7 @@ import { createChannel, createServer, deleteServer, joinServer, regenerateInvite
 import { addFriend } from "../stores/friends";
 import { createRole, deleteRole, setChannelAccess, updateRole } from "../stores/manage";
 import type { Channel, Role, Server } from "../types";
+import { AssetsDialog } from "./AssetsDialog";
 import { field, primary } from "./AuthScreen";
 import { Avatar } from "./Avatar";
 import { DangerButton } from "./DangerButton";
@@ -137,9 +138,12 @@ export function ServerDialog({ server, onClose }: { server: Server; onClose: () 
     useApp.getState().selectServer(HOME);
     onClose();
   };
+  const [assets, setAssets] = useState(false);
   if (roles) return <RolesDialog server={server} onClose={onClose} />;
+  if (assets) return <AssetsDialog server={server} onClose={onClose} />;
   return (
     <Modal title={server.name} onClose={onClose}>
+      <button className={primary} onClick={() => setAssets(true)}>Emoji, sticker e suoni</button>
       {owner && <button className={primary} onClick={() => setRoles(true)}>Gestisci ruoli</button>}
       <p className="text-sm text-zinc-400">
         {owner ? "Eliminando il server cancelli per tutti canali e messaggi. Non si può annullare." : "Per rientrare ti servirà un codice invito."}

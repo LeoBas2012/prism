@@ -1,6 +1,7 @@
 import { isTauri } from "@tauri-apps/api/core";
 import { type LocalAudioTrack, type Participant, type RemoteParticipant, Room, RoomEvent, Track, VideoPresets, type VideoTrack } from "livekit-client";
 import { create } from "zustand";
+import { isOurFile } from "../services/files";
 import { play } from "../services/sounds";
 import { must, supabase } from "../services/supabase";
 import { channelsOf, useApp } from "./app";
@@ -20,11 +21,31 @@ interface VoiceState {
   screens: { id: string; track: VideoTrack }[];
   cameras: { id: string; track: VideoTrack }[];
   toggleCamera(): Promise<void>;
+  /** Fa sentire un suono a tutti quelli nel canale. */
+  playSound(url: string): Promise<void>;
   error: string | null;
   join(channelId: string): Promise<void>;
   leave(): Promise<void>;
   toggleShare(): Promise<void>;
   setDevice(kind: "audioinput" | "audiooutput", id: string): Promise<void>;
+}
+
+export const SHARE = {
+  "720": { label: "720p", width: 1280, height: 720, frameRate: 30, bitrate: 2_000_000 },
+  "1080": { label: "1080p", width: 1920, height: 1080, frameRate: 30, bitrate: 4_000_000 },
+  "1080p60": { label: "1080p 60 fps", width: 1920, height: 1080, frameRate: 60, bitrate: 8_000_000 },
+};
+
+/** Suoni della soundboard: solo file del nostro archivio, uno ogni 2 secondi per persona. */
+const lastSound = new Map<string, number>();
+function playBoard(url: unknown, from: string) {
+  const { deafened, speakerId } = useApp.getState();
+  if (deafened || typeof url !== "string" || !isOurFile(url) || !url.includes("/attachments/assets/")) return;
+  if (Date.now() - (lastSound.get(from) ?? 0) < 2000) return;
+  lastSound.set(from, Date.now());
+  const audio = new Audio(url);
+  audio.volume = 0.7;
+  void (speakerId ? audio.setSinkId(speakerId).catch(() => {}) : Promise.resolve()).then(() => audio.play()).catch(() => {});
 }
 
 let room: Room | null = null;
@@ -108,6 +129,13 @@ export const useVoice = create<VoiceState>()((set, get) => ({
       .on(RoomEvent.TrackMuted, sync)
       .on(RoomEvent.TrackUnmuted, sync)
       .on(RoomEvent.TrackPublished, sync)
+      .on(RoomEvent.DataReceived, (data, participant) => {
+        try {
+          if (participant) playBoard(JSON.parse(new TextDecoder().decode(data)).sound, participant.identity);
+        } catch {
+          // Dati non nostri: si ignorano.
+        }
+      })
       .on(RoomEvent.LocalTrackPublished, sync)
       // Scatta anche con "Interrompi condivisione" di Windows.
       .on(RoomEvent.LocalTrackUnpublished, sync)
@@ -157,7 +185,13 @@ export const useVoice = create<VoiceState>()((set, get) => ({
     set({ error: null });
     try {
       // Senza audio di sistema: rimanderebbe agli altri le loro voci.
-      await me.setScreenShareEnabled(!me.isScreenShareEnabled, { audio: false });
+      const { width, height, frameRate, bitrate } = SHARE[useApp.getState().shareQuality];
+      await me.setScreenShareEnabled(
+        !me.isScreenShareEnabled,
+        // A 60 fps conta la fluidità (giochi), altrimenti la nitidezza del testo.
+        { audio: false, resolution: { width, height, frameRate }, contentHint: frameRate > 30 ? "motion" : "detail" },
+        { screenShareEncoding: { maxBitrate: bitrate, maxFramerate: frameRate } },
+      );
     } catch (e) {
       // NotAllowedError: selettore annullato.
       if (!(e instanceof Error && e.name === "NotAllowedError")) set({ error: `Condivisione non riuscita: ${e}` });
@@ -172,6 +206,12 @@ export const useVoice = create<VoiceState>()((set, get) => ({
     } catch {
       set({ error: "Webcam non disponibile: controlla i permessi di Windows." });
     }
+  },
+  playSound: async (url) => {
+    const me = room?.localParticipant;
+    if (!me) return;
+    playBoard(url, me.identity);
+    await me.publishData(new TextEncoder().encode(JSON.stringify({ sound: url })), { reliable: true }).catch(() => set({ error: "Suono non inviato." }));
   },
   setDevice: async (kind, id) => {
     useApp.setState(kind === "audioinput" ? { micId: id } : { speakerId: id });

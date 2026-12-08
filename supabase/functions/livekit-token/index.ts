@@ -50,6 +50,6 @@ Deno.serve(async (req) => {
 
   // Serve solo per collegarsi: breve, così un espulso non può riusarlo.
   const token = new AccessToken(key, secret, { identity: auth.user.id, ttl: "1m" });
-  token.addGrant({ roomJoin: true, room, canPublish: true, canSubscribe: true });
+  token.addGrant({ roomJoin: true, room, canPublish: true, canSubscribe: true, canPublishData: true });
   return reply({ token: await token.toJwt() });
 });

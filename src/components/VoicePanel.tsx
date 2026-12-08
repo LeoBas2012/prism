@@ -1,21 +1,24 @@
 import { motion } from "framer-motion";
-import { Mic, MicOff, MonitorOff, MonitorUp, PhoneOff, Video, VideoOff, Volume2 } from "lucide-react";
+import { useState } from "react";
+import { Mic, MicOff, MonitorOff, MonitorUp, PhoneOff, Music, Video, VideoOff, Volume2 } from "lucide-react";
 import { asMember } from "../services/roles";
 import { useApp, useCurrent } from "../stores/app";
 import { useData } from "../stores/data";
-import { useVoice } from "../stores/voice";
+import { assetsFor } from "../stores/assets";
+import { SHARE, useVoice } from "../stores/voice";
 import type { Channel } from "../types";
 import { Avatar } from "./Avatar";
 import { Badge } from "./Badge";
 import { ScreenTile } from "./ScreenTile";
 
 export function VoicePanel({ channel }: { channel: Channel }) {
-  const { muted, toggle, volumes } = useApp();
+  const { muted, toggle, volumes, shareQuality } = useApp();
+  const [board, setBoard] = useState(false);
   const everyone = useData((s) => s.users);
   const { server } = useCurrent();
   const person = (id: string) => asMember(server, everyone[id] ?? { id, name: "Utente", color: "#71717a" });
   const myId = useData((s) => s.me.id);
-  const { channelId, connected, people, speaking, screens, cameras, error, join, leave, toggleShare, toggleCamera } = useVoice();
+  const { channelId, connected, people, speaking, screens, cameras, error, join, leave, toggleShare, toggleCamera, playSound } = useVoice();
   const outside = useData((s) => s.voice[channel.id]);
   const joined = channelId === channel.id;
   const shown = joined ? people : (outside ?? []);
@@ -97,6 +100,33 @@ export function VoicePanel({ channel }: { channel: Channel }) {
                 {filming ? <VideoOff size={16} /> : <Video size={16} />}
                 {filming ? "Spegni webcam" : "Webcam"}
               </button>
+            )}
+            {connected && (
+              <span className="relative flex" onKeyDown={(e) => e.key === "Escape" && setBoard(false)}>
+                <button aria-expanded={board} onClick={() => setBoard((v) => !v)} className="flex items-center gap-2 rounded-full bg-white/10 px-4 py-2 text-sm hover:bg-white/20">
+                  <Music size={16} /> Suoni
+                </button>
+                {board && (
+                  <span className="glass-raised absolute bottom-full left-0 z-30 mb-2 grid max-h-48 w-64 grid-cols-2 gap-1 overflow-y-auto rounded-xl bg-slab/95! p-2">
+                    {assetsFor("sound").map((s) => (
+                      <button key={s.id} onClick={() => void playSound(s.url)} className="truncate rounded-lg bg-white/5 px-2 py-1.5 text-xs hover:bg-violet/30">{s.name}</button>
+                    ))}
+                    {assetsFor("sound").length === 0 && <span className="col-span-2 text-xs text-zinc-400">Nessun suono: si aggiungono dalle opzioni del server.</span>}
+                  </span>
+                )}
+              </span>
+            )}
+            {connected && !sharing && (
+              <select
+                value={shareQuality}
+                aria-label="Qualità della condivisione"
+                onChange={(e) => useApp.setState({ shareQuality: e.target.value as keyof typeof SHARE })}
+                className="rounded-full bg-white/10 px-2 text-xs"
+              >
+                {Object.entries(SHARE).map(([key, q]) => (
+                  <option key={key} value={key} className="bg-slab">{q.label}</option>
+                ))}
+              </select>
             )}
             {connected && (
               <button onClick={() => void toggleShare()} className="flex items-center gap-2 rounded-full bg-white/10 px-4 py-2 text-sm hover:bg-white/20">

@@ -4,7 +4,7 @@ import type { Role, StatusType } from "../types";
 import { serverChannel, useData } from "./data";
 
 /** Dopo una modifica: rilegge i dati e avvisa gli altri membri (chi perde l'accesso non riceve eventi dal database). */
-async function changed(serverId: string) {
+export async function announceChange(serverId: string) {
   const channel = serverChannel(serverId);
   if (channel?.state === "joined") void channel.send({ type: "broadcast", event: "reload", payload: {} });
   await useData.getState().load();
@@ -17,18 +17,18 @@ async function touched(query: PromiseLike<{ data: unknown[] | null; error: { mes
 
 export async function createRole(serverId: string, name: string, color: string) {
   await must(supabase.from("server_roles").insert({ server_id: serverId, name, color }));
-  await changed(serverId);
+  await announceChange(serverId);
 }
 
 export async function updateRole(serverId: string, role: Role) {
   const { id, name, color, canPin, canManageChannels } = role;
   await touched(supabase.from("server_roles").update({ name, color, can_pin: canPin, can_manage_channels: canManageChannels }).eq("id", id).select());
-  await changed(serverId);
+  await announceChange(serverId);
 }
 
 export async function deleteRole(serverId: string, roleId: string) {
   await touched(supabase.from("server_roles").delete().eq("id", roleId).select());
-  await changed(serverId);
+  await announceChange(serverId);
 }
 
 export async function assignRole(serverId: string, userId: string, roleId: string, on: boolean) {
@@ -37,17 +37,17 @@ export async function assignRole(serverId: string, userId: string, roleId: strin
       ? supabase.from("member_roles").insert({ server_id: serverId, user_id: userId, role_id: roleId }).select()
       : supabase.from("member_roles").delete().eq("user_id", userId).eq("role_id", roleId).select(),
   );
-  await changed(serverId);
+  await announceChange(serverId);
 }
 
 export async function setChannelAccess(serverId: string, channelId: string, isPrivate: boolean, roles: string[], users: string[]) {
   await must(supabase.rpc("set_channel_access", { cid: channelId, private: isPrivate, roles, users }));
-  await changed(serverId);
+  await announceChange(serverId);
 }
 
 export async function reorderChannels(serverId: string, ids: string[]) {
   await must(supabase.rpc("reorder_channels", { sid: serverId, ids }));
-  await changed(serverId);
+  await announceChange(serverId);
 }
 
 /** `avatar`: file nuovo, `null` per tornare a quello globale, assente per non toccarlo. */
@@ -58,7 +58,7 @@ export async function setServerProfile(serverId: string, patch: { nickname?: str
   const picture = avatar === undefined ? {} : { avatar_url: avatar && (await uploadAvatar(me.id, avatar)) };
   await touched(supabase.from("server_profiles").upsert({ server_id: serverId, user_id: me.id, ...text, ...picture }).select());
   if (avatar !== undefined && old) await removeFiles(old);
-  await changed(serverId);
+  await announceChange(serverId);
 }
 
 export async function updateProfile(patch: { status_type?: StatusType; custom_status?: string; bio?: string; decoration?: string; effect?: string; badge?: string; tag?: string }) {

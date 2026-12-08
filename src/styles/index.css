@@ -89,6 +89,14 @@ html[data-native] body { background: color-mix(in srgb, var(--color-void) calc(1
 
 @media (prefers-reduced-motion: reduce) { .deco { animation: none !important; } .effect { display: none; } }
 
+/* Super reazione: alone permanente e un'esplosione quando compare. */
+.super-reaction { position: relative; border-color: #fbbf24 !important; box-shadow: 0 0 12px -2px #fbbf24; animation: super-pop 0.5s cubic-bezier(0.2, 2, 0.4, 1); }
+.super-burst { position: absolute; inset: 0; pointer-events: none; }
+.super-burst i { position: absolute; top: 50%; left: 50%; margin: -0.5rem; font-style: normal; animation: burst 0.9s ease-out both; }
+@keyframes super-pop { from { transform: scale(0.4); } }
+@keyframes burst { from { translate: 0 0; transform: translateY(0) scale(1); opacity: 1; } to { transform: translateY(-2.6rem) scale(0.4); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .super-reaction { animation: none; } .super-burst { display: none; } }
+
 .markdown { user-select: text; overflow-wrap: anywhere; }
 .markdown p { white-space: pre-wrap; }
 .markdown ul { list-style: disc; padding-left: 1.25rem; }

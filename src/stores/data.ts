@@ -3,7 +3,7 @@ import { create } from "zustand";
 import { removeFiles, uploadAvatar, uploadBanner } from "../services/files";
 import { voiceMembers } from "../services/presence";
 import { must, supabase } from "../services/supabase";
-import type { Channel, ChannelKind, Server, User } from "../types";
+import type { Asset, Channel, ChannelKind, Server, User } from "../types";
 import { receiveTyping } from "./typing";
 
 export const HOME = "home";
@@ -34,6 +34,7 @@ const home = (contacts: User[], friends: Record<string, FriendState> = {}): Serv
   roles: [],
   memberRoles: {},
   profiles: {},
+  assets: [],
 });
 
 interface DataState {
@@ -56,6 +57,7 @@ interface ServerRow {
   channels: { id: string; name: string; kind: ChannelKind; is_private: boolean; allowed_role_ids: string[]; allowed_user_ids: string[] }[];
   server_members: { user_id: string }[];
   server_roles: { id: string; name: string; color: string; can_pin: boolean; can_manage_channels: boolean }[];
+  server_assets: Asset[];
 }
 
 // Più eventi ravvicinati avviano più letture: vale solo l'ultima.
@@ -81,7 +83,7 @@ export const useData = create<DataState>()((set) => ({
           supabase
             .from("servers")
             .select(
-              "id, name, owner_id, invite_code, channels(id, name, kind, is_private, allowed_role_ids, allowed_user_ids), server_members(user_id), server_roles(id, name, color, can_pin, can_manage_channels)",
+              "id, name, owner_id, invite_code, channels(id, name, kind, is_private, allowed_role_ids, allowed_user_ids), server_members(user_id), server_roles(id, name, color, can_pin, can_manage_channels), server_assets(id, kind, name, url)",
             )
             .order("created_at")
             .order("position", { referencedTable: "channels" })
@@ -123,6 +125,7 @@ export const useData = create<DataState>()((set) => ({
         memberRoles: assigned
           .filter((a) => a.server_id === s.id)
           .reduce<Record<string, string[]>>((all, a) => ({ ...all, [a.user_id]: [...(all[a.user_id] ?? []), a.role_id] }), {}),
+        assets: s.server_assets,
         profiles: Object.fromEntries(
           local.filter((p) => p.server_id === s.id).map((p) => [p.user_id, { nickname: p.nickname, bio: p.bio, avatar: p.avatar_url }]),
         ),

@@ -21,7 +21,7 @@ interface Row {
   edited_at: string | null;
   reply_to_id: string | null;
   is_pinned: boolean;
-  message_reactions?: { id: string; user_id: string; emoji: string }[];
+  message_reactions?: { id: string; user_id: string; emoji: string; is_super: boolean }[];
 }
 
 const toMessage = (r: Row, channelId: string): Message => ({
@@ -33,7 +33,7 @@ const toMessage = (r: Row, channelId: string): Message => ({
   editedAt: r.edited_at ? Date.parse(r.edited_at) : null,
   replyToId: r.reply_to_id,
   pinned: r.is_pinned,
-  reactions: (r.message_reactions ?? []).map((x) => ({ id: x.id, userId: x.user_id, emoji: x.emoji })),
+  reactions: (r.message_reactions ?? []).map((x) => ({ id: x.id, userId: x.user_id, emoji: x.emoji, super: x.is_super })),
 });
 
 /** Messaggi di una conversazione, dal più recente. */
@@ -59,7 +59,7 @@ interface MessageState {
   replyTo(channelId: string, message: Message | null): void;
   send(channelId: string, content: string, replyToId?: string): Promise<boolean>;
   /** Mette la reazione, o la toglie se c'è già (con `addOnly` non la toglie). */
-  react(message: Message, emoji: string, addOnly?: boolean): Promise<void>;
+  react(message: Message, emoji: string, addOnly?: boolean, isSuper?: boolean): Promise<void>;
   edit(message: Message, content: string): Promise<void>;
   pin(message: Message): Promise<void>;
   remove(message: Message): Promise<void>;
@@ -88,7 +88,7 @@ export const useMessages = create<MessageState>()((set, get) => {
     // shortcut: solo gli ultimi 200 messaggi, aggiungere la paginazione quando non bastano.
     load: async (channelId) => {
       try {
-        const query = conversation(channelId, "*, message_reactions(id, user_id, emoji)").limit(limits[channelId] ?? 200);
+        const query = conversation(channelId, "*, message_reactions(id, user_id, emoji, is_super)").limit(limits[channelId] ?? 200);
         const rows = (await must(query)) as unknown as Row[];
         const list = rows.reverse().map((r) => toMessage(r, channelId));
         set((s) => ({ byChannel: { ...s.byChannel, [channelId]: list }, error: null }));
@@ -111,15 +111,17 @@ export const useMessages = create<MessageState>()((set, get) => {
     pin: async (m) => {
       await write(m.channelId, () => supabase.rpc("set_pinned", { mid: m.id, pinned: !m.pinned, dm: !!peerOf(m.channelId) }));
     },
-    react: async (m, emoji, addOnly) => {
+    react: async (m, emoji, addOnly, isSuper) => {
       const me = useData.getState().me.id;
       const mine = m.reactions.find((r) => r.userId === me && r.emoji === emoji);
-      if (mine && addOnly) return;
+      if (mine && addOnly && (!isSuper || mine.super)) return;
       const target = peerOf(m.channelId) ? { dm_id: m.id } : { message_id: m.id };
+      // Una reazione normale che diventa super si sostituisce.
+      if (mine && isSuper) await write(m.channelId, () => supabase.from("message_reactions").delete().eq("id", mine.id).select());
       await write(m.channelId, () =>
-        mine
+        mine && !isSuper
           ? supabase.from("message_reactions").delete().eq("id", mine.id).select()
-          : supabase.from("message_reactions").insert({ emoji, ...target }).select(),
+          : supabase.from("message_reactions").insert({ emoji, is_super: !!isSuper, ...target }).select(),
       );
     },
   };

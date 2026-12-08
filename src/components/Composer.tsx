@@ -1,6 +1,8 @@
 import { File as FileIcon, Plus, Reply, SendHorizontal, Smile, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { MAX_FILE, removeFiles, uploadAttachment } from "../services/files";
+import { expandEmoji } from "../services/emoji";
+import { assetsFor } from "../stores/assets";
 import { useData } from "../stores/data";
 import { useMessages } from "../stores/messages";
 import { EmojiPicker } from "./EmojiPicker";
@@ -50,7 +52,7 @@ export function Composer({ channelId, label }: { channelId: string; label: strin
   const add = (list: Iterable<File>) => {
     const next = [...list];
     const small = next.filter((f) => f.size <= MAX_FILE);
-    useMessages.setState({ error: small.length < next.length ? "Ogni file può pesare al massimo 10 MB." : null });
+    useMessages.setState({ error: small.length < next.length ? "Ogni file può pesare al massimo 25 MB." : null });
     setFiles((old) => [...old, ...small].slice(0, MAX_FILES));
     input.current?.focus();
   };
@@ -94,7 +96,7 @@ export function Composer({ channelId, label }: { channelId: string; label: strin
   };
 
   const send = async () => {
-    const content = text.trim();
+    const content = expandEmoji(text.trim(), assetsFor("emoji"));
     if (busy || (!content && files.length === 0)) return;
     // Se l'invio fallisce testo e file restano nel campo.
     if (await deliver(content, files)) {
@@ -175,7 +177,7 @@ export function Composer({ channelId, label }: { channelId: string; label: strin
               input.current?.focus();
             }}
           />
-          <GifPicker onPick={(url) => !busy && void deliver(`![gif](${url})`, [])} />
+          <GifPicker onPick={(markdown) => !busy && void deliver(markdown, [])} />
           <Recorder key={channelId} onSend={(file) => void sendVoice(file)} />
           <IconButton label="Invia" onClick={() => void send()}><SendHorizontal size={17} /></IconButton>
         </div>

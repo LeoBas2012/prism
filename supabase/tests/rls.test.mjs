@@ -102,7 +102,7 @@ try {
   assert.ok((await bucket(bruno).upload(`avatars/${anna.id}/x.png`, png)).error, "carico nella cartella altrui");
   assert.ok((await bucket(anna).upload(`altro/${anna.id}/x.png`, png)).error, "cartella non prevista");
   assert.ok((await bucket(anna).upload(`chat/${anna.id}/x.html`, new Blob(["<b>"], { type: "text/html" }))).error, "tipo vietato");
-  assert.ok((await bucket(anna).upload(`chat/${anna.id}/big.png`, new Blob([new Uint8Array(11e6)], { type: "image/png" }))).error, "oltre 10MB");
+  assert.ok((await bucket(anna).upload(`chat/${anna.id}/big.png`, new Blob([new Uint8Array(27e6)], { type: "image/png" }))).error, "oltre 25MB");
   await bucket(bruno).remove([path]);
   assert.equal((await bucket(anna).list(`avatars/${anna.id}`)).data.length, 1, "elimino file altrui");
   await rows(anna.c.from("profiles").update({ avatar_url: publicUrl }).eq("id", anna.id).select());
@@ -236,6 +236,24 @@ try {
   await rows(anna.c.from("direct_messages").insert({ recipient_id: dora.id, content: "ehi" }).select());
   assert.equal(await state(dora, anna), "friend");
   await rows(dora.c.from("server_members").delete().eq("server_id", sid).eq("user_id", dora.id).select());
+
+  // --- Emoji, sticker, suoni e super reazioni
+  const file = `assets/${anna.id}/${run}.webp`;
+  await rows(anna.c.storage.from("attachments").upload(file, new Blob(["x"], { type: "image/webp" })));
+  const assetUrl = anna.c.storage.from("attachments").getPublicUrl(file).data.publicUrl;
+  const asset = { server_id: sid, kind: "emoji", name: "gatto", url: assetUrl };
+  await denied(bruno.c.from("server_assets").insert(asset).select(), "un membro senza permesso aggiunge emoji");
+  await rows(anna.c.from("server_assets").insert(asset).select());
+  await denied(anna.c.from("server_assets").insert({ ...asset, name: "x2", url: "https://evil.example/a.png" }).select(), "emoji esterna");
+  assert.equal((await rows(bruno.c.from("server_assets").select().eq("server_id", sid))).length, 1);
+  await denied(estraneo.c.from("server_assets").select(), "estraneo vede le emoji");
+  await denied(bruno.c.from("server_assets").delete().eq("server_id", sid).select(), "un membro elimina emoji");
+  await anna.c.storage.from("attachments").remove([file]);
+  assert.equal((await rows(anna.c.storage.from("attachments").list(`assets/${anna.id}`))).length, 1, "il file di un'emoji non si cancella");
+  const [said] = await rows(anna.c.from("messages").insert({ channel_id: text.id, content: "reagite" }).select());
+  await rows(bruno.c.from("message_reactions").insert({ message_id: said.id, emoji: `:gatto:${assetUrl}`, is_super: true }).select());
+  await denied(bruno.c.from("message_reactions").insert({ message_id: said.id, emoji: ":gatto:https://evil.example/a.png" }).select(), "reazione con indirizzo esterno");
+  await admin.storage.from("attachments").remove([file]);
 
   // --- Gestione server
   await denied(bruno.c.rpc("regenerate_invite", { sid }), "non proprietario rigenera");

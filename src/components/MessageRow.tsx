@@ -1,9 +1,10 @@
 import { motion } from "framer-motion";
-import { CornerUpRight, Pencil, Pin, PinOff, Reply, SmilePlus, Trash2 } from "lucide-react";
+import { CornerUpRight, Pencil, Pin, PinOff, Reply, SmilePlus, Sparkles, Trash2 } from "lucide-react";
 import { type KeyboardEvent, type ReactNode, useState } from "react";
 import Markdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import { mediaKind, preview as short } from "../services/alerts";
+import { customReaction } from "../services/emoji";
 import { isOurFile } from "../services/files";
 import { firstLink, isGif } from "../services/links";
 import { mentionPattern, remarkMentions } from "../services/mentions";
@@ -71,7 +72,11 @@ function Content({ text }: { text: string }) {
             );
           },
           img: ({ alt = "", src }) =>
-            typeof src === "string" && isGif(src) ? (
+            typeof src === "string" && /^:[a-z0-9_]+:$/.test(alt) && isOurFile(src) ? (
+              <img src={src} alt={alt} title={alt} className="inline-block size-[1.5em] object-contain align-text-bottom" />
+            ) : typeof src === "string" && alt.startsWith("sticker:") && (isOurFile(src) || isGif(src)) ? (
+              <img src={src} alt={`Sticker ${alt.slice(8)}`} title={alt.slice(8)} className="my-1 block size-40 object-contain" />
+            ) : typeof src === "string" && isGif(src) ? (
               <img src={src} alt={alt} className="my-1 block max-h-60 max-w-full rounded-xl" />
             ) : typeof src === "string" && isOurFile(src) ? (
               <button className="my-1 inline-block cursor-zoom-in align-top" onClick={() => setZoom({ src, name: alt })}>
@@ -123,6 +128,9 @@ function Reactions({ message }: { message: Message }) {
       {emojis.map((emoji) => {
         const list = message.reactions.filter((r) => r.emoji === emoji);
         const mine = list.some((r) => r.userId === myId);
+        const isSuper = list.some((r) => r.super);
+        const custom = customReaction(emoji);
+        const picture = custom && isOurFile(custom.url) ? <img src={custom.url} alt={`:${custom.name}:`} className="size-4 object-contain" /> : (custom?.name ?? emoji);
         return (
           <button
             key={emoji}
@@ -131,9 +139,10 @@ function Reactions({ message }: { message: Message }) {
             onClick={() => void useMessages.getState().react(message, emoji)}
             className={`flex items-center gap-1 rounded-full border px-2 py-0.5 text-xs ${
               mine ? "border-violet/60 bg-violet/25" : "border-white/10 bg-white/5 hover:bg-white/10"
-            }`}
+            } ${isSuper ? "super-reaction" : ""}`}
           >
-            {emoji} <span>{list.length}</span>
+            {picture} <span>{list.length}</span>
+            {isSuper && <span aria-hidden className="super-burst">{Array.from({ length: 8 }, (_, i) => <i key={i} style={{ rotate: `${i * 45}deg` }}>{picture}</i>)}</span>}
           </button>
         );
       })}
@@ -216,7 +225,8 @@ export function MessageRow({ message, grouped }: { message: Message; grouped: bo
       </div>
       {draft === null && (
         <div className="glass-raised absolute -top-3 right-4 z-10 flex rounded-lg p-0.5 opacity-0 group-hover:opacity-100 focus-within:opacity-100">
-          <EmojiPicker label="Reagisci" icon={<SmilePlus size={14} />} up={false} onPick={(e) => void useMessages.getState().react(message, e, true)} />
+          <EmojiPicker label="Reagisci" icon={<SmilePlus size={14} />} up={false} onPick={(e, url = "") => void useMessages.getState().react(message, e + url, true)} />
+          <EmojiPicker label="Super reazione" icon={<Sparkles size={14} />} up={false} onPick={(e, url = "") => void useMessages.getState().react(message, e + url, true, true)} />
           <IconButton label="Rispondi" onClick={() => useMessages.getState().replyTo(message.channelId, message)}><Reply size={14} /></IconButton>
           {canPin && (
             <IconButton label={message.pinned ? "Togli dai fissati" : "Fissa messaggio"} onClick={() => void useMessages.getState().pin(message)}>

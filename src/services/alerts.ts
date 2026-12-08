@@ -12,6 +12,8 @@ export function alertFor(m: { content: string; dm: boolean; open: boolean; focus
 export const preview = (content: string) =>
   content
     .replace(/\|\|[\s\S]+?\|\|/g, "▮▮▮")
+    .replace(/!\[(:[a-z0-9_]+:)\]\([^)]*\)/g, "$1")
+    .replace(/!\[sticker:([^\]]*)\]\([^)]*\)/g, "Sticker $1")
     .replace(/!?\[([^\]]*)\]\([^)]*\)/g, (_, name: string) => (voiceSeconds(name) === null ? `📎 ${name}` : "🎤 Messaggio vocale"))
     // Grassetto, corsivo, barrato e codice: resta il testo. Il singolo _ no, sta nei nomi.
     .replace(/```(?:\w*\n)?([\s\S]*?)```/g, "$1")

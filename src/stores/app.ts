@@ -15,6 +15,7 @@ interface AppState {
   ambientGlow: boolean;
   paletteOpen: boolean;
   accent: Accent;
+  shareQuality: "720" | "1080" | "1080p60";
   background: Background | "image";
   /** Immagine di sfondo (data URL). Salvata a parte: è grande e non va riscritta a ogni modifica. */
   wallpaper: string;
@@ -50,6 +51,7 @@ export const useApp = create<AppState>()(
       ambientGlow: true,
       paletteOpen: false,
       accent: "violet",
+      shareQuality: "720",
       background: "none",
       wallpaper: "",
       glass: 50,
@@ -70,7 +72,7 @@ export const useApp = create<AppState>()(
     {
       name: "prism.settings",
       storage: createJSONStorage(() => ({ getItem: api.getKv, setItem: api.setKv, removeItem: async () => {} })),
-      partialize: ({ serverId, lastChannel, showMembers, muted, deafened, sounds, ambientGlow, micId, speakerId, volumes, voiceMode, pttKey, noiseSuppression, echoCancellation, overlay, accent, background, glass }) => ({
+      partialize: ({ serverId, lastChannel, showMembers, muted, deafened, sounds, ambientGlow, micId, speakerId, volumes, voiceMode, pttKey, noiseSuppression, echoCancellation, overlay, accent, background, glass, shareQuality }) => ({
         serverId,
         lastChannel,
         showMembers,
@@ -89,6 +91,7 @@ export const useApp = create<AppState>()(
         accent,
         background,
         glass,
+        shareQuality,
       }),
       skipHydration: true,
     },

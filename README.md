@@ -25,6 +25,9 @@ Prism è un progetto piccolo, pensato per un gruppo di amici. Per quell'uso ha d
 | Avatar e bio diversi per ogni server | ✅ Gratis | Nitro (gratis solo il nickname) |
 | Cornici avatar ed effetti profilo | ✅ Gratis | Acquisti nello shop o Nitro |
 | Temi a gradiente e sfondo con una tua immagine | ✅ Gratis | Temi colorati con Nitro |
+| Schermo a 1080p 60 fps | ✅ Gratis | Nitro |
+| Emoji e sticker personalizzati ovunque | ✅ Gratis | Fuori dal loro server serve Nitro |
+| Super reazioni e soundboard di tutti i server | ✅ Gratis | Nitro |
 | Messaggi lunghi | 4.000 caratteri | 2.000 (4.000 con Nitro) |
 | Pubblicità e contenuti sponsorizzati | Nessuno | Presenti |
 | Codice sorgente | Aperto (licenza MIT) | Chiuso |
@@ -39,8 +42,8 @@ Il confronto è aggiornato a dicembre 2026: piani e prezzi di Discord cambiano, 
 Per scegliere bene serve sapere anche questo:
 
 - Discord funziona su telefono, web, Mac e Linux; Prism, per ora, solo su **Windows**.
-- Discord ha bot, thread, forum, emoji e sticker personalizzati; Prism non ancora.
-- Con Nitro si condivide lo schermo a 1080p60 e si caricano file molto grandi; in Prism il limite è 10 MB a file.
+- Discord ha bot, thread e forum; Prism non ancora.
+- Con Nitro si caricano file molto più grandi: in Prism il limite è 25 MB a file.
 - Il progetto pubblico di Prism ha dei [limiti](#registrarsi) (100 account in tutto).
 - **Privacy:** Prism non ha la crittografia end-to-end. Chi gestisce il progetto Supabase può leggere i messaggi:
   se è importante, usa un tuo progetto. Le chiamate passano dai server LiveKit.
@@ -65,7 +68,10 @@ Per scegliere bene serve sapere anche questo:
 - Messaggi in tempo reale con **grassetto, corsivo, blocchi di codice** e `||spoiler||`
 - Risposte, reazioni, emoji, **menzioni** con `@nome`, messaggi fissati, modifica ed eliminazione
 - **Messaggi vocali**; audio e video si ascoltano e guardano in chat
-- Allegati e immagini fino a 10 MB, GIF da Giphy e Tenor incollando il link, anteprime dei link e di YouTube
+- Allegati e immagini fino a 25 MB, anteprime dei link e di YouTube
+- **Browser di GIF e sticker** (Giphy e quelli dei tuoi server)
+- **Emoji e sticker personalizzati**, anche animati: li aggiunge chi gestisce il server, li usi ovunque
+- **Super reazioni** che esplodono e restano illuminate
 - **Non letti** e menzioni segnalati, "sta scrivendo", **ricerca** nei messaggi con salto al punto giusto
 - **Ctrl K** per saltare a server, canali e persone
 
@@ -74,7 +80,8 @@ Per scegliere bene serve sapere anche questo:
 ### Chiamate, vocale e schermo
 
 - **Chiamate dirette** dai messaggi privati, con squillo e notifica di Windows
-- Canali vocali con **webcam** e **condivisione schermo**
+- Canali vocali con **webcam** e **condivisione schermo** a 720p, 1080p o 1080p 60 fps
+- **Soundboard**: i suoni di tutti i tuoi server, sentiti da chi è in chiamata
 - Volume regolabile per ogni persona (fino al 200%), scelta di microfono e uscita
 - Soppressione del rumore e cancellazione dell'eco
 - **Push-to-talk**, scorciatoie globali (Ctrl+Shift+M per mutarsi) e **overlay** sopra i giochi in finestra
