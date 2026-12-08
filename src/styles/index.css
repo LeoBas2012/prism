@@ -23,18 +23,18 @@ body {
 
 /* In Tauri il fondo è traslucido per far filtrare Mica / Vibrancy. */
 html[data-overlay] body { background: transparent; }
-html[data-native] body { background: color-mix(in srgb, var(--color-void) 82%, transparent); }
+html[data-native] body { background: color-mix(in srgb, var(--color-void) calc(100% - 18% * var(--glass, 1)), transparent); }
 
 @utility glass {
-  background: rgb(18 18 21 / 0.6);
-  backdrop-filter: blur(24px) saturate(140%);
+  background: rgb(18 18 21 / calc(0.95 - 0.35 * var(--glass, 1)));
+  backdrop-filter: blur(calc(24px * var(--glass, 1))) saturate(140%);
   border: 1px solid rgb(255 255 255 / 0.08);
   border-top-color: rgb(255 255 255 / 0.18);
 }
 
 @utility glass-raised {
-  background: rgb(39 39 46 / 0.55);
-  backdrop-filter: blur(12px) saturate(160%);
+  background: rgb(39 39 46 / calc(0.9 - 0.35 * var(--glass, 1)));
+  backdrop-filter: blur(calc(12px * var(--glass, 1))) saturate(160%);
   border: 1px solid rgb(255 255 255 / 0.1);
   border-top-color: rgb(255 255 255 / 0.22);
   box-shadow: 0 12px 32px -12px rgb(0 0 0 / 0.7);
@@ -45,9 +45,9 @@ html[data-native] body { background: color-mix(in srgb, var(--color-void) 82%, t
   inset: 0;
   pointer-events: none;
   background:
-    radial-gradient(42rem 32rem at 12% 8%, rgb(139 92 246 / 0.28), transparent 70%),
+    radial-gradient(42rem 32rem at 12% 8%, rgb(from var(--color-violet) r g b / 0.28), transparent 70%),
     radial-gradient(48rem 36rem at 88% 96%, rgb(56 189 248 / 0.16), transparent 70%),
-    radial-gradient(36rem 30rem at 62% 30%, rgb(99 102 241 / 0.14), transparent 70%);
+    radial-gradient(36rem 30rem at 62% 30%, rgb(from var(--color-indigo) r g b / 0.14), transparent 70%);
 }
 
 :focus-visible { outline: 2px solid var(--color-violet); outline-offset: 2px; }
@@ -62,5 +62,5 @@ html[data-native] body { background: color-mix(in srgb, var(--color-void) 82%, t
 .markdown pre { background: rgb(0 0 0 / 0.45); border: 1px solid rgb(255 255 255 / 0.08); border-radius: 10px; padding: 0.7rem 0.85rem; margin: 0.35rem 0; overflow-x: auto; }
 .markdown pre code { background: none; padding: 0; }
 .markdown blockquote { border-left: 2px solid var(--color-violet); padding-left: 0.75rem; color: #a1a1aa; }
-.markdown .mention { background: rgb(139 92 246 / 0.3); border-radius: 4px; padding: 0 0.2rem; color: #ddd6fe; font-weight: 600; }
+.markdown .mention { background: rgb(from var(--color-violet) r g b / 0.3); border-radius: 4px; padding: 0 0.2rem; color: color-mix(in srgb, var(--color-violet) 30%, white); font-weight: 600; }
 .markdown a { color: var(--color-cyan); text-decoration: underline; }

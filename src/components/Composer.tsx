@@ -111,7 +111,7 @@ export function Composer({ channelId, label }: { channelId: string; label: strin
   return (
     <>
       <TypingLine channelId={channelId} />
-      <div className="glass-raised relative z-20 mx-4 mb-4 rounded-2xl px-3 py-2.5 transition-shadow focus-within:border-violet/60 focus-within:shadow-[0_0_28px_-6px_rgb(139_92_246/0.8)]">
+      <div className="glass-raised relative z-20 mx-4 mb-4 rounded-2xl px-3 py-2.5 transition-shadow focus-within:border-violet/60 focus-within:shadow-[0_0_28px_-6px_rgb(from_var(--color-violet)_r_g_b/0.8)]">
         {reply && (
           <div className="mb-1 flex items-center gap-2 text-xs text-zinc-400">
             <Reply size={13} className="shrink-0" />

@@ -43,6 +43,7 @@ async function overlay() {
   const { users } = useData.getState();
   await emitTo(OVERLAY, "overlay-state", {
     unlocked,
+    accent: useApp.getState().accent,
     people: people.map((id) => ({
       id,
       user: users[id] ?? { id, name: "Utente", color: "#71717a" },
@@ -78,7 +79,7 @@ if (isTauri()) {
     if (s.connected !== prev.connected || s.people !== prev.people || s.speaking !== prev.speaking || s.silent !== prev.silent) sync();
   });
   useApp.subscribe((s, prev) => {
-    if (s.voiceMode !== prev.voiceMode || s.pttKey !== prev.pttKey || s.overlay !== prev.overlay) sync();
+    if (s.voiceMode !== prev.voiceMode || s.pttKey !== prev.pttKey || s.overlay !== prev.overlay || s.accent !== prev.accent) sync();
   });
   void listen("overlay-ready", () => void overlay());
 }

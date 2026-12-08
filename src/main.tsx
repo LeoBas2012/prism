@@ -17,7 +17,8 @@ async function start() {
     const { Overlay } = await import("./components/Overlay");
     return root.render(<Overlay />);
   }
-  const [{ App }, { useApp }] = await Promise.all([import("./App"), import("./stores/app"), import("./services/ingame")]);
+  const [{ App }, { useApp }, { applyTheme }] = await Promise.all([import("./App"), import("./stores/app"), import("./services/theme"), import("./services/ingame")]);
+  useApp.subscribe((s) => applyTheme(s.accent, s.glass));
   // Prima le impostazioni locali, poi la UI.
   await useApp.persist.rehydrate();
   root.render(

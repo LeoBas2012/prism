@@ -10,6 +10,7 @@ import { useMessages } from "../stores/messages";
 import { useUnread } from "../stores/unread";
 import { useVoice } from "../stores/voice";
 import type { Channel, StatusType } from "../types";
+import { Appearance } from "./Appearance";
 import { Avatar } from "./Avatar";
 import { DeviceSelect } from "./DeviceSelect";
 import { AddChannelDialog, ChannelAccessDialog, InviteDialog, ServerDialog } from "./Dialogs";
@@ -63,7 +64,7 @@ function ChannelRow({ channel, active, siblings }: { channel: Channel; active: b
         {active && (
           <motion.span
             layoutId="channel-active"
-            className="absolute inset-0 rounded-lg border border-violet/40 bg-violet/20 shadow-[0_0_18px_-4px_rgb(139_92_246/0.7)]"
+            className="absolute inset-0 rounded-lg border border-violet/40 bg-violet/20 shadow-[0_0_18px_-4px_rgb(from_var(--color-violet)_r_g_b/0.7)]"
           />
         )}
         <span className="relative flex min-w-0 items-center gap-2">
@@ -71,7 +72,7 @@ function ChannelRow({ channel, active, siblings }: { channel: Channel; active: b
           <span className="truncate">{channel.name}</span>
           {channel.isPrivate && <Lock size={11} className="shrink-0 text-zinc-500" aria-label="Privato" />}
         </span>
-        {unread && <span role="img" aria-label="Non letti" className="relative ml-auto size-2 shrink-0 rounded-full bg-violet shadow-[0_0_10px_2px_rgb(139_92_246/0.9)]" />}
+        {unread && <span role="img" aria-label="Non letti" className="relative ml-auto size-2 shrink-0 rounded-full bg-violet shadow-[0_0_10px_2px_rgb(from_var(--color-violet)_r_g_b/0.9)]" />}
       </button>
       {server.ownerId === myId && channel.kind !== "dm" && (
         <span className="absolute top-0.5 right-1 opacity-0 group-hover:opacity-100 focus-within:opacity-100">
@@ -194,6 +195,7 @@ function UserBar() {
             <DeviceSelect kind="audioinput" label="Microfono" />
             <DeviceSelect kind="audiooutput" label="Uscita audio" />
             <VoiceSettings />
+            <Appearance />
             <label className="mb-2 flex items-center justify-between text-sm">
               Suoni
               <input type="checkbox" checked={sounds} onChange={() => toggle("sounds")} className="accent-violet" />

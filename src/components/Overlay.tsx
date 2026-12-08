@@ -4,10 +4,12 @@ import { PhysicalPosition } from "@tauri-apps/api/dpi";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { MicOff } from "lucide-react";
 import { useEffect, useState } from "react";
+import { type Accent, applyTheme } from "../services/theme";
 import type { User } from "../types";
 
 interface OverlayState {
   unlocked: boolean;
+  accent?: Accent;
   people: { id: string; user: User; speaking: boolean; muted: boolean }[];
 }
 
@@ -22,7 +24,10 @@ export function Overlay() {
     // shortcut: se il monitor non c'è più la posizione resta fuori schermo; si azzera cancellando i dati dell'app.
     if (saved) void window.setPosition(new PhysicalPosition(JSON.parse(saved)));
     const moved = window.onMoved(({ payload }) => localStorage.setItem(PLACE, JSON.stringify({ x: payload.x, y: payload.y })));
-    const state = listen<OverlayState>("overlay-state", (e) => setState(e.payload));
+    const state = listen<OverlayState>("overlay-state", (e) => {
+      applyTheme(e.payload.accent ?? "violet", 50);
+      setState(e.payload);
+    });
     void state.then(() => emit("overlay-ready"));
     return () => {
       void moved.then((off) => off());
@@ -39,7 +44,7 @@ export function Overlay() {
       {people.map(({ id, user, speaking, muted }) => (
         <div key={id} className="pointer-events-none flex max-w-full items-center gap-2 rounded-full border border-white/10 bg-slab/75 py-1 pr-3 pl-1">
           <span
-            className={`grid size-8 shrink-0 place-items-center overflow-hidden rounded-full font-display text-sm font-semibold uppercase ring-2 ${speaking ? "shadow-[0_0_16px_3px_rgb(139_92_246/0.85)] ring-violet" : "ring-transparent"}`}
+            className={`grid size-8 shrink-0 place-items-center overflow-hidden rounded-full font-display text-sm font-semibold uppercase ring-2 ${speaking ? "shadow-[0_0_16px_3px_rgb(from_var(--color-violet)_r_g_b/0.85)] ring-violet" : "ring-transparent"}`}
             style={{ background: user.color }}
           >
             {user.avatar ? <img src={user.avatar} alt="" className="size-full object-cover" /> : user.name[0]}

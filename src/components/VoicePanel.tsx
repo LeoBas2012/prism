@@ -42,7 +42,7 @@ export function VoicePanel({ channel }: { channel: Channel }) {
             >
               <span
                 data-speaking={speaking.includes(id)}
-                className="rounded-full p-1 ring-2 ring-transparent transition-all duration-200 data-[speaking=true]:shadow-[0_0_30px_4px_rgb(139_92_246/0.65)] data-[speaking=true]:ring-violet"
+                className="rounded-full p-1 ring-2 ring-transparent transition-all duration-200 data-[speaking=true]:shadow-[0_0_30px_4px_rgb(from_var(--color-violet)_r_g_b/0.65)] data-[speaking=true]:ring-violet"
               >
                 <Avatar user={user} size={72} />
               </span>

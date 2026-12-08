@@ -1,6 +1,7 @@
 import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
 import { api } from "../services/api";
+import type { Accent } from "../services/theme";
 import type { Channel, Server } from "../types";
 import { HOME, useData } from "./data";
 
@@ -13,6 +14,9 @@ interface AppState {
   deafened: boolean;
   ambientGlow: boolean;
   paletteOpen: boolean;
+  accent: Accent;
+  /** Intensità dell'effetto vetro, 0-100. */
+  glass: number;
   voiceMode: "voice" | "ptt";
   pttKey: string;
   noiseSuppression: boolean;
@@ -42,6 +46,8 @@ export const useApp = create<AppState>()(
       deafened: false,
       ambientGlow: true,
       paletteOpen: false,
+      accent: "violet",
+      glass: 50,
       voiceMode: "voice",
       pttKey: "KeyV",
       noiseSuppression: true,
@@ -59,7 +65,7 @@ export const useApp = create<AppState>()(
     {
       name: "prism.settings",
       storage: createJSONStorage(() => ({ getItem: api.getKv, setItem: api.setKv, removeItem: async () => {} })),
-      partialize: ({ serverId, lastChannel, showMembers, muted, deafened, sounds, ambientGlow, micId, speakerId, volumes, voiceMode, pttKey, noiseSuppression, echoCancellation, overlay }) => ({
+      partialize: ({ serverId, lastChannel, showMembers, muted, deafened, sounds, ambientGlow, micId, speakerId, volumes, voiceMode, pttKey, noiseSuppression, echoCancellation, overlay, accent, glass }) => ({
         serverId,
         lastChannel,
         showMembers,
@@ -75,6 +81,8 @@ export const useApp = create<AppState>()(
         noiseSuppression,
         echoCancellation,
         overlay,
+        accent,
+        glass,
       }),
       skipHydration: true,
     },

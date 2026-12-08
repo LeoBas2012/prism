@@ -24,7 +24,7 @@ export function ServerRail() {
               {active && (
                 <motion.span
                   layoutId="rail-pill"
-                  className="absolute top-2 left-0 h-8 w-1 rounded-r-full bg-violet shadow-[0_0_14px_3px_rgb(139_92_246/0.8)]"
+                  className="absolute top-2 left-0 h-8 w-1 rounded-r-full bg-violet shadow-[0_0_14px_3px_rgb(from_var(--color-violet)_r_g_b/0.8)]"
                 />
               )}
               <motion.button

@@ -22,6 +22,10 @@ Tauri v2 · React · TypeScript · Supabase · LiveKit
 - **Vocale** con condivisione schermo, scelta dei dispositivi e volume per persona
 - **Suoni e notifiche di Windows** per messaggi diretti e menzioni
 - **Ricerca rapida** con Ctrl K
+- **Ruoli e canali privati**, riordino, messaggi fissati, stato e bio
+- **Non letti, ricerca, anteprime dei link e GIF**
+- **Push-to-talk, scorciatoie globali e overlay** sopra i giochi (in finestra o senza bordi)
+- **Temi**: colore di accento e intensità del vetro
 - **Aggiornamenti automatici** da GitHub Releases
 
 | Accesso | Ricerca rapida |
