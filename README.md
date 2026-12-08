@@ -15,13 +15,13 @@ con un aspetto che cambi come vuoi.
 
 </div>
 
-## Novità della 0.6.0
+## Novità della 0.7.0
 
-- **Amicizie** e richieste di messaggio
-- **Emoji, sticker e suoni** dei server, browser di GIF, super reazioni e soundboard
-- File fino a **25 MB** e schermo fino a **1080p 60 fps**
-- **Thread, forum**, comandi e webhook
-- **Personalizzazione**: colori, carattere, disposizione, suoni e scorciatoie
+- **Lavagna** dal vivo, **tris** e **scacchi**, con `/` o "Aggiungi funzionalità"
+- **YouTube e musica insieme**, con coda e pausa uguali per tutti
+- **`@gemini`**: fai una domanda all'intelligenza artificiale in chat
+- **Sondaggi** a pulsanti, **durata** della chiamata, finestrella delle `@` e **gioco in corso**
+- Prism anche [**sul telefono**](#sul-telefono-in-prova), in prova
 
 ## Perché Prism invece di Discord
 
@@ -217,7 +217,7 @@ Per aggiornare la pagina: `npm run build` e caricare il contenuto di `dist` sul 
     src/components   interfaccia
     src/stores       stato (Zustand)
     src/services     Supabase, suoni, notifiche, impostazioni locali
-    supabase         migrazioni, funzioni (livekit-token, link-preview, webhook), test
+    supabase         migrazioni, funzioni (livekit-token, link-preview, webhook, youtube-search, gemini), test
     src-tauri/src    impostazioni locali in SQLite
 
 Account, server e messaggi stanno su Supabase; le impostazioni in `%APPDATA%\app.prism.chat\prism.db`.
