@@ -35,6 +35,7 @@ const home = (contacts: User[], friends: Record<string, FriendState> = {}): Serv
   memberRoles: {},
   profiles: {},
   assets: [],
+  threads: [],
 });
 
 interface DataState {
@@ -54,7 +55,7 @@ interface ServerRow {
   name: string;
   owner_id: string;
   invite_code: string;
-  channels: { id: string; name: string; kind: ChannelKind; is_private: boolean; allowed_role_ids: string[]; allowed_user_ids: string[] }[];
+  channels: { id: string; name: string; kind: ChannelKind; is_private: boolean; allowed_role_ids: string[]; allowed_user_ids: string[]; parent_id: string | null; from_message: string | null; created_by: string | null; created_at: string }[];
   server_members: { user_id: string }[];
   server_roles: { id: string; name: string; color: string; can_pin: boolean; can_manage_channels: boolean }[];
   server_assets: Asset[];
@@ -83,7 +84,7 @@ export const useData = create<DataState>()((set) => ({
           supabase
             .from("servers")
             .select(
-              "id, name, owner_id, invite_code, channels(id, name, kind, is_private, allowed_role_ids, allowed_user_ids), server_members(user_id), server_roles(id, name, color, can_pin, can_manage_channels), server_assets(id, kind, name, url)",
+              "id, name, owner_id, invite_code, channels(id, name, kind, is_private, allowed_role_ids, allowed_user_ids, parent_id, from_message, created_by, created_at), server_members(user_id), server_roles(id, name, color, can_pin, can_manage_channels), server_assets(id, kind, name, url)",
             )
             .order("created_at")
             .order("position", { referencedTable: "channels" })
@@ -117,7 +118,8 @@ export const useData = create<DataState>()((set) => ({
         ).map(([name, kind]) => ({
           name,
           channels: s.channels
-            .filter((c) => c.kind === kind)
+            // I forum stanno insieme ai canali testuali.
+            .filter((c) => c.kind === kind || (kind === "text" && c.kind === "forum"))
             .map((c): Channel => ({ id: c.id, name: c.name, kind: c.kind, isPrivate: c.is_private, allowedRoleIds: c.allowed_role_ids, allowedUserIds: c.allowed_user_ids })),
         })),
         memberIds: s.server_members.map((m) => m.user_id),
@@ -126,6 +128,10 @@ export const useData = create<DataState>()((set) => ({
           .filter((a) => a.server_id === s.id)
           .reduce<Record<string, string[]>>((all, a) => ({ ...all, [a.user_id]: [...(all[a.user_id] ?? []), a.role_id] }), {}),
         assets: s.server_assets,
+        threads: s.channels
+          .filter((c) => c.kind === "thread")
+          .sort((x, y) => y.created_at.localeCompare(x.created_at))
+          .map((c): Channel => ({ id: c.id, name: c.name, kind: c.kind, parentId: c.parent_id!, fromMessage: c.from_message, createdBy: c.created_by })),
         profiles: Object.fromEntries(
           local.filter((p) => p.server_id === s.id).map((p) => [p.user_id, { nickname: p.nickname, bio: p.bio, avatar: p.avatar_url }]),
         ),
@@ -221,7 +227,7 @@ export async function joinServer(code: string): Promise<string> {
   return id as string;
 }
 
-export async function createChannel(serverId: string, name: string, kind: "text" | "voice"): Promise<string> {
+export async function createChannel(serverId: string, name: string, kind: "text" | "voice" | "forum"): Promise<string> {
   const row = await must(supabase.from("channels").insert({ server_id: serverId, name, kind }).select("id").single());
   await useData.getState().load();
   return row.id as string;

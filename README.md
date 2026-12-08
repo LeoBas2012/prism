@@ -42,7 +42,7 @@ Il confronto è aggiornato a dicembre 2026: piani e prezzi di Discord cambiano, 
 Per scegliere bene serve sapere anche questo:
 
 - Discord funziona su telefono, web, Mac e Linux; Prism, per ora, solo su **Windows**.
-- Discord ha bot, thread e forum; Prism non ancora.
+- Discord ha migliaia di bot pronti da aggiungere; Prism ha webhook e pochi comandi.
 - Con Nitro si caricano file molto più grandi: in Prism il limite è 25 MB a file.
 - Il progetto pubblico di Prism ha dei [limiti](#registrarsi) (100 account in tutto).
 - **Privacy:** Prism non ha la crittografia end-to-end. Chi gestisce il progetto Supabase può leggere i messaggi:
@@ -62,6 +62,14 @@ Per scegliere bene serve sapere anche questo:
 - **Ruoli** colorati, con i permessi di fissare messaggi e gestire i canali
 - **Canali privati**, visibili solo ai ruoli o alle persone scelte
 - Riordino dei canali trascinandoli, ed espulsione dei membri
+
+### Thread, forum e bot
+
+- **Thread**: da un messaggio si apre una discussione a parte
+- Canali **forum**: ogni post è una discussione con il suo titolo
+- **Comandi**: `/dado 2d20`, `/moneta`, `/sondaggio Domanda | sì | no`
+- **Webhook**: il proprietario crea un indirizzo segreto con cui GitHub, un server di gioco o uno script scrivono in un canale
+  (formato compatibile con i webhook di Discord)
 
 ### Chat
 
@@ -147,6 +155,8 @@ Per preparare Supabase:
     npx supabase db push
     npx supabase secrets set LIVEKIT_API_KEY=... LIVEKIT_API_SECRET=...
     npx supabase functions deploy livekit-token
+    npx supabase functions deploy link-preview
+    npx supabase functions deploy webhook --no-verify-jwt
 
 Test:
 

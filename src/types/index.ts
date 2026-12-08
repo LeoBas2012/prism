@@ -30,13 +30,17 @@ export interface Role {
   canManageChannels: boolean;
 }
 
-export type ChannelKind = "text" | "voice" | "dm";
+export type ChannelKind = "text" | "voice" | "dm" | "forum" | "thread";
 
 export interface Channel {
   id: string;
   name: string;
   kind: ChannelKind;
   isPrivate?: boolean;
+  /** Per i thread: canale di appartenenza, messaggio di partenza e autore. */
+  parentId?: string;
+  fromMessage?: string | null;
+  createdBy?: string | null;
   allowedRoleIds?: string[];
   allowedUserIds?: string[];
 }
@@ -59,6 +63,7 @@ export interface Server {
   memberRoles: Record<string, string[]>;
   profiles: Record<string, ServerProfile>;
   assets: Asset[];
+  threads: Channel[];
 }
 
 export interface Message {
@@ -71,6 +76,8 @@ export interface Message {
   replyToId: string | null;
   reactions: Reaction[];
   pinned: boolean;
+  /** Scritto da un webhook: nome del bot. */
+  botName?: string | null;
 }
 
 export type AssetKind = "emoji" | "sticker" | "sound";

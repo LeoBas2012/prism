@@ -1,5 +1,5 @@
 import { motion } from "framer-motion";
-import { CornerUpRight, Pencil, Pin, PinOff, Reply, SmilePlus, Sparkles, Trash2 } from "lucide-react";
+import { CornerUpRight, MessagesSquare, Pencil, Pin, PinOff, Reply, SmilePlus, Sparkles, Trash2 } from "lucide-react";
 import { type KeyboardEvent, type ReactNode, useState } from "react";
 import Markdown from "react-markdown";
 import remarkGfm from "remark-gfm";
@@ -10,9 +10,10 @@ import { firstLink, isGif } from "../services/links";
 import { mentionPattern, remarkMentions } from "../services/mentions";
 import { asMember, can, rolesOf } from "../services/roles";
 import { remarkSpoilers } from "../services/spoiler";
-import { useCurrent } from "../stores/app";
+import { useApp, useCurrent } from "../stores/app";
 import { useData } from "../stores/data";
 import { useMessages } from "../stores/messages";
+import { createThread } from "../stores/threads";
 import type { Message } from "../types";
 import { Avatar } from "./Avatar";
 import { Badge } from "./Badge";
@@ -157,7 +158,12 @@ export function MessageRow({ message, grouped }: { message: Message; grouped: bo
   const known = useData((s) => s.users[message.authorId]);
   const mine = me.id === message.authorId;
   const { server } = useCurrent();
-  const author = asMember(server, known ?? { id: message.authorId, name: "Utente", color: "#71717a" });
+  // Un bot non è il proprietario del webhook: nome suo e niente profilo.
+  const author = message.botName
+    ? { id: "bot", name: message.botName, color: "#a1a1aa" }
+    : asMember(server, known ?? { id: message.authorId, name: "Utente", color: "#71717a" });
+  const { channel } = useCurrent();
+  const thread = server.threads.find((t) => t.fromMessage === message.id);
   const canPin = message.channelId.startsWith("dm-") || can(server, me.id, "canPin");
   const mentionsMe = !mine && !!me.name && message.content.search(mentionPattern([me.name])!) >= 0;
 
@@ -193,6 +199,7 @@ export function MessageRow({ message, grouped }: { message: Message; grouped: bo
           <p className="flex items-baseline gap-2">
             <span className="font-semibold" style={{ color: rolesOf(server, author.id)[0]?.color ?? author.color }}>{author.name}</span>
             <Badge user={author} />
+            {message.botName && <span className="rounded bg-sky-500/25 px-1 text-[10px] font-bold text-sky-200">BOT</span>}
             <time className="text-[11px] text-zinc-500">{time.format(message.createdAt)}</time>
           </p>
         )}
@@ -222,12 +229,25 @@ export function MessageRow({ message, grouped }: { message: Message; grouped: bo
           </div>
         )}
         <Reactions message={message} />
+        {thread && (
+          <button onClick={() => useApp.getState().openChannel(server.id, thread.id)} className="mt-1 flex items-center gap-1.5 text-xs font-semibold text-cyan hover:underline">
+            <MessagesSquare size={12} /> {thread.name}
+          </button>
+        )}
       </div>
       {draft === null && (
         <div className="glass-raised absolute -top-3 right-4 z-10 flex rounded-lg p-0.5 opacity-0 group-hover:opacity-100 focus-within:opacity-100">
           <EmojiPicker label="Reagisci" icon={<SmilePlus size={14} />} up={false} onPick={(e, url = "") => void useMessages.getState().react(message, e + url, true)} />
           <EmojiPicker label="Super reazione" icon={<Sparkles size={14} />} up={false} onPick={(e, url = "") => void useMessages.getState().react(message, e + url, true, true)} />
           <IconButton label="Rispondi" onClick={() => useMessages.getState().replyTo(message.channelId, message)}><Reply size={14} /></IconButton>
+          {channel?.id === message.channelId && channel.kind === "text" && !thread && (
+            <IconButton
+              label="Apri un thread"
+              onClick={() => createThread(server.id, channel.id, preview(message.content).slice(0, 50) || "Thread", { messageId: message.id }).catch((e) => useMessages.setState({ error: String(e) }))}
+            >
+              <MessagesSquare size={14} />
+            </IconButton>
+          )}
           {canPin && (
             <IconButton label={message.pinned ? "Togli dai fissati" : "Fissa messaggio"} onClick={() => void useMessages.getState().pin(message)}>
               {message.pinned ? <PinOff size={14} /> : <Pin size={14} />}

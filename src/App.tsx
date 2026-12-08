@@ -7,6 +7,7 @@ import { CommandPalette } from "./components/CommandPalette";
 import { MemberList } from "./components/MemberList";
 import { ServerRail } from "./components/ServerRail";
 import { Sidebar } from "./components/Sidebar";
+import { ForumPanel } from "./components/Threads";
 import { Titlebar } from "./components/Titlebar";
 import { VoicePanel } from "./components/VoicePanel";
 import { supabase } from "./services/supabase";
@@ -58,6 +59,8 @@ function Workspace() {
         <main className="grid flex-1 place-items-center bg-black/30 p-8 text-center text-sm text-zinc-400">
           Crea un server o entra con un codice invito premendo + a sinistra.
         </main>
+      ) : channel.kind === "forum" ? (
+        <ForumPanel key={channel.id} channel={channel} />
       ) : channel.kind === "voice" ? (
         <VoicePanel channel={channel} />
       ) : call && channel.id === `dm-${call.peerId}` && (!call.incoming || call.accepted) ? (

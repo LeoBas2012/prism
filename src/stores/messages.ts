@@ -21,6 +21,7 @@ interface Row {
   edited_at: string | null;
   reply_to_id: string | null;
   is_pinned: boolean;
+  bot_name?: string | null;
   message_reactions?: { id: string; user_id: string; emoji: string; is_super: boolean }[];
 }
 
@@ -33,6 +34,7 @@ const toMessage = (r: Row, channelId: string): Message => ({
   editedAt: r.edited_at ? Date.parse(r.edited_at) : null,
   replyToId: r.reply_to_id,
   pinned: r.is_pinned,
+  botName: r.bot_name,
   reactions: (r.message_reactions ?? []).map((x) => ({ id: x.id, userId: x.user_id, emoji: x.emoji, super: x.is_super })),
 });
 
@@ -57,7 +59,7 @@ interface MessageState {
   /** Messaggio a cui si sta rispondendo, per conversazione. */
   replies: Record<string, Message | null>;
   replyTo(channelId: string, message: Message | null): void;
-  send(channelId: string, content: string, replyToId?: string): Promise<boolean>;
+  send(channelId: string, content: string, replyToId?: string, id?: string): Promise<boolean>;
   /** Mette la reazione, o la toglie se c'è già (con `addOnly` non la toglie). */
   react(message: Message, emoji: string, addOnly?: boolean, isSuper?: boolean): Promise<void>;
   edit(message: Message, content: string): Promise<void>;
@@ -96,10 +98,10 @@ export const useMessages = create<MessageState>()((set, get) => {
         set({ error: String(e) });
       }
     },
-    send: (channelId, content, replyToId) => {
+    send: (channelId, content, replyToId, id) => {
       const peer = peerOf(channelId);
       const target = peer ? { recipient_id: peer } : { channel_id: channelId };
-      return write(channelId, () => supabase.from(tableOf(channelId)).insert({ content, reply_to_id: replyToId ?? null, ...target }).select());
+      return write(channelId, () => supabase.from(tableOf(channelId)).insert({ ...(id && { id }), content, reply_to_id: replyToId ?? null, ...target }).select());
     },
     edit: async (m, content) => {
       await write(m.channelId, () => supabase.from(tableOf(m.channelId)).update({ content }).eq("id", m.id).select());
@@ -175,7 +177,8 @@ export function subscribeRealtime() {
     const me = useData.getState().me.id;
     const channelId = table === "messages" ? r.channel_id! : `dm-${r.author_id === me ? r.recipient_id : r.author_id}`;
     stopTyping(channelId, r.author_id);
-    if (p.eventType === "INSERT" && r.author_id !== me) {
+    // I messaggi dei bot portano il nome del proprietario ma sono nuovi anche per lui.
+    if (p.eventType === "INSERT" && (r.author_id !== me || r.bot_name)) {
       void incoming(channelId, r.author_id, r.content);
       void refreshUnread();
     }

@@ -1,4 +1,4 @@
-import { AtSign, Hash, Phone, Users } from "lucide-react";
+import { AtSign, Hash, MessagesSquare, Phone, Users } from "lucide-react";
 import { Fragment, useEffect, useLayoutEffect, useRef } from "react";
 import { useApp } from "../stores/app";
 import { startCall } from "../stores/calls";
@@ -10,6 +10,7 @@ import { Composer } from "./Composer";
 import { FriendButton, RequestBar } from "./FriendBar";
 import { IconButton } from "./IconButton";
 import { MessageRow } from "./MessageRow";
+import { ThreadActions, ThreadsButton } from "./Threads";
 import { Pins } from "./Pins";
 import { Search } from "./Search";
 
@@ -22,7 +23,7 @@ export function Chat({ channel }: { channel: Channel }) {
   const toggle = useApp((s) => s.toggle);
   const showMembers = useApp((s) => s.showMembers);
   const feed = useRef<HTMLDivElement>(null);
-  const Icon = channel.kind === "dm" ? AtSign : Hash;
+  const Icon = channel.kind === "dm" ? AtSign : channel.kind === "thread" ? MessagesSquare : Hash;
   const lastId = messages?.at(-1)?.id;
   const list = useRef<HTMLUListElement>(null);
   const atBottom = useRef(true);
@@ -66,6 +67,8 @@ export function Chat({ channel }: { channel: Channel }) {
           {friend && (
             <IconButton label={`Chiama ${channel.name}`} onClick={() => void startCall(channel.id.slice(3))}><Phone size={16} /></IconButton>
           )}
+          {channel.kind === "thread" && <ThreadActions key={`a-${channel.id}`} thread={channel} />}
+          {channel.kind === "text" && <ThreadsButton key={`t-${channel.id}`} channelId={channel.id} />}
           <Search key={`s-${channel.id}`} channelId={channel.id} />
           <Pins key={channel.id} channelId={channel.id} />
           {channel.kind !== "dm" && (
@@ -90,7 +93,7 @@ export function Chat({ channel }: { channel: Channel }) {
           {messages?.map((m, i) => {
             const prev = messages[i - 1];
             const newDay = !prev || new Date(prev.createdAt).toDateString() !== new Date(m.createdAt).toDateString();
-            const grouped = !newDay && !m.replyToId && prev?.authorId === m.authorId && m.createdAt - prev.createdAt < GROUP_MS;
+            const grouped = !newDay && !m.replyToId && prev?.authorId === m.authorId && prev?.botName === m.botName && m.createdAt - prev.createdAt < GROUP_MS;
             return (
               <Fragment key={m.id}>
                 {newDay && (

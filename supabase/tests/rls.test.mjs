@@ -255,6 +255,32 @@ try {
   await denied(bruno.c.from("message_reactions").insert({ message_id: said.id, emoji: ":gatto:https://evil.example/a.png" }).select(), "reazione con indirizzo esterno");
   await admin.storage.from("attachments").remove([file]);
 
+  // --- Thread, forum e webhook
+  const [forum] = await rows(anna.c.from("channels").insert({ server_id: sid, name: "idee", kind: "forum" }).select());
+  await denied(bruno.c.from("messages").insert({ channel_id: forum.id, content: "sciolto" }).select(), "messaggio sciolto nel forum");
+  await denied(estraneo.c.rpc("create_thread", { parent: forum.id, title: "x", body: "x" }), "estraneo apre un post");
+  await denied(bruno.c.from("channels").insert({ server_id: sid, name: "x", kind: "thread", parent_id: forum.id }).select(), "thread inserito a mano");
+  const post = await rows(bruno.c.rpc("create_thread", { parent: forum.id, title: "Base nuova", body: "dove?" }));
+  assert.equal((await rows(anna.c.from("messages").select().eq("channel_id", post))).length, 1);
+  await denied(estraneo.c.from("messages").select().eq("channel_id", post), "estraneo legge il thread");
+  const [seed] = await rows(anna.c.from("messages").insert({ channel_id: text.id, content: "apriamo" }).select());
+  const t1 = await rows(bruno.c.rpc("create_thread", { parent: text.id, title: "t", message: seed.id }));
+  assert.equal(await rows(anna.c.rpc("create_thread", { parent: text.id, title: "t2", message: seed.id })), t1, "un solo thread per messaggio");
+  await rows(anna.c.rpc("set_channel_access", { cid: forum.id, private: true, roles: [], users: [] }));
+  await denied(bruno.c.from("messages").select().eq("channel_id", post), "thread di un canale privato");
+  await denied(bruno.c.from("channels").select().eq("id", post), "vedo il thread di un canale privato");
+  await denied(bruno.c.from("channels").delete().eq("id", forum.id).select(), "membro elimina un canale");
+  await rows(bruno.c.from("channels").delete().eq("id", t1).select()).then((r) => assert.equal(r.length, 1, "chiudo il mio thread"));
+  await denied(bruno.c.from("webhooks").insert({ channel_id: text.id, name: "x" }).select(), "un membro crea un webhook");
+  const [hook] = await rows(anna.c.from("webhooks").insert({ channel_id: text.id, name: "Server MC" }).select("id, token"));
+  await denied(bruno.c.from("webhooks").select(), "un membro legge il segreto");
+  await denied(bruno.c.from("messages").insert({ channel_id: text.id, content: "x", bot_name: "Finto" }).select(), "mi fingo un bot");
+  const call_ = (token, body) => fetch(`${url}/functions/v1/webhook?id=${hook.id}&token=${token}`, { method: "POST", body: JSON.stringify(body) });
+  assert.equal((await call_(crypto.randomUUID(), { content: "x" })).status, 401, "segreto sbagliato");
+  assert.equal((await call_(hook.token, { content: "Server acceso" })).status, 200);
+  const [posted] = await rows(bruno.c.from("messages").select().eq("channel_id", text.id).eq("webhook_id", hook.id));
+  assert.deepEqual([posted.bot_name, posted.content], ["Server MC", "Server acceso"]);
+
   // --- Gestione server
   await denied(bruno.c.rpc("regenerate_invite", { sid }), "non proprietario rigenera");
   await denied(bruno.c.from("servers").delete().eq("id", sid).select(), "non proprietario elimina");

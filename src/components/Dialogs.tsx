@@ -10,6 +10,7 @@ import { AssetsDialog } from "./AssetsDialog";
 import { field, primary } from "./AuthScreen";
 import { Avatar } from "./Avatar";
 import { DangerButton } from "./DangerButton";
+import { WebhooksDialog } from "./WebhooksDialog";
 
 export function Modal({ title, onClose, children, className = "w-80 space-y-3 p-5" }: { title: string; onClose: () => void; children: ReactNode; className?: string }) {
   return createPortal(
@@ -80,7 +81,7 @@ export function AddServerDialog({ onClose }: { onClose: () => void }) {
 }
 
 export function AddChannelDialog({ server, onClose }: { server: Server; onClose: () => void }) {
-  const [kind, setKind] = useState<"text" | "voice">("text");
+  const [kind, setKind] = useState<"text" | "voice" | "forum">("text");
   return (
     <Modal title="Nuovo canale" onClose={onClose}>
       <Form
@@ -94,10 +95,10 @@ export function AddChannelDialog({ server, onClose }: { server: Server; onClose:
         }}
       >
         <div className="flex gap-4 text-sm">
-          {(["text", "voice"] as const).map((k) => (
+          {(["text", "voice", "forum"] as const).map((k) => (
             <label key={k} className="flex items-center gap-1.5">
               <input type="radio" checked={kind === k} onChange={() => setKind(k)} className="accent-violet" />
-              {k === "text" ? "Testuale" : "Vocale"}
+              {k === "text" ? "Testuale" : k === "voice" ? "Vocale" : "Forum"}
             </label>
           ))}
         </div>
@@ -139,12 +140,15 @@ export function ServerDialog({ server, onClose }: { server: Server; onClose: () 
     onClose();
   };
   const [assets, setAssets] = useState(false);
+  const [hooks, setHooks] = useState(false);
+  if (hooks) return <WebhooksDialog server={server} onClose={onClose} />;
   if (roles) return <RolesDialog server={server} onClose={onClose} />;
   if (assets) return <AssetsDialog server={server} onClose={onClose} />;
   return (
     <Modal title={server.name} onClose={onClose}>
       <button className={primary} onClick={() => setAssets(true)}>Emoji, sticker e suoni</button>
       {owner && <button className={primary} onClick={() => setRoles(true)}>Gestisci ruoli</button>}
+      {owner && <button className={primary} onClick={() => setHooks(true)}>Webhook (bot)</button>}
       <p className="text-sm text-zinc-400">
         {owner ? "Eliminando il server cancelli per tutti canali e messaggi. Non si può annullare." : "Per rientrare ti servirà un codice invito."}
       </p>

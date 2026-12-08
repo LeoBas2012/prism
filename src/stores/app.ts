@@ -38,7 +38,7 @@ interface AppState {
   toggle(key: "showMembers" | "muted" | "deafened" | "sounds" | "noiseSuppression" | "echoCancellation" | "overlay" | "ambientGlow" | "paletteOpen"): void;
 }
 
-export const channelsOf = (s: Server): Channel[] => s.categories.flatMap((c) => c.channels);
+export const channelsOf = (s: Server): Channel[] => [...s.categories.flatMap((c) => c.channels), ...s.threads];
 
 export const useApp = create<AppState>()(
   persist(

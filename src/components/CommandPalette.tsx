@@ -1,12 +1,12 @@
 import { AnimatePresence, motion } from "framer-motion";
-import { AtSign, Hash, Layers, Volume2 } from "lucide-react";
+import { AtSign, Hash, Layers, MessagesSquare, Volume2 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { channelsOf, useApp } from "../stores/app";
 import { useData } from "../stores/data";
 import { useVoice } from "../stores/voice";
 import type { Server } from "../types";
 
-const icons = { text: Hash, voice: Volume2, dm: AtSign, server: Layers };
+const icons = { text: Hash, voice: Volume2, dm: AtSign, forum: MessagesSquare, thread: MessagesSquare, server: Layers };
 
 const entriesOf = (servers: Server[]) => servers.flatMap((s) => [
   { key: s.id, label: s.name, hint: "Server", icon: icons.server, serverId: s.id, channelId: null as string | null },

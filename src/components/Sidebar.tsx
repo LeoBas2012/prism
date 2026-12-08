@@ -1,5 +1,5 @@
 import { motion } from "framer-motion";
-import { Hash, HeadphoneOff, Headphones, Ellipsis, Lock, Mic, MicOff, PhoneOff, Plus, Settings, UserPlus, Volume2 } from "lucide-react";
+import { Hash, HeadphoneOff, Headphones, Ellipsis, Lock, Mic, MicOff, MessagesSquare, PhoneOff, Plus, Settings, UserPlus, Volume2 } from "lucide-react";
 import { useState } from "react";
 import { channelsOf, useApp, useCurrent } from "../stores/app";
 import { asMember, can, STATUS } from "../services/roles";
@@ -30,7 +30,8 @@ function ChannelRow({ channel, active, siblings }: { channel: Channel; active: b
   const myId = useData((s) => s.me.id);
   const draggable = channel.kind !== "dm" && can(server, myId, "canManageChannels");
   const [access, setAccess] = useState(false);
-  const unread = useUnread((s) => !!s.byChannel[channel.id]) && !active;
+  // Il pallino di un thread resta anche mentre si guarda il suo canale.
+  const unread = useUnread((s) => (!active && !!s.byChannel[channel.id]) || server.threads.some((t) => t.parentId === channel.id && !!s.byChannel[t.id]));
   const open = useApp((s) => s.openChannel);
   const users = useData((s) => s.users);
   const peer = channel.kind === "dm" ? users[channel.id.slice(3)] : undefined;
@@ -66,7 +67,7 @@ function ChannelRow({ channel, active, siblings }: { channel: Channel; active: b
           />
         )}
         <span className="relative flex min-w-0 items-center gap-2">
-          {peer ? <Avatar user={peer} size={28} status /> : channel.kind === "voice" ? <Volume2 size={16} /> : <Hash size={16} />}
+          {peer ? <Avatar user={peer} size={28} status /> : channel.kind === "voice" ? <Volume2 size={16} /> : channel.kind === "forum" ? <MessagesSquare size={16} /> : <Hash size={16} />}
           <span className="truncate">{channel.name}</span>
           {channel.isPrivate && <Lock size={11} className="shrink-0 text-zinc-500" aria-label="Privato" />}
         </span>
@@ -167,7 +168,7 @@ export function Sidebar() {
             <h2 className="px-2 pb-1 text-xs font-semibold text-zinc-500">{category.name}</h2>
             <ul className="space-y-0.5">
               {category.channels.map((c) => (
-                <ChannelRow key={c.id} channel={c} active={c.id === channel?.id} siblings={category.channels} />
+                <ChannelRow key={c.id} channel={c} active={c.id === channel?.id || c.id === channel?.parentId} siblings={category.channels} />
               ))}
             </ul>
           </section>

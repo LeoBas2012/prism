@@ -1,6 +1,8 @@
 import { File as FileIcon, Plus, Reply, SendHorizontal, Smile, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { MAX_FILE, removeFiles, uploadAttachment } from "../services/files";
+import { supabase } from "../services/supabase";
+import { COMMANDS, runCommand } from "../services/commands";
 import { expandEmoji } from "../services/emoji";
 import { assetsFor } from "../stores/assets";
 import { useData } from "../stores/data";
@@ -71,7 +73,7 @@ export function Composer({ channelId, label }: { channelId: string; label: strin
   }, []);
 
   /** Carica i file e invia; `false` se non è partito niente. */
-  const deliver = async (content: string, attached: File[]) => {
+  const deliver = async (content: string, attached: File[], id?: string) => {
     setBusy(true);
     let links = "";
     try {
@@ -80,7 +82,7 @@ export function Composer({ channelId, label }: { channelId: string; label: strin
       const full = [content, links.trim()].filter(Boolean).join("\n");
       if (full.length > MAX) throw new Error("Messaggio troppo lungo.");
       // Se l'invio fallisce i file caricati non restano orfani.
-      if (!(await useMessages.getState().send(channelId, full, reply?.id))) {
+      if (!(await useMessages.getState().send(channelId, full, reply?.id, id))) {
         await removeFiles(links);
         return false;
       }
@@ -98,10 +100,16 @@ export function Composer({ channelId, label }: { channelId: string; label: strin
   const send = async () => {
     const content = expandEmoji(text.trim(), assetsFor("emoji"));
     if (busy || (!content && files.length === 0)) return;
+    const command = runCommand(content);
+    if (command && "error" in command) return useMessages.setState({ error: command.error });
+    const id = command?.reactions && crypto.randomUUID();
     // Se l'invio fallisce testo e file restano nel campo.
-    if (await deliver(content, files)) {
+    if (await deliver(command?.content ?? content, files, id)) {
       setText("");
       setFiles([]);
+      // Il sondaggio parte già con le caselle per votare.
+      const target = channelId.startsWith("dm-") ? { dm_id: id } : { message_id: id };
+      if (id) await supabase.from("message_reactions").insert(command!.reactions!.map((emoji) => ({ emoji, ...target })));
     }
   };
 
@@ -122,6 +130,17 @@ export function Composer({ channelId, label }: { channelId: string; label: strin
             </span>
             <IconButton label="Annulla risposta" onClick={() => useMessages.getState().replyTo(channelId, null)}><X size={13} /></IconButton>
           </div>
+        )}
+        {/^\/[a-z]*$/.test(text) && (
+          <ul aria-label="Comandi" className="mb-2 space-y-0.5 text-xs">
+            {COMMANDS.filter((x) => x.name.startsWith(text)).map((x) => (
+              <li key={x.name}>
+                <button type="button" onClick={() => (setText(`${x.name} `), input.current?.focus())} className="w-full rounded-md px-2 py-1 text-left hover:bg-white/10">
+                  <b>{x.name}</b> <span className="text-zinc-500">{x.help}</span>
+                </button>
+              </li>
+            ))}
+          </ul>
         )}
         {files.length > 0 && (
           <ul className="mb-2 flex flex-wrap gap-3 pt-1.5">
