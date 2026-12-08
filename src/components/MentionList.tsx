@@ -10,10 +10,12 @@ export function useMentionable(channelId: string, query: string | undefined) {
   const users = useData((s) => s.users);
   if (query === undefined) return [];
   const ids = channelId.startsWith("dm-") ? [channelId.slice(3)] : server.memberIds;
-  return ids
+  const gemini = { user: { id: "gemini", name: "gemini", color: "#38bdf8" }, username: "gemini" };
+  const people = ids
     .flatMap((id) => (users[id] ? [{ user: asMember(server, users[id]), username: users[id].name }] : []))
-    .filter((p) => p.username.toLowerCase().includes(query) || p.user.name.toLowerCase().includes(query))
-    .slice(0, 8);
+    .filter((p) => p.username.toLowerCase().includes(query) || p.user.name.toLowerCase().includes(query));
+  // L'intelligenza artificiale per ultima: la prima scelta resta una persona.
+  return [...people.slice(0, 7), ...("gemini".startsWith(query) ? [gemini] : [])];
 }
 
 export function MentionList({ people, active, onPick }: { people: { user: User; username: string }[]; active: number; onPick: (username: string) => void }) {

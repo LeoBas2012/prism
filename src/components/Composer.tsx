@@ -2,6 +2,7 @@ import { File as FileIcon, Plus, Reply, SendHorizontal, Smile, X } from "lucide-
 import { useEffect, useRef, useState } from "react";
 import { MAX_FILE, removeFiles, uploadAttachment } from "../services/files";
 import { mentionQuery } from "../services/mentions";
+import { supabase } from "../services/supabase";
 import { COMMANDS, runCommand } from "../services/commands";
 import { expandEmoji } from "../services/emoji";
 import { assetsFor } from "../stores/assets";
@@ -56,6 +57,7 @@ export function Composer({ channelId, label }: { channelId: string; label: strin
   const reply = useMessages((s) => s.replies[channelId]);
   const replyAuthor = useData((s) => (reply ? s.users[reply.authorId]?.name : undefined));
   const [polling, setPolling] = useState(false);
+  const [thinking, setThinking] = useState(false);
   const [caret, setCaret] = useState(0);
   const [choice, setChoice] = useState(0);
   const [dismissed, setDismissed] = useState(-1);
@@ -127,6 +129,18 @@ export function Composer({ channelId, label }: { channelId: string; label: strin
       setText("");
       return void sendActivity(channelId, activity);
     }
+    // "@gemini domanda": il messaggio parte come gli altri, poi il server pubblica la risposta.
+    if (/^@gemini\b[\s,:]*\S/i.test(content) && files.length === 0) {
+      const id = crypto.randomUUID();
+      if (!(await useMessages.getState().send(channelId, content, reply?.id, id))) return;
+      useMessages.getState().replyTo(channelId, null);
+      setText("");
+      setThinking(true);
+      const { data, error } = await supabase.functions.invoke<{ error?: string }>("gemini", { body: { id, dm: channelId.startsWith("dm-") } });
+      setThinking(false);
+      if (error || data?.error) useMessages.setState({ error: data?.error ?? "Gemini non raggiungibile." });
+      return;
+    }
     const command = runCommand(content);
     if (command && "error" in command) return useMessages.setState({ error: command.error });
     // Se l'invio fallisce testo e file restano nel campo.
@@ -148,6 +162,7 @@ export function Composer({ channelId, label }: { channelId: string; label: strin
   return (
     <>
       <TypingLine channelId={channelId} />
+      {thinking && <p role="status" className="mx-5 mb-1 text-xs text-zinc-400">Gemini sta scrivendo…</p>}
       <div className="glass-raised relative z-20 mx-4 mb-4 rounded-2xl px-3 py-2.5 transition-shadow focus-within:border-violet/60 focus-within:shadow-[0_0_28px_-6px_rgb(from_var(--color-violet)_r_g_b/0.8)]">
         {reply && (
           <div className="mb-1 flex items-center gap-2 text-xs text-zinc-400">

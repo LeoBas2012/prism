@@ -229,6 +229,10 @@ try {
     await denied(draw(estraneo), "estraneo disegna");
   }
 
+  // --- Gemini: solo il server scrive come bot e tiene il registro delle domande
+  await denied(anna.c.from("direct_messages").insert({ recipient_id: bruno.id, content: "x", bot_name: "Gemini" }).select(), "mi fingo Gemini");
+  await denied(anna.c.from("ai_requests").select(), "leggo il registro delle domande");
+
   // --- Amicizie
   const state = async (u, peer) => (await rows(u.c.rpc("my_friends"))).find((r) => r.peer === peer.id)?.state;
   const carla = await user("carla");

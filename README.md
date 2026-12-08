@@ -92,6 +92,8 @@ Per scegliere bene serve sapere anche questo:
 - **Super reazioni** che esplodono e restano illuminate
 - **Non letti** e menzioni segnalati, "sta scrivendo", **ricerca** nei messaggi con salto al punto giusto
 - Scrivendo `@` compare la **finestrella dei membri**
+- **`@gemini` seguito dalla domanda**: risponde l'intelligenza artificiale di Google, nel canale o nel privato.
+  A Google arriva solo la domanda; con il piano gratuito può usarla per migliorare i suoi modelli: niente dati personali
 - **Sondaggi** con pulsanti e percentuali, a voto singolo, anche nei canali vocali
 - **Ctrl K** per saltare a server, canali e persone
 
@@ -189,6 +191,8 @@ Per preparare Supabase:
     npx supabase functions deploy link-preview
     npx supabase functions deploy webhook --no-verify-jwt
     npx supabase functions deploy youtube-search
+    npx supabase functions deploy gemini
+    npx supabase secrets set GEMINI_API_KEY=...    # per @gemini (Google AI Studio)
     npx supabase secrets set YOUTUBE_API_KEY=...   # facoltativa: ricerca per nome (YouTube Data API v3)
 
 Per il browser di GIF serve anche una chiave gratuita di Giphy in `.env` (`VITE_GIPHY_API_KEY`).

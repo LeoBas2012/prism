@@ -61,7 +61,7 @@ function Content({ text }: { text: string }) {
   return (
     <>
       <Markdown
-        remarkPlugins={[remarkGfm, remarkSpoilers, remarkMentions(Object.values(users).map((u) => u.name))]}
+        remarkPlugins={[remarkGfm, remarkSpoilers, remarkMentions([...Object.values(users).map((u) => u.name), "gemini"])]}
         // Si mostrano solo i file del nostro storage: i link non navigano e le immagini esterne non si caricano.
         components={{
           span: ({ className, children }) => (className === "spoiler" ? <Spoiler>{children}</Spoiler> : <span className={className}>{children}</span>),
