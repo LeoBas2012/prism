@@ -19,7 +19,9 @@ Tauri v2 · React · TypeScript · Supabase · LiveKit
 - **Chat in tempo reale** con Markdown, risposte, reazioni, emoji, menzioni, allegati e immagini
 - **Messaggi vocali**, e audio e video che si ascoltano e guardano in chat
 - **Messaggi diretti**, presenza online e "sta scrivendo"
-- **Vocale** con condivisione schermo, scelta dei dispositivi e volume per persona
+- **Vocale** con webcam, condivisione schermo, scelta dei dispositivi e volume per persona
+- **Chiamate dirette** con squillo e notifica
+- **Spoiler** con `||testo||`
 - **Suoni e notifiche di Windows** per messaggi diretti e menzioni
 - **Ricerca rapida** con Ctrl K
 - **Ruoli e canali privati**, riordino, messaggi fissati, stato e bio

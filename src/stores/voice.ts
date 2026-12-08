@@ -1,5 +1,5 @@
 import { isTauri } from "@tauri-apps/api/core";
-import { type LocalAudioTrack, type Participant, type RemoteParticipant, Room, RoomEvent, Track, type VideoTrack } from "livekit-client";
+import { type LocalAudioTrack, type Participant, type RemoteParticipant, Room, RoomEvent, Track, VideoPresets, type VideoTrack } from "livekit-client";
 import { create } from "zustand";
 import { play } from "../services/sounds";
 import { must, supabase } from "../services/supabase";
@@ -18,6 +18,8 @@ interface VoiceState {
   talking: boolean;
   /** Schermi condivisi nel canale, compreso il mio. */
   screens: { id: string; track: VideoTrack }[];
+  cameras: { id: string; track: VideoTrack }[];
+  toggleCamera(): Promise<void>;
   error: string | null;
   join(channelId: string): Promise<void>;
   leave(): Promise<void>;
@@ -37,7 +39,7 @@ const capture = () => {
 };
 const audioElements = () => document.querySelectorAll<HTMLAudioElement>("audio[data-voice]");
 
-const idle = { channelId: null, connected: false, people: [], speaking: [], silent: [], talking: false, screens: [] };
+const idle = { channelId: null, connected: false, people: [], speaking: [], silent: [], talking: false, screens: [], cameras: [] };
 
 /** Silenziare tutto passa dal volume: con webAudioMix gli elementi <audio> sono già muti. */
 function applyVolume(p: RemoteParticipant) {
@@ -57,19 +59,26 @@ export const useVoice = create<VoiceState>()((set, get) => ({
     const next = new Room({
       webAudioMix: true,
       audioCaptureDefaults: capture(),
+      // 540p: basta per un riquadro e consuma poca banda.
+      videoCaptureDefaults: { resolution: VideoPresets.h540.resolution },
       ...(speakerId && { audioOutput: { deviceId: speakerId } }),
     });
     room = next;
     const sync = () => {
       if (room !== next) return;
       const all = [next.localParticipant, ...next.remoteParticipants.values()];
+      const videos = (source: Track.Source) =>
+        all.flatMap((p) => {
+          const publication = p.getTrackPublication(source);
+          const track = publication?.videoTrack;
+          // Una webcam spenta resta pubblicata ma muta.
+          return track && !publication.isMuted ? [{ id: p.identity, track }] : [];
+        });
       set({
         people: all.map((p) => p.identity),
         silent: all.filter((p) => !p.isMicrophoneEnabled).map((p) => p.identity),
-        screens: all.flatMap((p) => {
-          const track = p.getTrackPublication(Track.Source.ScreenShare)?.videoTrack;
-          return track ? [{ id: p.identity, track }] : [];
-        }),
+        screens: videos(Track.Source.ScreenShare),
+        cameras: videos(Track.Source.Camera),
       });
     };
     next
@@ -110,7 +119,8 @@ export const useVoice = create<VoiceState>()((set, get) => ({
         set({ ...idle, error: "Connessione vocale persa" });
       });
     try {
-      const { token } = await must(supabase.functions.invoke<{ token: string }>("livekit-token", { body: { channelId } }));
+      const body = channelId.startsWith("call-") ? { callId: channelId.slice(5) } : { channelId };
+      const { token } = await must(supabase.functions.invoke<{ token: string }>("livekit-token", { body }));
       // Nel frattempo si è usciti o cambiato canale: non connettere.
       if (room !== next) return;
       await next.connect(import.meta.env.VITE_LIVEKIT_URL, token);
@@ -153,6 +163,16 @@ export const useVoice = create<VoiceState>()((set, get) => ({
       if (!(e instanceof Error && e.name === "NotAllowedError")) set({ error: `Condivisione non riuscita: ${e}` });
     }
   },
+  toggleCamera: async () => {
+    const me = room?.localParticipant;
+    if (!me) return;
+    set({ error: null });
+    try {
+      await me.setCameraEnabled(!me.isCameraEnabled);
+    } catch {
+      set({ error: "Webcam non disponibile: controlla i permessi di Windows." });
+    }
+  },
   setDevice: async (kind, id) => {
     useApp.setState(kind === "audioinput" ? { micId: id } : { speakerId: id });
     set({ error: null });
@@ -169,7 +189,7 @@ useVoice.subscribe((s) => setVoiceChannel(s.connected ? s.channelId : null));
 // Server lasciato, eliminato o espulsione: si esce anche dalla voce.
 useData.subscribe((s) => {
   const { channelId, leave } = useVoice.getState();
-  if (channelId && !s.servers.some((server) => channelsOf(server).some((c) => c.id === channelId))) void leave();
+  if (channelId && !channelId.startsWith("call-") && !s.servers.some((server) => channelsOf(server).some((c) => c.id === channelId))) void leave();
 });
 
 function applyMic() {

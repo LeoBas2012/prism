@@ -1,6 +1,6 @@
 /** Primo link da mostrare in anteprima: non nel codice, non i file e le GIF già mostrati. */
 export function firstLink(content: string): string | null {
-  const text = content.replace(/```[\s\S]*?```|`[^`]*`|!?\[[^\]]*\]\([^)]*\)/g, " ");
+  const text = content.replace(/```[\s\S]*?```|\|\|[\s\S]+?\|\||`[^`]*`|!?\[[^\]]*\]\([^)]*\)/g, " ");
   const found = /https:\/\/[^\s<>()"']+/.exec(text)?.[0].replace(/[.,;:!?]+$/, "");
   return found && URL.canParse(found) ? found : null;
 }

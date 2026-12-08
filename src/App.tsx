@@ -1,6 +1,7 @@
 import { AnimatePresence, MotionConfig } from "framer-motion";
 import { useEffect, useState } from "react";
 import { AuthScreen } from "./components/AuthScreen";
+import { CallBanner } from "./components/CallBanner";
 import { Chat } from "./components/Chat";
 import { CommandPalette } from "./components/CommandPalette";
 import { MemberList } from "./components/MemberList";
@@ -10,6 +11,7 @@ import { Titlebar } from "./components/Titlebar";
 import { VoicePanel } from "./components/VoicePanel";
 import { supabase } from "./services/supabase";
 import { useApp, useCurrent } from "./stores/app";
+import { roomOf, subscribeCalls, useCalls } from "./stores/calls";
 import { useData } from "./stores/data";
 import { subscribeRealtime } from "./stores/messages";
 
@@ -26,7 +28,10 @@ function useSignedIn() {
       if (session && !started) {
         started = true;
         // Fuori dal callback: chiamare Supabase qui dentro blocca l'autenticazione.
-        setTimeout(() => void useData.getState().load().then(subscribeRealtime));
+        setTimeout(() => void useData.getState().load().then(() => {
+          subscribeRealtime();
+          subscribeCalls();
+        }));
       }
     });
     return () => data.subscription.unsubscribe();
@@ -39,6 +44,7 @@ function Workspace() {
   const showMembers = useApp((s) => s.showMembers);
   const ready = useData((s) => s.me.id !== "");
   const error = useData((s) => s.error);
+  const call = useCalls((s) => s.call);
 
   if (!ready) return <p className="m-auto text-sm text-zinc-400">{error ?? "Caricamento…"}</p>;
 
@@ -52,6 +58,12 @@ function Workspace() {
         </main>
       ) : channel.kind === "voice" ? (
         <VoicePanel channel={channel} />
+      ) : call && channel.id === `dm-${call.peerId}` && (!call.incoming || call.accepted) ? (
+        // In chiamata con questa persona: video sopra, conversazione sotto.
+        <div className="flex min-w-0 flex-1 flex-col [&>main:first-child]:flex-[3] [&>main:last-child]:flex-[2]">
+          <VoicePanel channel={{ id: roomOf(call.id), name: channel.name, kind: "voice" }} />
+          <Chat channel={channel} />
+        </div>
       ) : (
         <Chat channel={channel} />
       )}
@@ -72,6 +84,7 @@ export function App() {
         {signedIn === false && <AuthScreen />}
       </div>
       {signedIn && <CommandPalette />}
+      {signedIn && <CallBanner />}
     </MotionConfig>
   );
 }

@@ -1,5 +1,5 @@
 import { motion } from "framer-motion";
-import { Mic, MicOff, MonitorOff, MonitorUp, PhoneOff, Volume2 } from "lucide-react";
+import { Mic, MicOff, MonitorOff, MonitorUp, PhoneOff, Video, VideoOff, Volume2 } from "lucide-react";
 import { useApp } from "../stores/app";
 import { useData } from "../stores/data";
 import { useVoice } from "../stores/voice";
@@ -11,23 +11,30 @@ export function VoicePanel({ channel }: { channel: Channel }) {
   const { muted, toggle, volumes } = useApp();
   const users = useData((s) => s.users);
   const myId = useData((s) => s.me.id);
-  const { channelId, connected, people, speaking, screens, error, join, leave, toggleShare } = useVoice();
+  const { channelId, connected, people, speaking, screens, cameras, error, join, leave, toggleShare, toggleCamera } = useVoice();
   const outside = useData((s) => s.voice[channel.id]);
   const joined = channelId === channel.id;
   const shown = joined ? people : (outside ?? []);
   const sharing = screens.some((s) => s.id === myId);
+  const filming = cameras.some((s) => s.id === myId);
 
   return (
-    <main className="flex min-w-0 flex-1 flex-col bg-black/30">
+    <main className="flex min-h-0 min-w-0 flex-1 flex-col bg-black/30">
       <header className="glass flex h-13 shrink-0 items-center gap-2 border-x-0 border-t-0 px-4">
         <Volume2 size={18} className="text-zinc-500" />
         <h2 className="font-display text-sm font-semibold">{channel.name}</h2>
       </header>
-      <ul className="flex flex-1 flex-wrap content-center items-center justify-center gap-4 overflow-y-auto p-6">
+      <ul className="flex flex-1 flex-wrap content-[safe_center] items-center justify-center gap-4 overflow-y-auto p-6">
         {joined &&
           screens.map((s) => (
             <li key={s.track.sid} className="flex w-full justify-center">
               <ScreenTile track={s.track} name={users[s.id]?.name ?? "Utente"} />
+            </li>
+          ))}
+        {joined &&
+          cameras.map((c) => (
+            <li key={c.track.sid} className="flex w-72 justify-center">
+              <ScreenTile track={c.track} name={users[c.id]?.name ?? "Utente"} mirror={c.id === myId} />
             </li>
           ))}
         {shown.map((id) => {
@@ -73,13 +80,19 @@ export function VoicePanel({ channel }: { channel: Channel }) {
         )}
       </ul>
       {error && <p role="alert" className="mb-2 text-center text-xs text-rose-400">{error}</p>}
-      <div className="glass-raised mx-auto mb-5 flex gap-2 rounded-full p-2">
+      <div className="glass-raised mx-auto mb-5 flex shrink-0 flex-wrap justify-center gap-2 rounded-3xl p-2">
         {joined ? (
           <>
             <button onClick={() => toggle("muted")} className="flex items-center gap-2 rounded-full bg-white/10 px-4 py-2 text-sm hover:bg-white/20">
               {muted ? <MicOff size={16} /> : <Mic size={16} />}
               {muted ? "Attiva microfono" : "Disattiva microfono"}
             </button>
+            {connected && (
+              <button onClick={() => void toggleCamera()} className="flex items-center gap-2 rounded-full bg-white/10 px-4 py-2 text-sm hover:bg-white/20">
+                {filming ? <VideoOff size={16} /> : <Video size={16} />}
+                {filming ? "Spegni webcam" : "Webcam"}
+              </button>
+            )}
             {connected && (
               <button onClick={() => void toggleShare()} className="flex items-center gap-2 rounded-full bg-white/10 px-4 py-2 text-sm hover:bg-white/20">
                 {sharing ? <MonitorOff size={16} /> : <MonitorUp size={16} />}

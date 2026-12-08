@@ -11,6 +11,7 @@ export function alertFor(m: { content: string; dm: boolean; open: boolean; focus
 /** Testo della notifica: degli allegati resta il nome, non l'URL. */
 export const preview = (content: string) =>
   content
+    .replace(/\|\|[\s\S]+?\|\|/g, "▮▮▮")
     .replace(/!?\[([^\]]*)\]\([^)]*\)/g, (_, name: string) => (voiceSeconds(name) === null ? `📎 ${name}` : "🎤 Messaggio vocale"))
     .slice(0, 140);
 

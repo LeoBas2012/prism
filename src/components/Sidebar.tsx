@@ -4,9 +4,10 @@ import { useState } from "react";
 import { supabase } from "../services/supabase";
 import { channelsOf, useApp, useCurrent } from "../stores/app";
 import { can, STATUS } from "../services/roles";
-import { setAvatar, useData } from "../stores/data";
+import { HOME, setAvatar, useData } from "../stores/data";
 import { reorderChannels, updateProfile } from "../stores/manage";
 import { useMessages } from "../stores/messages";
+import { useCalls } from "../stores/calls";
 import { useUnread } from "../stores/unread";
 import { useVoice } from "../stores/voice";
 import type { Channel, StatusType } from "../types";
@@ -102,14 +103,18 @@ function VoiceStatus() {
   const open = useApp((s) => s.openChannel);
   const server = servers.find((s) => channelsOf(s).some((c) => c.id === channelId));
   const channel = server && channelsOf(server).find((c) => c.id === channelId);
-  if (!server || !channel) return null;
+  const call = useCalls((s) => s.call);
+  const peer = useData((s) => (call ? s.users[call.peerId] : undefined));
+  const inCall = !!channelId?.startsWith("call-") && !!call && !!peer;
+  if (!inCall && (!server || !channel)) return null;
+  const target = inCall ? { server: HOME, channel: `dm-${call.peerId}`, label: `Chiamata con ${peer.name}` } : { server: server!.id, channel: channel!.id, label: `${channel!.name} · ${server!.name}` };
   return (
     <div className="glass-raised mx-2 mb-2 flex items-center rounded-xl px-3 py-2">
-      <button className="min-w-0 flex-1 text-left" onClick={() => open(server.id, channel.id)}>
+      <button className="min-w-0 flex-1 text-left" onClick={() => open(target.server, target.channel)}>
         <p className={`text-xs font-semibold ${connected ? "text-emerald-400" : "text-amber-400"}`}>
           {connected ? "Voce connessa" : "Connessione…"}
         </p>
-        <p className="truncate text-xs text-zinc-400">{channel.name} · {server.name}</p>
+        <p className="truncate text-xs text-zinc-400">{target.label}</p>
       </button>
       <IconButton label="Disconnetti" onClick={() => void leave()}><PhoneOff size={16} /></IconButton>
     </div>

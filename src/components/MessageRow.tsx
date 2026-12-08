@@ -1,6 +1,6 @@
 import { motion } from "framer-motion";
 import { CornerUpRight, Pencil, Pin, PinOff, Reply, SmilePlus, Trash2 } from "lucide-react";
-import { type KeyboardEvent, useState } from "react";
+import { type KeyboardEvent, type ReactNode, useState } from "react";
 import Markdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import { mediaKind, preview as short } from "../services/alerts";
@@ -8,6 +8,7 @@ import { isOurFile } from "../services/files";
 import { firstLink, isGif } from "../services/links";
 import { mentionPattern, remarkMentions } from "../services/mentions";
 import { can, rolesOf } from "../services/roles";
+import { remarkSpoilers } from "../services/spoiler";
 import { useCurrent } from "../stores/app";
 import { useData } from "../stores/data";
 import { useMessages } from "../stores/messages";
@@ -28,6 +29,23 @@ export const isSubmit = (e: KeyboardEvent) => e.key === "Enter" && !e.shiftKey &
 /** Testo di un messaggio ridotto a una riga, per le citazioni. */
 export const preview = (content: string) => short(content).replace(/\s+/g, " ");
 
+function Spoiler({ children }: { children: ReactNode }) {
+  const [shown, setShown] = useState(false);
+  if (shown) return <span className="rounded bg-white/10 px-0.5">{children}</span>;
+  return (
+    <span
+      role="button"
+      tabIndex={0}
+      aria-label="Spoiler: mostra"
+      onClick={() => setShown(true)}
+      onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && (e.preventDefault(), setShown(true))}
+      className="spoiler"
+    >
+      <span aria-hidden>{children}</span>
+    </span>
+  );
+}
+
 function Content({ text }: { text: string }) {
   const users = useData((s) => s.users);
   const [zoom, setZoom] = useState<{ src: string; name: string } | null>(null);
@@ -35,9 +53,10 @@ function Content({ text }: { text: string }) {
   return (
     <>
       <Markdown
-        remarkPlugins={[remarkGfm, remarkMentions(Object.values(users).map((u) => u.name))]}
+        remarkPlugins={[remarkGfm, remarkSpoilers, remarkMentions(Object.values(users).map((u) => u.name))]}
         // Si mostrano solo i file del nostro storage: i link non navigano e le immagini esterne non si caricano.
         components={{
+          span: ({ className, children }) => (className === "spoiler" ? <Spoiler>{children}</Spoiler> : <span className={className}>{children}</span>),
           a: ({ children, href }) => {
             if (!isOurFile(href)) return <a title={href}>{children}</a>;
             const name = href.split("/").pop()!;

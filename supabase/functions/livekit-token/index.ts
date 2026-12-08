@@ -17,7 +17,7 @@ Deno.serve(async (req) => {
   const { data: auth } = await supabase.auth.getUser(authorization.replace("Bearer ", ""));
   if (!auth.user) return reply({ error: "Non autenticato" }, 401);
 
-  const { channelId, kick } = await req.json().catch(() => ({}));
+  const { channelId, callId, kick } = await req.json().catch(() => ({}));
   const key = Deno.env.get("LIVEKIT_API_KEY");
   const secret = Deno.env.get("LIVEKIT_API_SECRET");
   const url = Deno.env.get("LIVEKIT_URL");
@@ -35,12 +35,21 @@ Deno.serve(async (req) => {
     await Promise.allSettled(server.channels.filter((c) => c.kind === "voice").map((c) => rooms.removeParticipant(c.id, kick.userId)));
     return reply({ ok: true });
   }
+  let room: string;
+  // Le query passano dalle policy: una chiamata altrui non si trova.
+  if (callId) {
+    const { data: call } = await supabase.from("calls").select("id").eq("id", callId).maybeSingle();
+    if (!call) return reply({ error: "Chiamata terminata" }, 403);
+    room = `call-${call.id}`;
+  } else {
   // La query passa dalle policy: un non membro non trova il canale.
   const { data: channel } = await supabase.from("channels").select("id").eq("id", channelId).eq("kind", "voice").maybeSingle();
   if (!channel) return reply({ error: "Canale non accessibile" }, 403);
+    room = channel.id;
+  }
 
   // Serve solo per collegarsi: breve, così un espulso non può riusarlo.
   const token = new AccessToken(key, secret, { identity: auth.user.id, ttl: "1m" });
-  token.addGrant({ roomJoin: true, room: channel.id, canPublish: true, canSubscribe: true });
+  token.addGrant({ roomJoin: true, room, canPublish: true, canSubscribe: true });
   return reply({ token: await token.toJwt() });
 });

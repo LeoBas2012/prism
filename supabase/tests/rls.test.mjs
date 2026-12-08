@@ -181,6 +181,20 @@ try {
   await denied(bruno.c.rpc("mark_read", { conversation: "spazzatura" }), "chiave inventata");
   await denied(estraneo.c.from("channel_reads").select(), "letture altrui");
 
+  // --- Chiamate (0.4.1)
+  await denied(estraneo.c.from("calls").insert({ callee_id: anna.id }).select(), "estraneo chiama chi non conosce");
+  await denied(anna.c.from("calls").insert({ callee_id: bruno.id, caller_id: bruno.id }).select(), "chiamo a nome di un altro");
+  const [call] = await rows(anna.c.from("calls").insert({ callee_id: bruno.id }).select());
+  await denied(estraneo.c.from("calls").select().eq("id", call.id), "estraneo vede la chiamata");
+  await denied(estraneo.c.from("calls").delete().eq("id", call.id).select(), "estraneo chiude la chiamata");
+  await denied(anna.c.from("calls").update({ accepted: true }).eq("id", call.id).select(), "chi chiama si risponde da solo");
+  const token = (u) => u.c.functions.invoke("livekit-token", { body: { callId: call.id } });
+  assert.ok((await token(bruno)).data?.token, "il chiamato ottiene il token");
+  assert.ok((await token(estraneo)).error, "niente token a un estraneo");
+  assert.equal((await rows(bruno.c.from("calls").update({ accepted: true }).eq("id", call.id).select())).length, 1);
+  await rows(bruno.c.from("calls").delete().eq("id", call.id));
+  assert.ok((await token(anna)).error, "chiamata chiusa: niente token");
+
   // --- Gestione server
   await denied(bruno.c.rpc("regenerate_invite", { sid }), "non proprietario rigenera");
   await denied(bruno.c.from("servers").delete().eq("id", sid).select(), "non proprietario elimina");
