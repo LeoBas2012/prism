@@ -43,6 +43,9 @@ export interface Channel {
   createdBy?: string | null;
   allowedRoleIds?: string[];
   allowedUserIds?: string[];
+  /** Community: scrivono solo il proprietario e `writerIds`. */
+  isCommunity?: boolean;
+  writerIds?: string[];
 }
 
 export interface Category {
@@ -56,6 +59,9 @@ export interface Server {
   color: string;
   ownerId: string | null;
   inviteCode: string;
+  icon?: string | null;
+  /** Il server a cui tutti sono iscritti. */
+  official?: boolean;
   categories: Category[];
   memberIds: string[];
   roles: Role[];

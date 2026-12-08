@@ -72,6 +72,10 @@ Per scegliere bene serve sapere anche questo:
 - **Ruoli** colorati, con i permessi di fissare messaggi e gestire i canali
 - **Canali privati**, visibili solo ai ruoli o alle persone scelte
 - Riordino dei canali trascinandoli, ed espulsione dei membri
+- **Immagine del server**, anche GIF animata
+- Canali **community**: scrivono solo il proprietario e le persone scelte, gli altri leggono e reagiscono
+- **Prism Official**: il server a cui ogni account è iscritto, con aggiornamenti, aiuto e feedback.
+  Lì non si vede l'elenco degli altri iscritti; chi scrive nel feedback è visibile a tutti
 
 ### Thread, forum e bot
 

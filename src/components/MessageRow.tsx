@@ -263,7 +263,7 @@ export function MessageRow({ message, grouped }: { message: Message; grouped: bo
             </IconButton>
           )}
           {mine && <IconButton label="Modifica" onClick={() => setDraft(message.content)}><Pencil size={14} /></IconButton>}
-          {mine &&
+          {(mine || (server.official && server.ownerId === me.id)) &&
             (confirming ? (
               <button className="px-2 text-xs font-semibold text-rose-400" onClick={() => void useMessages.getState().remove(message)}>
                 Elimina davvero

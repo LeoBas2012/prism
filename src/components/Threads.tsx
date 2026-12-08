@@ -1,5 +1,6 @@
 import { ArrowLeft, MessagesSquare, Trash2 } from "lucide-react";
 import { type FormEvent, useState } from "react";
+import { canWrite } from "../services/community";
 import { onScreen } from "../services/onScreen";
 import { can } from "../services/roles";
 import { useApp, useCurrent } from "../stores/app";
@@ -80,6 +81,7 @@ export function ForumPanel({ channel }: { channel: Channel }) {
   const [writing, setWriting] = useState(false);
   const [state, setState] = useState<{ busy?: boolean; error?: string }>({});
   const list = threadsOf(server.id, channel.id);
+  const writer = canWrite(server, channel, useData((s) => s.me.id));
   const submit = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     const data = new FormData(e.currentTarget);
@@ -94,9 +96,11 @@ export function ForumPanel({ channel }: { channel: Channel }) {
       <header className="glass flex h-13 shrink-0 items-center gap-2 border-x-0 border-t-0 px-4">
         <MessagesSquare size={18} className="text-zinc-500" />
         <h2 className="font-display text-sm font-semibold">{channel.name}</h2>
-        <button onClick={() => setWriting((v) => !v)} className="ml-auto rounded-lg bg-indigo px-3 py-1 text-sm hover:bg-violet">
-          {writing ? "Annulla" : "Nuovo post"}
-        </button>
+        {writer && (
+          <button onClick={() => setWriting((v) => !v)} className="ml-auto rounded-lg bg-indigo px-3 py-1 text-sm hover:bg-violet">
+            {writing ? "Annulla" : "Nuovo post"}
+          </button>
+        )}
       </header>
       <div className="flex-1 space-y-3 overflow-y-auto p-4">
         {writing && (

@@ -4,7 +4,7 @@ import { createPortal } from "react-dom";
 import { useApp } from "../stores/app";
 import { createChannel, createServer, deleteServer, joinServer, regenerateInvite, removeMember, HOME, useData } from "../stores/data";
 import { addFriend } from "../stores/friends";
-import { createRole, deleteRole, setChannelAccess, updateRole } from "../stores/manage";
+import { createRole, deleteRole, setChannelAccess, setChannelWriters, setServerIcon, updateRole } from "../stores/manage";
 import type { Channel, Role, Server } from "../types";
 import { AssetsDialog } from "./AssetsDialog";
 import { field, primary } from "./AuthScreen";
@@ -146,6 +146,7 @@ export function ServerDialog({ server, onClose }: { server: Server; onClose: () 
   if (assets) return <AssetsDialog server={server} onClose={onClose} />;
   return (
     <Modal title={server.name} onClose={onClose}>
+      {owner && <ServerIcon id={server.id} />}
       <button className={primary} onClick={() => setAssets(true)}>Emoji, sticker e suoni</button>
       {owner && <button className={primary} onClick={() => setRoles(true)}>Gestisci ruoli</button>}
       {owner && <button className={primary} onClick={() => setHooks(true)}>Webhook (bot)</button>}
@@ -161,6 +162,25 @@ export function ServerDialog({ server, onClose }: { server: Server; onClose: () 
         }}
       />
     </Modal>
+  );
+}
+
+function ServerIcon({ id }: { id: string }) {
+  const icon = useData((s) => s.servers.find((x) => x.id === id)?.icon);
+  const [state, setState] = useState("");
+  const change = (file: File | null) => {
+    setState("Carico…");
+    setServerIcon(id, file).then(() => setState(""), (e) => setState(String(e)));
+  };
+  return (
+    <div className="space-y-1.5">
+      <label className="block text-sm">
+        Immagine del server (anche GIF)
+        <input type="file" accept="image/png,image/jpeg,image/webp,image/gif" onChange={(e) => e.target.files?.[0] && change(e.target.files[0])} className="mt-1 w-full text-xs" />
+      </label>
+      {icon && <button className="text-xs text-zinc-400 underline" onClick={() => change(null)}>Togli immagine</button>}
+      {state && <p role="status" className="text-xs text-zinc-400">{state}</p>}
+    </div>
   );
 }
 
@@ -228,10 +248,18 @@ export function ChannelAccessDialog({ server, channel, onClose }: { server: Serv
   const [roles, setRoles] = useState(channel.allowedRoleIds ?? []);
   const [members, setMembers] = useState(channel.allowedUserIds ?? []);
   const [error, setError] = useState("");
+  const [community, setCommunity] = useState(!!channel.isCommunity);
+  const [writers, setWriters] = useState(channel.writerIds ?? []);
+  const writable = channel.kind === "text" || channel.kind === "forum";
   const flip = (list: string[], id: string) => (list.includes(id) ? list.filter((x) => x !== id) : [...list, id]);
-  const save = () => setChannelAccess(server.id, channel.id, isPrivate, roles, members).then(onClose, (e) => setError(String(e)));
+  const save = () =>
+    setChannelAccess(server.id, channel.id, isPrivate, roles, members)
+      .then(async () => {
+        if (writable) await setChannelWriters(server.id, channel.id, community, writers);
+      })
+      .then(onClose, (e) => setError(String(e)));
   return (
-    <Modal title={`Chi vede ${channel.name}`} onClose={onClose}>
+    <Modal title={`Permessi di ${channel.name}`} onClose={onClose}>
       <label className="flex items-center gap-2 text-sm">
         <input type="checkbox" autoFocus checked={isPrivate} onChange={(e) => setPrivate(e.target.checked)} className="accent-violet" />
         Canale privato
@@ -248,6 +276,23 @@ export function ChannelAccessDialog({ server, channel, onClose }: { server: Serv
           {server.memberIds.flatMap((id) => (id !== server.ownerId && users[id]) || []).map((u) => (
             <label key={u.id} className="flex items-center gap-2 text-sm">
               <input type="checkbox" checked={members.includes(u.id)} onChange={() => setMembers(flip(members, u.id))} className="accent-violet" />
+              <Avatar user={u} size={20} /> {u.name}
+            </label>
+          ))}
+        </div>
+      )}
+      {writable && (
+        <label className="flex items-center gap-2 text-sm">
+          <input type="checkbox" checked={community} onChange={(e) => setCommunity(e.target.checked)} className="accent-violet" />
+          Community: gli altri leggono e reagiscono
+        </label>
+      )}
+      {writable && community && (
+        <div className="max-h-40 space-y-1.5 overflow-y-auto">
+          <p className="text-xs text-zinc-400">Tu scrivi sempre. Chi altro può scrivere?</p>
+          {server.memberIds.flatMap((id) => (id !== server.ownerId && users[id]) || []).map((u) => (
+            <label key={u.id} className="flex items-center gap-2 text-sm">
+              <input type="checkbox" checked={writers.includes(u.id)} onChange={() => setWriters(flip(writers, u.id))} className="accent-violet" />
               <Avatar user={u} size={20} /> {u.name}
             </label>
           ))}

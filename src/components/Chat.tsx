@@ -1,6 +1,7 @@
 import { AtSign, Hash, MessagesSquare, Phone, Users } from "lucide-react";
 import { Fragment, useEffect, useLayoutEffect, useRef } from "react";
-import { useApp } from "../stores/app";
+import { canWrite } from "../services/community";
+import { useApp, useCurrent } from "../stores/app";
 import { startCall } from "../stores/calls";
 import { useData } from "../stores/data";
 import { useMessages } from "../stores/messages";
@@ -55,6 +56,8 @@ export function Chat({ channel }: { channel: Channel }) {
     if (feed.current) feed.current.scrollTop = feed.current.scrollHeight;
   }, [channel.id, lastId]);
 
+  const { server } = useCurrent();
+  const myId = useData((s) => s.me.id);
   const friend = useData((s) => channel.kind === "dm" && s.friends[channel.id.slice(3)] === "friend");
 
   return (
@@ -109,7 +112,11 @@ export function Chat({ channel }: { channel: Channel }) {
       </div>
       {error && <p role="alert" className="mx-4 mb-2 text-xs text-rose-400">{error}</p>}
       {channel.kind === "dm" && <RequestBar peer={channel.id.slice(3)} name={channel.name} />}
-      <Composer key={channel.id} channelId={channel.id} label={`Scrivi in ${channel.kind === "dm" ? "@" : "#"}${channel.name}`} />
+      {canWrite(server, channel, myId) ? (
+        <Composer key={channel.id} channelId={channel.id} label={`Scrivi in ${channel.kind === "dm" ? "@" : "#"}${channel.name}`} />
+      ) : (
+        <p className="mx-4 mb-4 rounded-xl border border-white/10 px-4 py-3 text-sm text-zinc-400">Canale community: puoi leggere e reagire.</p>
+      )}
     </main>
   );
 }

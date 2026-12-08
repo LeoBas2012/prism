@@ -1,5 +1,5 @@
 import { motion } from "framer-motion";
-import { Hash, HeadphoneOff, Headphones, Ellipsis, Lock, Mic, MicOff, MessagesSquare, PhoneOff, Plus, Settings, UserPlus, Volume2 } from "lucide-react";
+import { Hash, HeadphoneOff, Headphones, Ellipsis, Lock, Megaphone, Mic, MicOff, MessagesSquare, PhoneOff, Plus, Settings, UserPlus, Volume2 } from "lucide-react";
 import { useState } from "react";
 import { channelsOf, useApp, useCurrent } from "../stores/app";
 import { asMember, can, STATUS } from "../services/roles";
@@ -69,7 +69,7 @@ function ChannelRow({ channel, active, siblings }: { channel: Channel; active: b
           />
         )}
         <span className="relative flex min-w-0 items-center gap-2">
-          {peer ? <Avatar user={peer} size={28} status /> : channel.kind === "voice" ? <Volume2 size={16} /> : channel.kind === "forum" ? <MessagesSquare size={16} /> : <Hash size={16} />}
+          {peer ? <Avatar user={peer} size={28} status /> : channel.kind === "voice" ? <Volume2 size={16} /> : channel.kind === "forum" ? <MessagesSquare size={16} /> : channel.isCommunity ? <Megaphone size={16} /> : <Hash size={16} />}
           <span className="min-w-0 text-left">
             <span className="block truncate">{channel.name}</span>
             {game && <span className="block truncate text-[0.6875rem] text-emerald-400">Gioca a {game}</span>}
@@ -80,7 +80,7 @@ function ChannelRow({ channel, active, siblings }: { channel: Channel; active: b
       </button>
       {server.ownerId === myId && channel.kind !== "dm" && (
         <span className="absolute top-0.5 right-1 opacity-0 pointer-coarse:opacity-100 group-hover:opacity-100 focus-within:opacity-100">
-          <IconButton label={`Chi vede ${channel.name}`} onClick={() => setAccess(true)}><Settings size={13} /></IconButton>
+          <IconButton label={`Permessi di ${channel.name}`} onClick={() => setAccess(true)}><Settings size={13} /></IconButton>
         </span>
       )}
       {access && <ChannelAccessDialog server={server} channel={channel} onClose={() => setAccess(false)} />}

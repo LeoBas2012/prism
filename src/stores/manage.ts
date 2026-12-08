@@ -45,6 +45,21 @@ export async function setChannelAccess(serverId: string, channelId: string, isPr
   await announceChange(serverId);
 }
 
+export async function setChannelWriters(serverId: string, channelId: string, community: boolean, users: string[]) {
+  await must(supabase.rpc("set_channel_writers", { cid: channelId, community, users }));
+  await announceChange(serverId);
+}
+
+/** `null` toglie l'immagine. */
+export async function setServerIcon(serverId: string, file: File | null) {
+  const { me, servers } = useData.getState();
+  const url = file && (await uploadAvatar(me.id, file));
+  await touched(supabase.from("servers").update({ icon_url: url }).eq("id", serverId).select("id"));
+  const old = servers.find((s) => s.id === serverId)?.icon;
+  if (old) await removeFiles(old);
+  await announceChange(serverId);
+}
+
 export async function reorderChannels(serverId: string, ids: string[]) {
   await must(supabase.rpc("reorder_channels", { sid: serverId, ids }));
   await announceChange(serverId);

@@ -47,7 +47,33 @@ try {
   await denied(estraneo.c.from("server_members").insert({ server_id: sid, user_id: estraneo.id }).select(), "estraneo si aggiunge da solo");
   await denied(estraneo.c.from("messages").insert({ channel_id: text.id, content: "x" }).select(), "estraneo scrive");
 
+  // Server ufficiale: iscritti in automatico, ma tra sconosciuti non ci si vede e nei canali community non si scrive.
+  const [official] = await rows(estraneo.c.from("servers").select().eq("is_official", true));
+  if (official) {
+    await denied(estraneo.c.from("server_members").select().eq("user_id", anna.id), "vede un altro iscritto");
+    await denied(estraneo.c.from("profiles").select().eq("id", anna.id), "vede il profilo di uno sconosciuto");
+    await denied(estraneo.c.from("direct_messages").insert({ recipient_id: anna.id, content: "x" }).select(), "scrive a uno sconosciuto");
+    await denied(estraneo.c.from("servers").update({ icon_url: null }).eq("id", official.id).select(), "cambia l'immagine ufficiale");
+    const rooms = await rows(estraneo.c.from("channels").select().eq("server_id", official.id));
+    const news = rooms.find((c) => c.is_community);
+    await denied(estraneo.c.from("messages").insert({ channel_id: news.id, content: "x" }).select(), "scrive nel canale community");
+    await denied(estraneo.c.rpc("create_thread", { parent: news.id, title: "x" }), "apre un thread nel canale community");
+    await denied(estraneo.c.rpc("set_channel_writers", { cid: news.id, community: false, users: [] }), "toglie la community");
+  }
+
   await rows(bruno.c.rpc("join_server", { code: server.invite_code.toUpperCase() }));
+
+  // Community in un server normale: scrive il proprietario e chi è scelto, gli altri reagiscono.
+  const [notice] = await rows(anna.c.from("messages").insert({ channel_id: text.id, content: "avviso" }).select());
+  await rows(anna.c.rpc("set_channel_writers", { cid: text.id, community: true, users: [] }));
+  await denied(bruno.c.from("messages").insert({ channel_id: text.id, content: "x" }).select(), "scrive senza permesso");
+  await rows(bruno.c.from("message_reactions").insert({ message_id: notice.id, emoji: "👍" }).select());
+  await rows(anna.c.rpc("set_channel_writers", { cid: text.id, community: true, users: [bruno.id] }));
+  await rows(bruno.c.from("messages").insert({ channel_id: text.id, content: "ora posso" }).select());
+  await rows(anna.c.rpc("set_channel_writers", { cid: text.id, community: false, users: [] }));
+  await rows(anna.c.from("messages").delete().eq("channel_id", text.id).eq("author_id", anna.id).select());
+  await denied(bruno.c.from("servers").update({ icon_url: null }).eq("id", sid).select(), "un membro cambia l'immagine");
+  await denied(anna.c.from("servers").update({ icon_url: "https://esempio.it/x.png" }).eq("id", sid).select(), "immagine esterna");
 
   // Realtime: bruno riceve il messaggio di anna.
   let received;
@@ -308,21 +334,21 @@ try {
   // --- Gestione server
   await denied(bruno.c.rpc("regenerate_invite", { sid }), "non proprietario rigenera");
   await denied(bruno.c.from("servers").delete().eq("id", sid).select(), "non proprietario elimina");
-  await denied(anna.c.from("server_members").delete().eq("user_id", anna.id).select(), "il proprietario non può uscire");
+  await denied(anna.c.from("server_members").delete().eq("server_id", sid).eq("user_id", anna.id).select(), "il proprietario non può uscire");
   const code = await rows(anna.c.rpc("regenerate_invite", { sid }));
   assert.notEqual(code, server.invite_code);
   await denied(estraneo.c.rpc("join_server", { code: server.invite_code }), "vecchio codice");
   await rows(estraneo.c.rpc("join_server", { code }));
-  await denied(estraneo.c.from("server_members").delete().eq("user_id", bruno.id).select(), "un membro espelle");
-  await rows(estraneo.c.from("server_members").delete().eq("user_id", estraneo.id).select()); // esce
-  assert.equal((await rows(estraneo.c.from("servers").select())).length, 0);
-  assert.equal((await rows(anna.c.from("server_members").delete().eq("user_id", bruno.id).select())).length, 1); // espulso
-  await denied(bruno.c.from("messages").select(), "l'espulso legge ancora");
+  await denied(estraneo.c.from("server_members").delete().eq("server_id", sid).eq("user_id", bruno.id).select(), "un membro espelle");
+  await rows(estraneo.c.from("server_members").delete().eq("server_id", sid).eq("user_id", estraneo.id).select()); // esce
+  assert.equal((await rows(estraneo.c.from("servers").select().eq("is_official", false))).length, 0);
+  assert.equal((await rows(anna.c.from("server_members").delete().eq("server_id", sid).eq("user_id", bruno.id).select())).length, 1); // espulso
+  await denied(bruno.c.from("messages").select().eq("channel_id", text.id), "l'espulso legge ancora");
   assert.ok(!(await join(bruno, `server:${sid}`)), "l'espulso ascolta ancora");
   assert.equal((await rows(anna.c.from("profiles").select().eq("id", bruno.id))).length, 1, "l'autore resta riconoscibile");
   await rows(anna.c.from("servers").delete().eq("id", sid).select());
   await rows(anna.c.from("servers").delete().like("name", "Extra%").select());
-  assert.equal((await rows(anna.c.from("channels").select())).length, 0);
+  assert.equal((await rows(anna.c.from("channels").select().neq("server_id", official?.id ?? sid))).length, 0);
 
   console.log("RLS e Realtime: tutto ok");
 } catch (e) {

@@ -57,7 +57,9 @@ interface ServerRow {
   name: string;
   owner_id: string;
   invite_code: string;
-  channels: { id: string; name: string; kind: ChannelKind; is_private: boolean; allowed_role_ids: string[]; allowed_user_ids: string[]; parent_id: string | null; from_message: string | null; created_by: string | null; created_at: string }[];
+  icon_url: string | null;
+  is_official: boolean;
+  channels: { id: string; name: string; kind: ChannelKind; is_private: boolean; allowed_role_ids: string[]; allowed_user_ids: string[]; is_community: boolean; writer_ids: string[]; parent_id: string | null; from_message: string | null; created_by: string | null; created_at: string }[];
   server_members: { user_id: string }[];
   server_roles: { id: string; name: string; color: string; can_pin: boolean; can_manage_channels: boolean }[];
   server_assets: Asset[];
@@ -87,7 +89,7 @@ export const useData = create<DataState>()((set) => ({
           supabase
             .from("servers")
             .select(
-              "id, name, owner_id, invite_code, channels(id, name, kind, is_private, allowed_role_ids, allowed_user_ids, parent_id, from_message, created_by, created_at), server_members(user_id), server_roles(id, name, color, can_pin, can_manage_channels), server_assets(id, kind, name, url)",
+              "id, name, owner_id, invite_code, icon_url, is_official, channels(id, name, kind, is_private, allowed_role_ids, allowed_user_ids, is_community, writer_ids, parent_id, from_message, created_by, created_at), server_members(user_id), server_roles(id, name, color, can_pin, can_manage_channels), server_assets(id, kind, name, url)",
             )
             .order("created_at")
             .order("position", { referencedTable: "channels" })
@@ -113,6 +115,8 @@ export const useData = create<DataState>()((set) => ({
         color: COLORS[parseInt(s.id.slice(0, 2), 16) % COLORS.length]!,
         ownerId: s.owner_id,
         inviteCode: s.invite_code,
+        icon: s.icon_url,
+        official: s.is_official,
         categories: (
           [
             ["Canali testuali", "text"],
@@ -123,7 +127,7 @@ export const useData = create<DataState>()((set) => ({
           channels: s.channels
             // I forum stanno insieme ai canali testuali.
             .filter((c) => c.kind === kind || (kind === "text" && c.kind === "forum"))
-            .map((c): Channel => ({ id: c.id, name: c.name, kind: c.kind, isPrivate: c.is_private, allowedRoleIds: c.allowed_role_ids, allowedUserIds: c.allowed_user_ids })),
+            .map((c): Channel => ({ id: c.id, name: c.name, kind: c.kind, isPrivate: c.is_private, allowedRoleIds: c.allowed_role_ids, allowedUserIds: c.allowed_user_ids, isCommunity: c.is_community, writerIds: c.writer_ids })),
         })),
         memberIds: s.server_members.map((m) => m.user_id),
         roles: s.server_roles.map((r) => ({ id: r.id, name: r.name, color: r.color, canPin: r.can_pin, canManageChannels: r.can_manage_channels })),
@@ -144,7 +148,8 @@ export const useData = create<DataState>()((set) => ({
       const known = new Set([...servers.flatMap((s) => s.memberIds), ...dms.flatMap((d) => [d.author_id, d.recipient_id]), ...Object.keys(friends)]);
       const contacts = Object.values(users).filter((u) => u.id !== myId && known.has(u.id));
       set({ me: users[myId]!, users, friends, servers: [home(contacts, friends), ...servers], error: null });
-      trackPresence(myId, servers.map((s) => s.id));
+      // Nel server ufficiale non si annuncia nessuno: ci sono sconosciuti.
+      trackPresence(myId, servers.filter((s) => !s.official).map((s) => s.id));
       announceAll();
     } catch (e) {
       if (seq === latest) set({ error: String(e) });

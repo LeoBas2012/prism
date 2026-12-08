@@ -35,10 +35,10 @@ export function ServerRail() {
                 whileHover={{ scale: 1.08 }}
                 whileTap={{ scale: 0.94 }}
                 animate={{ borderRadius: active ? 14 : 24 }}
-                className="glass-raised grid size-12 place-items-center font-display text-sm font-semibold"
+                className="glass-raised grid size-12 place-items-center overflow-hidden font-display text-sm font-semibold"
                 style={active ? { background: `linear-gradient(140deg, ${server.color}cc, ${server.color}44)` } : undefined}
               >
-                {server.id === HOME ? <PrismLogo size={28} /> : server.name.split(/\s+/).map((w) => w[0]).join("").slice(0, 3)}
+                {server.id === HOME ? <PrismLogo size={28} /> : server.icon ? <img src={server.icon} alt="" className="size-full object-cover" /> : server.name.split(/\s+/).map((w) => w[0]).join("").slice(0, 3)}
               </motion.button>
               {mentions > 0 && (
                 <span role="img" aria-label={`${mentions} menzioni`} className="pointer-events-none absolute right-2 bottom-0 grid h-4 min-w-4 place-items-center rounded-full bg-rose-600 px-1 text-[0.625rem] font-bold">
