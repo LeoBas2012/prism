@@ -5,6 +5,7 @@ import { must, supabase } from "../services/supabase";
 import type { Message } from "../types";
 import { useData } from "./data";
 import { stopTyping } from "./typing";
+import { refreshUnread } from "./unread";
 
 // Le conversazioni dirette hanno id "dm-<utente>" e vivono in una tabella a parte.
 const peerOf = (channelId: string) => (channelId.startsWith("dm-") ? channelId.slice(3) : null);
@@ -34,6 +35,18 @@ const toMessage = (r: Row, channelId: string): Message => ({
   pinned: r.is_pinned,
   reactions: (r.message_reactions ?? []).map((x) => ({ id: x.id, userId: x.user_id, emoji: x.emoji })),
 });
+
+/** Messaggi di una conversazione, dal più recente. */
+function conversation(channelId: string, columns = "*", options?: { count: "exact"; head: true }) {
+  const query = supabase.from(tableOf(channelId)).select(columns, options).order("created_at", { ascending: false });
+  const peer = peerOf(channelId);
+  if (!peer) return query.eq("channel_id", channelId);
+  const me = useData.getState().me.id;
+  return query.or(`and(author_id.eq.${me},recipient_id.eq.${peer}),and(author_id.eq.${peer},recipient_id.eq.${me})`);
+}
+
+// Quanti messaggi tenere caricati: cresce saltando a uno vecchio.
+const limits: Record<string, number> = {};
 
 type Result = PromiseLike<{ data: unknown; error: { message: string } | null }>;
 
@@ -75,13 +88,8 @@ export const useMessages = create<MessageState>()((set, get) => {
     // shortcut: solo gli ultimi 200 messaggi, aggiungere la paginazione quando non bastano.
     load: async (channelId) => {
       try {
-        const peer = peerOf(channelId);
-        let query = supabase.from(tableOf(channelId)).select("*, message_reactions(id, user_id, emoji)").order("created_at", { ascending: false }).limit(200);
-        if (peer) {
-          const me = useData.getState().me.id;
-          query = query.or(`and(author_id.eq.${me},recipient_id.eq.${peer}),and(author_id.eq.${peer},recipient_id.eq.${me})`);
-        } else query = query.eq("channel_id", channelId);
-        const rows = (await must(query)) as Row[];
+        const query = conversation(channelId, "*, message_reactions(id, user_id, emoji)").limit(limits[channelId] ?? 200);
+        const rows = (await must(query)) as unknown as Row[];
         const list = rows.reverse().map((r) => toMessage(r, channelId));
         set((s) => ({ byChannel: { ...s.byChannel, [channelId]: list }, error: null }));
       } catch (e) {
@@ -119,13 +127,31 @@ export const useMessages = create<MessageState>()((set, get) => {
 
 /** Tutti i fissati della conversazione, anche più vecchi dei messaggi caricati. */
 export async function loadPinned(channelId: string): Promise<Message[]> {
-  const peer = peerOf(channelId);
-  let query = supabase.from(tableOf(channelId)).select("*").eq("is_pinned", true).order("created_at", { ascending: false }).limit(50);
-  if (peer) {
-    const me = useData.getState().me.id;
-    query = query.or(`and(author_id.eq.${me},recipient_id.eq.${peer}),and(author_id.eq.${peer},recipient_id.eq.${me})`);
-  } else query = query.eq("channel_id", channelId);
-  return ((await must(query)) as Row[]).map((r) => toMessage(r, channelId));
+  const rows = await must(conversation(channelId).eq("is_pinned", true).limit(50));
+  return (rows as unknown as Row[]).map((r) => toMessage(r, channelId));
+}
+
+export async function searchMessages(channelId: string, text: string): Promise<Message[]> {
+  // % e _ sono jolly di ilike: si cercano alla lettera.
+  const rows = await must(conversation(channelId).ilike("content", `%${text.replace(/[\\%_]/g, "\\$&")}%`).limit(50));
+  return (rows as unknown as Row[]).map((r) => toMessage(r, channelId));
+}
+
+/** Carica quanto serve e porta il messaggio a schermo. */
+export async function jumpTo({ channelId, id, createdAt }: Message) {
+  const { byChannel, load } = useMessages.getState();
+  if (!byChannel[channelId]?.some((m) => m.id === id)) {
+    const { count } = await conversation(channelId, "id", { count: "exact", head: true }).gte("created_at", new Date(createdAt).toISOString());
+    // shortcut: Supabase restituisce al massimo 1000 righe; più indietro servirà la paginazione.
+    limits[channelId] = Math.min(1000, Math.max(200, (count ?? 0) + 20));
+    await load(channelId);
+  }
+  // Dopo il disegno, e dopo che la lista ha finito di scorrere in fondo.
+  setTimeout(() => {
+    const row = document.getElementById(`msg-${id}`);
+    if (row) row.scrollIntoView({ block: "center" });
+    else useMessages.setState({ error: "Messaggio troppo vecchio per essere aperto: leggilo dall'elenco." });
+  }, 150);
 }
 
 /** Ascolta tutto ciò che le policy mi permettono di vedere. */
@@ -140,13 +166,17 @@ export function subscribeRealtime() {
       useMessages.setState({
         byChannel: Object.fromEntries(Object.entries(byChannel).map(([k, list]) => [k, list.filter((m) => m.id !== id)])),
       });
+      void refreshUnread();
       return;
     }
     const r = p.new as Row;
     const me = useData.getState().me.id;
     const channelId = table === "messages" ? r.channel_id! : `dm-${r.author_id === me ? r.recipient_id : r.author_id}`;
     stopTyping(channelId, r.author_id);
-    if (p.eventType === "INSERT" && r.author_id !== me) void incoming(channelId, r.author_id, r.content);
+    if (p.eventType === "INSERT" && r.author_id !== me) {
+      void incoming(channelId, r.author_id, r.content);
+      void refreshUnread();
+    }
     // Autore o contatto nuovo: ricarica profili e conversazioni.
     if (!useData.getState().users[r.author_id] || table === "direct_messages") reloadData();
     if (byChannel[channelId]) void load(channelId);
@@ -176,6 +206,7 @@ export function subscribeRealtime() {
       // Dopo una riconnessione recupera ciò che è passato mentre eravamo scollegati.
       if (status !== "SUBSCRIBED") return;
       reloadData();
+      void refreshUnread();
       const { byChannel, load } = useMessages.getState();
       Object.keys(byChannel).forEach((id) => void load(id));
     });

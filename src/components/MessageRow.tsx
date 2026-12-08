@@ -5,6 +5,7 @@ import Markdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import { mediaKind, preview as short } from "../services/alerts";
 import { isOurFile } from "../services/files";
+import { firstLink, isGif } from "../services/links";
 import { mentionPattern, remarkMentions } from "../services/mentions";
 import { can, rolesOf } from "../services/roles";
 import { useCurrent } from "../stores/app";
@@ -12,6 +13,7 @@ import { useData } from "../stores/data";
 import { useMessages } from "../stores/messages";
 import type { Message } from "../types";
 import { Avatar } from "./Avatar";
+import { Embed } from "./Embed";
 import { EmojiPicker } from "./EmojiPicker";
 import { IconButton } from "./IconButton";
 import { Lightbox } from "./Lightbox";
@@ -29,6 +31,7 @@ export const preview = (content: string) => short(content).replace(/\s+/g, " ");
 function Content({ text }: { text: string }) {
   const users = useData((s) => s.users);
   const [zoom, setZoom] = useState<{ src: string; name: string } | null>(null);
+  const link = firstLink(text);
   return (
     <>
       <Markdown
@@ -48,7 +51,9 @@ function Content({ text }: { text: string }) {
             );
           },
           img: ({ alt = "", src }) =>
-            typeof src === "string" && isOurFile(src) ? (
+            typeof src === "string" && isGif(src) ? (
+              <img src={src} alt={alt} className="my-1 block max-h-60 max-w-full rounded-xl" />
+            ) : typeof src === "string" && isOurFile(src) ? (
               <button className="my-1 inline-block cursor-zoom-in align-top" onClick={() => setZoom({ src, name: alt })}>
                 <img src={src} alt={alt} className="max-h-72 max-w-full rounded-xl border border-white/10" />
               </button>
@@ -59,6 +64,7 @@ function Content({ text }: { text: string }) {
       >
         {text}
       </Markdown>
+      {link && <Embed url={link} />}
       {zoom && <Lightbox {...zoom} onClose={() => setZoom(null)} />}
     </>
   );

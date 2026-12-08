@@ -164,6 +164,23 @@ try {
   await denied(bruno.c.from("profiles").update({ status_type: "boh" }).eq("id", bruno.id).select(), "stato inventato");
   await denied(anna.c.from("profiles").update({ bio: "x" }).eq("id", bruno.id).select(), "bio altrui");
 
+  // --- Non letti (0.4.0)
+  const summary = async (u) => Object.fromEntries((await rows(u.c.rpc("unread_summary"))).map((r) => [r.channel, r]));
+  await rows(bruno.c.rpc("mark_read", { conversation: text.id }));
+  await rows(anna.c.from("messages").insert({ channel_id: text.id, content: `ehi @BRUNO-${run}!` }).select());
+  await rows(anna.c.from("messages").insert({ channel_id: text.id, content: `mail@bruno-${run}.it` }).select());
+  await rows(anna.c.from("messages").insert({ channel_id: secret.id, content: `@bruno-${run}` }).select());
+  let mine = await summary(bruno);
+  assert.deepEqual([mine[text.id].unread, mine[text.id].mentions], [2, 1], "una menzione vera su due messaggi");
+  assert.equal(mine[secret.id], undefined, "niente conteggi dal canale privato");
+  await rows(bruno.c.rpc("mark_read", { conversation: text.id }));
+  await rows(bruno.c.rpc("mark_read", { conversation: `dm-${anna.id}` }));
+  mine = await summary(bruno);
+  assert.ok(!mine[text.id] && !mine[`dm-${anna.id}`], "letto");
+  await denied(bruno.c.rpc("mark_read", { conversation: secret.id }), "segno letto un canale privato");
+  await denied(bruno.c.rpc("mark_read", { conversation: "spazzatura" }), "chiave inventata");
+  await denied(estraneo.c.from("channel_reads").select(), "letture altrui");
+
   // --- Gestione server
   await denied(bruno.c.rpc("regenerate_invite", { sid }), "non proprietario rigenera");
   await denied(bruno.c.from("servers").delete().eq("id", sid).select(), "non proprietario elimina");

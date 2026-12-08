@@ -1,8 +1,9 @@
 import { motion } from "framer-motion";
 import { Plus } from "lucide-react";
 import { Fragment, useState } from "react";
-import { useApp, useCurrent } from "../stores/app";
+import { channelsOf, useApp, useCurrent } from "../stores/app";
 import { HOME, useData } from "../stores/data";
+import { useUnread } from "../stores/unread";
 import { AddServerDialog } from "./Dialogs";
 import { PrismLogo } from "./PrismLogo";
 
@@ -11,10 +12,12 @@ export function ServerRail() {
   const serverId = useCurrent().server.id;
   const [adding, setAdding] = useState(false);
   const select = useApp((s) => s.selectServer);
+  const unread = useUnread((s) => s.byChannel);
   return (
     <nav aria-label="Server" className="flex w-[72px] shrink-0 flex-col items-center gap-2 overflow-y-auto bg-black/40 py-3">
       {servers.map((server) => {
         const active = server.id === serverId;
+        const mentions = channelsOf(server).reduce((n, c) => n + (unread[c.id]?.mentions ?? 0), 0);
         return (
           <Fragment key={server.id}>
             <div className="relative flex w-full justify-center">
@@ -37,6 +40,11 @@ export function ServerRail() {
               >
                 {server.id === HOME ? <PrismLogo size={28} /> : server.name.split(/\s+/).map((w) => w[0]).join("").slice(0, 3)}
               </motion.button>
+              {mentions > 0 && (
+                <span role="img" aria-label={`${mentions} menzioni`} className="pointer-events-none absolute right-2 bottom-0 grid h-4 min-w-4 place-items-center rounded-full bg-rose-600 px-1 text-[10px] font-bold">
+                  {mentions > 99 ? "99+" : mentions}
+                </span>
+              )}
             </div>
             {server.id === HOME && <hr className="w-8 border-white/10" />}
           </Fragment>

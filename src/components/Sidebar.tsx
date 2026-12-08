@@ -7,6 +7,7 @@ import { can, STATUS } from "../services/roles";
 import { setAvatar, useData } from "../stores/data";
 import { reorderChannels, updateProfile } from "../stores/manage";
 import { useMessages } from "../stores/messages";
+import { useUnread } from "../stores/unread";
 import { useVoice } from "../stores/voice";
 import type { Channel, StatusType } from "../types";
 import { Avatar } from "./Avatar";
@@ -29,6 +30,7 @@ function ChannelRow({ channel, active, siblings }: { channel: Channel; active: b
   const myId = useData((s) => s.me.id);
   const draggable = channel.kind !== "dm" && can(server, myId, "canManageChannels");
   const [access, setAccess] = useState(false);
+  const unread = useUnread((s) => !!s.byChannel[channel.id]) && !active;
   const open = useApp((s) => s.openChannel);
   const users = useData((s) => s.users);
   const peer = channel.kind === "dm" ? users[channel.id.slice(3)] : undefined;
@@ -54,7 +56,7 @@ function ChannelRow({ channel, active, siblings }: { channel: Channel; active: b
         onClick={click}
         aria-current={active}
         className={`relative flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-sm transition-colors ${
-          active ? "text-white" : "text-zinc-400 hover:bg-white/5 hover:text-zinc-100"
+          active ? "text-white" : unread ? "font-semibold text-white hover:bg-white/5" : "text-zinc-400 hover:bg-white/5 hover:text-zinc-100"
         }`}
       >
         {active && (
@@ -68,6 +70,7 @@ function ChannelRow({ channel, active, siblings }: { channel: Channel; active: b
           <span className="truncate">{channel.name}</span>
           {channel.isPrivate && <Lock size={11} className="shrink-0 text-zinc-500" aria-label="Privato" />}
         </span>
+        {unread && <span role="img" aria-label="Non letti" className="relative ml-auto size-2 shrink-0 rounded-full bg-violet shadow-[0_0_10px_2px_rgb(139_92_246/0.9)]" />}
       </button>
       {server.ownerId === myId && channel.kind !== "dm" && (
         <span className="absolute top-0.5 right-1 opacity-0 group-hover:opacity-100 focus-within:opacity-100">

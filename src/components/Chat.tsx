@@ -2,11 +2,13 @@ import { AtSign, Hash, Users } from "lucide-react";
 import { Fragment, useEffect, useLayoutEffect, useRef } from "react";
 import { useApp } from "../stores/app";
 import { useMessages } from "../stores/messages";
+import { markRead } from "../stores/unread";
 import type { Channel } from "../types";
 import { Composer } from "./Composer";
 import { IconButton } from "./IconButton";
 import { MessageRow } from "./MessageRow";
 import { Pins } from "./Pins";
+import { Search } from "./Search";
 
 const day = new Intl.DateTimeFormat("it-IT", { day: "numeric", month: "long", year: "numeric" });
 const GROUP_MS = 5 * 60_000;
@@ -25,6 +27,15 @@ export function Chat({ channel }: { channel: Channel }) {
   useEffect(() => {
     void useMessages.getState().load(channel.id);
   }, [channel.id]);
+
+  // Letto solo se la finestra è davvero davanti.
+  useEffect(() => {
+    if (!lastId) return;
+    const read = () => document.hasFocus() && void markRead(channel.id);
+    read();
+    window.addEventListener("focus", read);
+    return () => window.removeEventListener("focus", read);
+  }, [channel.id, lastId]);
 
   // Immagini e reazioni allungano la lista dopo il disegno: chi era in fondo ci resta.
   useEffect(() => {
@@ -46,6 +57,7 @@ export function Chat({ channel }: { channel: Channel }) {
         <Icon size={18} className="text-zinc-500" />
         <h2 className="font-display text-sm font-semibold">{channel.name}</h2>
         <span className="ml-auto flex gap-1">
+          <Search key={`s-${channel.id}`} channelId={channel.id} />
           <Pins key={channel.id} channelId={channel.id} />
           {channel.kind !== "dm" && (
             <IconButton label={showMembers ? "Nascondi membri" : "Mostra membri"} onClick={() => toggle("showMembers")}>

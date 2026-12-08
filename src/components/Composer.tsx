@@ -4,6 +4,7 @@ import { MAX_FILE, removeFiles, uploadAttachment } from "../services/files";
 import { useData } from "../stores/data";
 import { useMessages } from "../stores/messages";
 import { EmojiPicker } from "./EmojiPicker";
+import { GifPicker } from "./GifPicker";
 import { IconButton } from "./IconButton";
 import { isSubmit, MAX, preview } from "./MessageRow";
 import { Recorder } from "./Recorder";
@@ -174,6 +175,7 @@ export function Composer({ channelId, label }: { channelId: string; label: strin
               input.current?.focus();
             }}
           />
+          <GifPicker onPick={(url) => !busy && void deliver(`![gif](${url})`, [])} />
           <Recorder key={channelId} onSend={(file) => void sendVoice(file)} />
           <IconButton label="Invia" onClick={() => void send()}><SendHorizontal size={17} /></IconButton>
         </div>
