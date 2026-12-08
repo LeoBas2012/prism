@@ -10,4 +10,18 @@ export function alertFor(m: { content: string; dm: boolean; open: boolean; focus
 
 /** Testo della notifica: degli allegati resta il nome, non l'URL. */
 export const preview = (content: string) =>
-  content.replace(/!?\[([^\]]*)\]\([^)]*\)/g, "📎 $1").slice(0, 140);
+  content
+    .replace(/!?\[([^\]]*)\]\([^)]*\)/g, (_, name: string) => (voiceSeconds(name) === null ? `📎 ${name}` : "🎤 Messaggio vocale"))
+    .slice(0, 140);
+
+/** I vocali si riconoscono dal nome, che porta anche la durata. */
+export const voiceName = (seconds: number) => `vocale-${Math.max(1, Math.round(seconds))}s.weba`;
+export const voiceSeconds = (name: string) => {
+  const match = /^vocale-(\d+)s\.weba$/.exec(name);
+  return match ? Number(match[1]) : null;
+};
+
+export const mediaKind = (name: string) =>
+  /\.(mp3|ogg|wav|m4a|weba)$/i.test(name) ? "audio" : /\.(mp4|webm)$/i.test(name) ? "video" : null;
+
+export const clock = (seconds: number) => `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, "0")}`;

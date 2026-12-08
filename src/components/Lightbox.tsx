@@ -1,10 +1,9 @@
 import { motion } from "framer-motion";
-import { Download, X } from "lucide-react";
+import { X } from "lucide-react";
 import { useEffect } from "react";
 import { createPortal } from "react-dom";
-import { download } from "../services/files";
-import { useMessages } from "../stores/messages";
 import { IconButton } from "./IconButton";
+import { SaveButton } from "./Media";
 
 export function Lightbox({ src, name, onClose }: { src: string; name: string; onClose: () => void }) {
   useEffect(() => {
@@ -24,9 +23,7 @@ export function Lightbox({ src, name, onClose }: { src: string; name: string; on
     >
       <img src={src} alt={name} onClick={(e) => e.stopPropagation()} className="max-h-[85vh] max-w-[90vw] rounded-xl" />
       <div className="glass-raised absolute top-12 right-4 flex rounded-lg p-1" onClick={(e) => e.stopPropagation()}>
-        <IconButton label="Scarica" onClick={() => void download(src, name).catch((e) => useMessages.setState({ error: String(e) }))}>
-          <Download size={16} />
-        </IconButton>
+        <SaveButton url={src} name={src.split("/").pop()!} />
         <IconButton label="Chiudi anteprima" onClick={onClose}><X size={16} /></IconButton>
       </div>
     </motion.div>,

@@ -5,7 +5,7 @@ const PUBLIC = `${import.meta.env.VITE_SUPABASE_URL}/storage/v1/object/public/at
 export const MAX_FILE = 10 * 1024 * 1024;
 
 // Windows lascia vuoto o storpia il tipo di alcuni file: lo si deduce dall'estensione.
-const BY_EXT: Record<string, string> = { zip: "application/zip", txt: "text/plain", md: "text/plain", log: "text/plain" };
+const BY_EXT: Record<string, string> = { zip: "application/zip", txt: "text/plain", md: "text/plain", log: "text/plain", weba: "audio/webm", m4a: "audio/mp4" };
 
 export const isOurFile = (url: string | undefined): url is string => !!url?.startsWith(PUBLIC);
 

@@ -1,9 +1,10 @@
 import { motion } from "framer-motion";
-import { CornerUpRight, FileDown, Pencil, Reply, SmilePlus, Trash2 } from "lucide-react";
+import { CornerUpRight, Pencil, Reply, SmilePlus, Trash2 } from "lucide-react";
 import { type KeyboardEvent, useState } from "react";
 import Markdown from "react-markdown";
 import remarkGfm from "remark-gfm";
-import { download, isOurFile } from "../services/files";
+import { mediaKind, preview as short } from "../services/alerts";
+import { isOurFile } from "../services/files";
 import { mentionPattern, remarkMentions } from "../services/mentions";
 import { useData } from "../stores/data";
 import { useMessages } from "../stores/messages";
@@ -12,6 +13,7 @@ import { Avatar } from "./Avatar";
 import { EmojiPicker } from "./EmojiPicker";
 import { IconButton } from "./IconButton";
 import { Lightbox } from "./Lightbox";
+import { AudioPlayer, SaveButton, VideoPlayer } from "./Media";
 
 const time = new Intl.DateTimeFormat("it-IT", { hour: "2-digit", minute: "2-digit" });
 export const MAX = 4000;
@@ -20,7 +22,7 @@ export const MAX = 4000;
 export const isSubmit = (e: KeyboardEvent) => e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing;
 
 /** Testo di un messaggio ridotto a una riga, per le citazioni. */
-export const preview = (content: string) => content.replace(/!?\[([^\]]*)\]\([^)]*\)/g, "📎 $1").replace(/\s+/g, " ");
+export const preview = (content: string) => short(content).replace(/\s+/g, " ");
 
 function Content({ text }: { text: string }) {
   const users = useData((s) => s.users);
@@ -31,17 +33,18 @@ function Content({ text }: { text: string }) {
         remarkPlugins={[remarkGfm, remarkMentions(Object.values(users).map((u) => u.name))]}
         // Si mostrano solo i file del nostro storage: i link non navigano e le immagini esterne non si caricano.
         components={{
-          a: ({ children, href }) =>
-            isOurFile(href) ? (
-              <button
-                className="glass-raised my-1 inline-flex items-center gap-2 rounded-xl px-3 py-2 text-sm text-cyan"
-                onClick={() => void download(href, href.split("/").pop()!).catch((e) => useMessages.setState({ error: String(e) }))}
-              >
-                <FileDown size={18} /> {children}
-              </button>
-            ) : (
-              <a title={href}>{children}</a>
-            ),
+          a: ({ children, href }) => {
+            if (!isOurFile(href)) return <a title={href}>{children}</a>;
+            const name = href.split("/").pop()!;
+            const kind = mediaKind(name);
+            if (kind === "audio") return <AudioPlayer url={href} name={name} />;
+            if (kind === "video") return <VideoPlayer url={href} name={name} />;
+            return (
+              <span className="glass-raised my-1 inline-flex rounded-xl p-1">
+                <SaveButton url={href} name={name} label={name} />
+              </span>
+            );
+          },
           img: ({ alt = "", src }) =>
             typeof src === "string" && isOurFile(src) ? (
               <button className="my-1 inline-block cursor-zoom-in align-top" onClick={() => setZoom({ src, name: alt })}>

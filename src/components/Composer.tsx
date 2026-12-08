@@ -6,6 +6,7 @@ import { useMessages } from "../stores/messages";
 import { EmojiPicker } from "./EmojiPicker";
 import { IconButton } from "./IconButton";
 import { isSubmit, MAX, preview } from "./MessageRow";
+import { Recorder } from "./Recorder";
 import { TypingLine, useSendTyping } from "./Typing";
 
 const MAX_FILES = 5;
@@ -66,27 +67,44 @@ export function Composer({ channelId, label }: { channelId: string; label: strin
     return () => window.removeEventListener("drop", drop);
   }, []);
 
-  const send = async () => {
-    const content = text.trim();
-    if (busy || (!content && files.length === 0)) return;
+  /** Carica i file e invia; `false` se non è partito niente. */
+  const deliver = async (content: string, attached: File[]) => {
     setBusy(true);
     let links = "";
     try {
       const me = useData.getState().me.id;
-      for (const file of files) links += `${await uploadAttachment(me, file)}\n`;
+      for (const file of attached) links += `${await uploadAttachment(me, file)}\n`;
       const full = [content, links.trim()].filter(Boolean).join("\n");
       if (full.length > MAX) throw new Error("Messaggio troppo lungo.");
-      // Se l'invio fallisce testo e file restano nel campo, ma i file caricati non restano orfani.
-      if (!(await useMessages.getState().send(channelId, full, reply?.id))) return void (await removeFiles(links));
-      setText("");
-      setFiles([]);
+      // Se l'invio fallisce i file caricati non restano orfani.
+      if (!(await useMessages.getState().send(channelId, full, reply?.id))) {
+        await removeFiles(links);
+        return false;
+      }
       useMessages.getState().replyTo(channelId, null);
+      return true;
     } catch (e) {
       await removeFiles(links);
       useMessages.setState({ error: String(e) });
+      return false;
     } finally {
       setBusy(false);
     }
+  };
+
+  const send = async () => {
+    const content = text.trim();
+    if (busy || (!content && files.length === 0)) return;
+    // Se l'invio fallisce testo e file restano nel campo.
+    if (await deliver(content, files)) {
+      setText("");
+      setFiles([]);
+    }
+  };
+
+  // Un vocale non inviato torna tra gli allegati: non si perde.
+  const sendVoice = async (file: File) => {
+    if (file.size > MAX_FILE || !(await deliver("", [file]))) add([file]);
   };
 
   return (
@@ -156,6 +174,7 @@ export function Composer({ channelId, label }: { channelId: string; label: strin
               input.current?.focus();
             }}
           />
+          <Recorder key={channelId} onSend={(file) => void sendVoice(file)} />
           <IconButton label="Invia" onClick={() => void send()}><SendHorizontal size={17} /></IconButton>
         </div>
       </div>

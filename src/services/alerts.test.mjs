@@ -1,6 +1,6 @@
 // Uso: node src/services/alerts.test.mjs
 import assert from "node:assert/strict";
-import { alertFor, preview } from "./alerts.ts";
+import { alertFor, clock, mediaKind, preview, voiceName, voiceSeconds } from "./alerts.ts";
 
 const base = { content: "ciao", dm: false, open: true, focused: true, myName: "anna" };
 const check = (over, sound, notify) => assert.deepEqual(alertFor({ ...base, ...over }), { sound, notify }, JSON.stringify(over));
@@ -15,4 +15,9 @@ check({ open: false, content: "ehi @anna" }, true, false);
 
 assert.equal(preview("guarda ![foto.png](https://x/y.png)"), "guarda 📎 foto.png");
 assert.equal(preview("a".repeat(200)).length, 140);
+assert.equal(preview(`[${voiceName(12.4)}](https://x/v)`), "🎤 Messaggio vocale");
+assert.equal(voiceSeconds(voiceName(0.2)), 1);
+assert.equal(voiceSeconds("canzone.mp3"), null);
+assert.deepEqual(["a.MP3", "v.weba", "f.webm", "f.mp4", "d.pdf"].map(mediaKind), ["audio", "audio", "video", "video", null]);
+assert.equal(clock(75.9), "1:15");
 console.log("avvisi: ok");
