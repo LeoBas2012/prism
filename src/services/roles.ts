@@ -9,6 +9,12 @@ export const rolesOf = (server: Server, userId: string): Role[] => {
 export const can = (server: Server, userId: string, permission: "canPin" | "canManageChannels") =>
   server.ownerId === userId || rolesOf(server, userId).some((r) => r[permission]);
 
+/** L'utente con nickname, avatar e bio di quel server. */
+export const asMember = (server: Server, user: User): User => {
+  const own = server.profiles[user.id];
+  return own ? { ...user, name: own.nickname || user.name, avatar: own.avatar || user.avatar, bio: own.bio || user.bio } : user;
+};
+
 /** Stato mostrato agli altri: invisibile e non collegato sono la stessa cosa. */
 export const statusOf = (user: User, online: boolean): "offline" | Exclude<StatusType, "invisible"> =>
   !online || user.status === "invisible" ? "offline" : (user.status ?? "online");

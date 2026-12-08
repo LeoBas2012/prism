@@ -13,6 +13,7 @@ export function Avatar({ user, size = 36, status = false }: { user: User; size?:
       >
         {user.avatar ? <img src={user.avatar} alt="" className="h-full w-full rounded-full object-cover" /> : user.name[0]}
       </span>
+      {user.decoration && <span aria-hidden className={`deco deco-${user.decoration}`} />}
       {status && (
         <span
           className="absolute -right-0.5 -bottom-0.5 size-3 rounded-full border-2 border-slab"

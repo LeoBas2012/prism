@@ -30,15 +30,25 @@ export async function removeFiles(text: string): Promise<void> {
   if (paths.length > 0) await bucket().remove(paths);
 }
 
-/** Ritaglia al centro e riduce a 256px prima di caricare. */
-export async function uploadAvatar(userId: string, file: File): Promise<string> {
+const MAX_GIF = 5 * 1024 * 1024;
+
+/** Le GIF passano intere per restare animate; le altre immagini si ritagliano al centro e si riducono. */
+async function uploadPicture(userId: string, file: File, width: number, height: number): Promise<string> {
+  const path = `avatars/${userId}/${crypto.randomUUID()}`;
+  if (file.type === "image/gif") {
+    if (file.size > MAX_GIF) throw new Error("La GIF supera i 5 MB.");
+    return upload(`${path}.gif`, file, "image/gif");
+  }
   const image = await createImageBitmap(file);
-  const side = Math.min(image.width, image.height);
-  const canvas = new OffscreenCanvas(256, 256);
-  canvas.getContext("2d")!.drawImage(image, (image.width - side) / 2, (image.height - side) / 2, side, side, 0, 0, 256, 256);
+  const scale = Math.max(width / image.width, height / image.height);
+  const canvas = new OffscreenCanvas(width, height);
+  canvas.getContext("2d")!.drawImage(image, (width - image.width * scale) / 2, (height - image.height * scale) / 2, image.width * scale, image.height * scale);
   const blob = await canvas.convertToBlob({ type: "image/webp", quality: 0.9 });
-  return upload(`avatars/${userId}/${crypto.randomUUID()}.webp`, blob, "image/webp");
+  return upload(`${path}.webp`, blob, "image/webp");
 }
+
+export const uploadAvatar = (userId: string, file: File) => uploadPicture(userId, file, 256, 256);
+export const uploadBanner = (userId: string, file: File) => uploadPicture(userId, file, 600, 240);
 
 /** Scarica come file: un link normale sostituirebbe l'app. */
 export async function download(url: string, name: string): Promise<void> {

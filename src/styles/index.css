@@ -56,6 +56,20 @@ html[data-native] body { background: color-mix(in srgb, var(--color-void) calc(1
 
 * { scrollbar-width: thin; scrollbar-color: rgb(255 255 255 / 0.12) transparent; }
 
+/* Cornici attorno all'avatar: un anello colorato, svuotato al centro dalla maschera. */
+.deco { position: absolute; inset: -3px; border-radius: 50%; pointer-events: none; mask: radial-gradient(closest-side, transparent calc(100% - 3px), #000 calc(100% - 2.5px)); }
+.deco-gold { background: conic-gradient(#fde68a, #b45309, #fde68a, #b45309, #fde68a); }
+.deco-rainbow { background: conic-gradient(#f87171, #fbbf24, #34d399, #38bdf8, #a78bfa, #f87171); animation: spin 4s linear infinite; }
+.deco-neon { background: conic-gradient(#22d3ee, #e879f9, #22d3ee); animation: spin 2.5s linear infinite; }
+.deco-fire { background: conic-gradient(#fbbf24, #ef4444, #7c2d12, #f97316, #fbbf24); animation: spin 1.6s linear infinite; }
+.deco-ice { background: conic-gradient(#f0f9ff, #38bdf8, #f0f9ff, #818cf8, #f0f9ff); animation: spin 6s linear infinite; }
+
+/* Effetto all'apertura della scheda: cade una volta sola. */
+.effect { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.effect span { position: absolute; top: -1.5rem; animation: fall 2.2s ease-in both; }
+@keyframes fall { to { transform: translateY(24rem) rotate(200deg); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .deco { animation: none !important; } .effect { display: none; } }
+
 .markdown { user-select: text; overflow-wrap: anywhere; }
 .markdown p { white-space: pre-wrap; }
 .markdown ul { list-style: disc; padding-left: 1.25rem; }

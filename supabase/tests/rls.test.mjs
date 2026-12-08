@@ -195,6 +195,20 @@ try {
   await rows(bruno.c.from("calls").delete().eq("id", call.id));
   assert.ok((await token(anna)).error, "chiamata chiusa: niente token");
 
+  // --- Profili (0.4.2)
+  const own = (u, row) => u.c.from("server_profiles").upsert({ server_id: sid, user_id: u.id, ...row }).select();
+  assert.equal((await rows(own(bruno, { nickname: "Capitano" })))[0].nickname, "Capitano");
+  assert.equal((await rows(own(bruno, { bio: "qui" })))[0].nickname, "Capitano", "l'upsert parziale non azzera");
+  assert.equal((await rows(anna.c.from("server_profiles").select().eq("user_id", bruno.id))).length, 1);
+  await denied(estraneo.c.from("server_profiles").select(), "estraneo legge i profili del server");
+  await denied(own(estraneo, { nickname: "intruso" }), "estraneo crea un profilo");
+  await denied(anna.c.from("server_profiles").update({ nickname: "xx" }).eq("user_id", bruno.id).select(), "nickname altrui");
+  await denied(own(bruno, { nickname: `ANNA-${run}` }), "nickname uguale al nome di un altro");
+  await denied(own(bruno, { avatar_url: "https://evil.example/x.png" }), "avatar esterno");
+  await denied(bruno.c.from("profiles").update({ banner_url: "https://evil.example/x.png" }).eq("id", bruno.id).select(), "banner esterno");
+  await denied(bruno.c.from("profiles").update({ decoration: "boh" }).eq("id", bruno.id).select(), "cornice inventata");
+  await rows(bruno.c.from("profiles").update({ decoration: "gold", effect: "snow", badge: "👑", tag: "CAPO" }).eq("id", bruno.id).select());
+
   // --- Gestione server
   await denied(bruno.c.rpc("regenerate_invite", { sid }), "non proprietario rigenera");
   await denied(bruno.c.from("servers").delete().eq("id", sid).select(), "non proprietario elimina");

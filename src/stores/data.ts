@@ -1,6 +1,6 @@
 import type { RealtimeChannel } from "@supabase/supabase-js";
 import { create } from "zustand";
-import { removeFiles, uploadAvatar } from "../services/files";
+import { removeFiles, uploadAvatar, uploadBanner } from "../services/files";
 import { voiceMembers } from "../services/presence";
 import { must, supabase } from "../services/supabase";
 import type { Channel, ChannelKind, Server, User } from "../types";
@@ -19,6 +19,7 @@ const home = (contacts: User[]): Server => ({
   memberIds: [],
   roles: [],
   memberRoles: {},
+  profiles: {},
 });
 
 interface DataState {
@@ -57,9 +58,9 @@ export const useData = create<DataState>()((set) => ({
     try {
       const { data } = await supabase.auth.getSession();
       const myId = data.session!.user.id;
-      const [profiles, rows, dms, assigned] = await Promise.all([
+      const [profiles, rows, dms, assigned, local] = await Promise.all([
         // Le policy restituiscono me, i compagni di server, chi mi ha scritto e gli autori che leggo.
-        must(supabase.from("profiles").select("id, username, color, avatar_url, status_type, custom_status, bio").order("username")),
+        must(supabase.from("profiles").select("id, username, color, avatar_url, status_type, custom_status, bio, banner_url, decoration, effect, badge, tag").order("username")),
         must(
           supabase
             .from("servers")
@@ -73,12 +74,14 @@ export const useData = create<DataState>()((set) => ({
         // shortcut: contatti dagli ultimi 1000 DM; servirà una vista se non bastano.
         must(supabase.from("direct_messages").select("author_id, recipient_id").order("created_at", { ascending: false }).limit(1000)),
         must(supabase.from("member_roles").select("server_id, user_id, role_id")),
+        must(supabase.from("server_profiles").select("server_id, user_id, nickname, bio, avatar_url")),
       ]);
       if (seq !== latest) return;
       const users: Record<string, User> = Object.fromEntries(
         profiles.map((p) => [
           p.id,
-          { id: p.id, name: p.username, color: p.color, avatar: p.avatar_url, status: p.status_type, customStatus: p.custom_status, bio: p.bio },
+          { id: p.id, name: p.username, color: p.color, avatar: p.avatar_url, status: p.status_type, customStatus: p.custom_status, bio: p.bio,
+            banner: p.banner_url, decoration: p.decoration, effect: p.effect, badge: p.badge, tag: p.tag },
         ]),
       );
       const servers: Server[] = (rows as ServerRow[]).map((s) => ({
@@ -103,6 +106,9 @@ export const useData = create<DataState>()((set) => ({
         memberRoles: assigned
           .filter((a) => a.server_id === s.id)
           .reduce<Record<string, string[]>>((all, a) => ({ ...all, [a.user_id]: [...(all[a.user_id] ?? []), a.role_id] }), {}),
+        profiles: Object.fromEntries(
+          local.filter((p) => p.server_id === s.id).map((p) => [p.user_id, { nickname: p.nickname, bio: p.bio, avatar: p.avatar_url }]),
+        ),
       }));
       // Contatti: compagni di server e chi ha già una conversazione con me.
       const known = new Set([...servers.flatMap((s) => s.memberIds), ...dms.flatMap((d) => [d.author_id, d.recipient_id])]);
@@ -172,11 +178,13 @@ function trackPresence(myId: string, serverIds: string[]) {
   }
 }
 
-export async function setAvatar(file: File): Promise<void> {
+/** Cambia avatar o banner del profilo globale; `null` lo toglie. */
+export async function setPicture(kind: "avatar" | "banner", file: File | null): Promise<void> {
   const { me, load } = useData.getState();
-  const url = await uploadAvatar(me.id, file);
-  await must(supabase.from("profiles").update({ avatar_url: url }).eq("id", me.id).select());
-  if (me.avatar) await removeFiles(me.avatar);
+  const url = file && (await (kind === "avatar" ? uploadAvatar : uploadBanner)(me.id, file));
+  await must(supabase.from("profiles").update({ [`${kind}_url`]: url }).eq("id", me.id).select());
+  const old = me[kind];
+  if (old) await removeFiles(old);
   await load();
 }
 

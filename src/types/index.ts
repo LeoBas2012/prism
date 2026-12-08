@@ -6,6 +6,18 @@ export interface User {
   status?: StatusType;
   customStatus?: string;
   bio?: string;
+  banner?: string | null;
+  decoration?: string;
+  effect?: string;
+  badge?: string;
+  tag?: string;
+}
+
+/** Come un utente si presenta in un server; i campi vuoti usano il profilo globale. */
+export interface ServerProfile {
+  nickname: string;
+  bio: string;
+  avatar: string | null;
 }
 
 export type StatusType = "online" | "idle" | "dnd" | "invisible";
@@ -45,6 +57,7 @@ export interface Server {
   roles: Role[];
   /** Ruoli assegnati, per utente. */
   memberRoles: Record<string, string[]>;
+  profiles: Record<string, ServerProfile>;
 }
 
 export interface Message {

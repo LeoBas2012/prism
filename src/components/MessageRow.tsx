@@ -7,13 +7,14 @@ import { mediaKind, preview as short } from "../services/alerts";
 import { isOurFile } from "../services/files";
 import { firstLink, isGif } from "../services/links";
 import { mentionPattern, remarkMentions } from "../services/mentions";
-import { can, rolesOf } from "../services/roles";
+import { asMember, can, rolesOf } from "../services/roles";
 import { remarkSpoilers } from "../services/spoiler";
 import { useCurrent } from "../stores/app";
 import { useData } from "../stores/data";
 import { useMessages } from "../stores/messages";
 import type { Message } from "../types";
 import { Avatar } from "./Avatar";
+import { Badge } from "./Badge";
 import { Embed } from "./Embed";
 import { EmojiPicker } from "./EmojiPicker";
 import { IconButton } from "./IconButton";
@@ -91,8 +92,9 @@ function Content({ text }: { text: string }) {
 
 function Quote({ message }: { message: Message }) {
   const original = useMessages((s) => s.byChannel[message.channelId]?.find((m) => m.id === message.replyToId));
-  const author = useData((s) => (original ? s.users[original.authorId] : undefined));
+  const user = useData((s) => (original ? s.users[original.authorId] : undefined));
   const { server } = useCurrent();
+  const author = user && asMember(server, user);
   return (
     <button
       className="mb-0.5 flex max-w-full items-center gap-1.5 text-xs text-zinc-400 hover:text-zinc-100"
@@ -144,9 +146,9 @@ export function MessageRow({ message, grouped }: { message: Message; grouped: bo
   const [confirming, setConfirming] = useState(false);
   const me = useData((s) => s.me);
   const known = useData((s) => s.users[message.authorId]);
-  const author = known ?? { id: message.authorId, name: "Utente", color: "#71717a" };
   const mine = me.id === message.authorId;
   const { server } = useCurrent();
+  const author = asMember(server, known ?? { id: message.authorId, name: "Utente", color: "#71717a" });
   const canPin = message.channelId.startsWith("dm-") || can(server, me.id, "canPin");
   const mentionsMe = !mine && !!me.name && message.content.search(mentionPattern([me.name])!) >= 0;
 
@@ -181,6 +183,7 @@ export function MessageRow({ message, grouped }: { message: Message; grouped: bo
         {!grouped && (
           <p className="flex items-baseline gap-2">
             <span className="font-semibold" style={{ color: rolesOf(server, author.id)[0]?.color ?? author.color }}>{author.name}</span>
+            <Badge user={author} />
             <time className="text-[11px] text-zinc-500">{time.format(message.createdAt)}</time>
           </p>
         )}

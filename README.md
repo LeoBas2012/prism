@@ -23,6 +23,7 @@ Tauri v2 · React · TypeScript · Supabase · LiveKit
 - **Chiamate dirette** con squillo e notifica
 - **Spoiler** con `||testo||`
 - **Sfondi** a gradiente o una tua immagine per tutta la finestra, colore di accento e intensità del vetro
+- **Profili**: avatar e banner animati, cornici, effetti, badge, e nickname, avatar e bio diversi per ogni server
 - **Suoni e notifiche di Windows** per messaggi diretti e menzioni
 - **Ricerca rapida** con Ctrl K
 - **Ruoli e canali privati**, riordino, messaggi fissati, stato e bio

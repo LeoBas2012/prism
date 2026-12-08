@@ -1,7 +1,8 @@
 import type { RealtimeChannel } from "@supabase/supabase-js";
 import { useEffect, useRef } from "react";
 import { supabase } from "../services/supabase";
-import { channelsOf } from "../stores/app";
+import { asMember } from "../services/roles";
+import { channelsOf, useCurrent } from "../stores/app";
 import { serverChannel, useData } from "../stores/data";
 import { receiveTyping, useTyping } from "../stores/typing";
 
@@ -38,7 +39,8 @@ export function useSendTyping(channelId: string): () => void {
 export function TypingLine({ channelId }: { channelId: string }) {
   const ids = useTyping((s) => s.byChannel[channelId]);
   const users = useData((s) => s.users);
-  const names = (ids ?? []).map((id) => users[id]?.name ?? "Qualcuno");
+  const { server } = useCurrent();
+  const names = (ids ?? []).map((id) => (users[id] ? asMember(server, users[id]).name : "Qualcuno"));
   const text =
     names.length === 0 ? "" : names.length === 1 ? `${names[0]} sta scrivendo…` : names.length === 2 ? `${names.join(" e ")} stanno scrivendo…` : "Più persone stanno scrivendo…";
   // Altezza fissa: la comparsa non sposta i messaggi.

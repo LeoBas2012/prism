@@ -1,15 +1,19 @@
 import { motion } from "framer-motion";
 import { Mic, MicOff, MonitorOff, MonitorUp, PhoneOff, Video, VideoOff, Volume2 } from "lucide-react";
-import { useApp } from "../stores/app";
+import { asMember } from "../services/roles";
+import { useApp, useCurrent } from "../stores/app";
 import { useData } from "../stores/data";
 import { useVoice } from "../stores/voice";
 import type { Channel } from "../types";
 import { Avatar } from "./Avatar";
+import { Badge } from "./Badge";
 import { ScreenTile } from "./ScreenTile";
 
 export function VoicePanel({ channel }: { channel: Channel }) {
   const { muted, toggle, volumes } = useApp();
-  const users = useData((s) => s.users);
+  const everyone = useData((s) => s.users);
+  const { server } = useCurrent();
+  const person = (id: string) => asMember(server, everyone[id] ?? { id, name: "Utente", color: "#71717a" });
   const myId = useData((s) => s.me.id);
   const { channelId, connected, people, speaking, screens, cameras, error, join, leave, toggleShare, toggleCamera } = useVoice();
   const outside = useData((s) => s.voice[channel.id]);
@@ -28,17 +32,17 @@ export function VoicePanel({ channel }: { channel: Channel }) {
         {joined &&
           screens.map((s) => (
             <li key={s.track.sid} className="flex w-full justify-center">
-              <ScreenTile track={s.track} name={users[s.id]?.name ?? "Utente"} />
+              <ScreenTile track={s.track} name={person(s.id).name} />
             </li>
           ))}
         {joined &&
           cameras.map((c) => (
             <li key={c.track.sid} className="flex w-72 justify-center">
-              <ScreenTile track={c.track} name={users[c.id]?.name ?? "Utente"} mirror={c.id === myId} />
+              <ScreenTile track={c.track} name={person(c.id).name} mirror={c.id === myId} />
             </li>
           ))}
         {shown.map((id) => {
-          const user = users[id] ?? { id, name: "Utente", color: "#71717a" };
+          const user = person(id);
           return (
             <motion.li
               layout
@@ -55,6 +59,7 @@ export function VoicePanel({ channel }: { channel: Channel }) {
               </span>
               <span className="flex items-center gap-1.5 text-sm">
                 {user.name}
+                <Badge user={user} />
                 {id === myId && muted && <MicOff size={13} className="text-rose-400" />}
               </span>
               {joined && id !== myId && (

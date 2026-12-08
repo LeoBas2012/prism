@@ -1,3 +1,4 @@
+import { removeFiles, uploadAvatar } from "../services/files";
 import { must, supabase } from "../services/supabase";
 import type { Role, StatusType } from "../types";
 import { serverChannel, useData } from "./data";
@@ -49,7 +50,18 @@ export async function reorderChannels(serverId: string, ids: string[]) {
   await changed(serverId);
 }
 
-export async function updateProfile(patch: { status_type?: StatusType; custom_status?: string; bio?: string }) {
+/** `avatar`: file nuovo, `null` per tornare a quello globale, assente per non toccarlo. */
+export async function setServerProfile(serverId: string, patch: { nickname?: string; bio?: string; avatar?: File | null }) {
+  const { me, servers } = useData.getState();
+  const old = servers.find((s) => s.id === serverId)?.profiles[me.id]?.avatar;
+  const { avatar, ...text } = patch;
+  const picture = avatar === undefined ? {} : { avatar_url: avatar && (await uploadAvatar(me.id, avatar)) };
+  await touched(supabase.from("server_profiles").upsert({ server_id: serverId, user_id: me.id, ...text, ...picture }).select());
+  if (avatar !== undefined && old) await removeFiles(old);
+  await changed(serverId);
+}
+
+export async function updateProfile(patch: { status_type?: StatusType; custom_status?: string; bio?: string; decoration?: string; effect?: string; badge?: string; tag?: string }) {
   await touched(supabase.from("profiles").update(patch).eq("id", useData.getState().me.id).select());
   await useData.getState().load();
 }

@@ -2,7 +2,7 @@ import { motion } from "framer-motion";
 import { Hash, HeadphoneOff, Headphones, Ellipsis, Lock, Mic, MicOff, PhoneOff, Plus, Settings, UserPlus, Volume2 } from "lucide-react";
 import { useState } from "react";
 import { channelsOf, useApp, useCurrent } from "../stores/app";
-import { can, STATUS } from "../services/roles";
+import { asMember, can, STATUS } from "../services/roles";
 import { HOME, useData } from "../stores/data";
 import { reorderChannels } from "../stores/manage";
 import { useMessages } from "../stores/messages";
@@ -81,7 +81,7 @@ function ChannelRow({ channel, active, siblings }: { channel: Channel; active: b
       {people && people.length > 0 && (
         <ul className="my-1 ml-7 space-y-1">
           {people.map((id) => {
-            const user = users[id];
+            const user = users[id] && asMember(server, users[id]);
             return user && (
               <li key={id} className="flex items-center gap-2 text-xs text-zinc-400">
                 <Avatar user={user} size={20} /> {user.name}

@@ -1,23 +1,25 @@
 import { AnimatePresence, motion } from "framer-motion";
 import { useState } from "react";
 import { createPortal } from "react-dom";
-import { memberGroups, rolesOf, STATUS, statusOf } from "../services/roles";
+import { asMember, memberGroups, rolesOf, STATUS, statusOf } from "../services/roles";
 import { useApp, useCurrent } from "../stores/app";
 import { HOME, removeMember, useData } from "../stores/data";
 import { assignRole } from "../stores/manage";
 import { primary } from "./AuthScreen";
 import { Avatar } from "./Avatar";
+import { Badge } from "./Badge";
 import { DangerButton } from "./DangerButton";
+import { ProfileHeader } from "./ProfileHeader";
 
 export function MemberList() {
   const { server } = useCurrent();
   const { users, online, me } = useData();
   const [selected, setCard] = useState<{ id: string; top: number } | null>(null);
   const [error, setError] = useState("");
-  const members = server.memberIds.flatMap((id) => users[id] ?? []);
+  const members = server.memberIds.flatMap((id) => (users[id] ? asMember(server, users[id]) : []));
   const groups = memberGroups(server, members, online);
   // Si rilegge dai dati: ruoli e stato nella scheda aperta restano aggiornati.
-  const card = selected && users[selected.id] ? { user: users[selected.id]!, top: selected.top } : null;
+  const card = selected && users[selected.id] ? { user: asMember(server, users[selected.id]!), top: selected.top } : null;
 
   return (
     <motion.aside initial={{ width: 0 }} animate={{ width: 232 }} exit={{ width: 0 }} className="glass shrink-0 overflow-hidden border-y-0 border-r-0">
@@ -30,13 +32,16 @@ export function MemberList() {
                 key={u.id}
                 onClick={(e) => {
                   setError("");
-                  setCard({ id: u.id, top: Math.max(48, Math.min(e.currentTarget.getBoundingClientRect().top, window.innerHeight - 420)) });
+                  setCard({ id: u.id, top: Math.max(48, Math.min(e.currentTarget.getBoundingClientRect().top, window.innerHeight - 480)) });
                 }}
                 className={`flex w-full items-center gap-2.5 rounded-lg px-2 py-1.5 text-left text-sm hover:bg-white/5 ${g.key === "offline" ? "opacity-45" : ""}`}
               >
                 <Avatar user={u} size={32} status />
                 <span className="min-w-0">
-                  <span className="block truncate" style={{ color: rolesOf(server, u.id)[0]?.color }}>{u.name}</span>
+                  <span className="flex items-center gap-1">
+                    <span className="truncate" style={{ color: rolesOf(server, u.id)[0]?.color }}>{u.name}</span>
+                    <Badge user={u} />
+                  </span>
                   {g.key !== "offline" && u.customStatus && <span className="block truncate text-xs text-zinc-500">{u.customStatus}</span>}
                 </span>
               </button>
@@ -57,9 +62,8 @@ export function MemberList() {
               className="fixed inset-0 z-20"
               onClick={() => setCard(null)}
             >
-              <div onClick={(e) => e.stopPropagation()} style={{ top: card.top }} className="glass-raised fixed right-60 max-h-[26rem] w-60 overflow-y-auto rounded-2xl p-4">
-                <Avatar user={card.user} size={56} status />
-                <p className="mt-2 font-display font-semibold">{card.user.name}</p>
+              <div onClick={(e) => e.stopPropagation()} style={{ top: card.top }} className="glass-raised fixed right-60 max-h-[29rem] w-60 overflow-x-hidden overflow-y-auto rounded-2xl p-4">
+                <ProfileHeader key={card.user.id} user={card.user} username={users[card.user.id]!.name} />
                 <p className="text-xs text-zinc-400">
                   {card.user.id === server.ownerId ? "Proprietario" : "Membro"} · {STATUS[statusOf(card.user, online.has(card.user.id))].label}
                 </p>

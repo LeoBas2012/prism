@@ -1,85 +1,13 @@
-import { Bell, LogOut, Mic, Palette, User, X } from "lucide-react";
+import { Bell, LogOut, Mic, Palette, User, Users, X } from "lucide-react";
 import { type ReactNode, useState } from "react";
-import { STATUS } from "../services/roles";
 import { supabase } from "../services/supabase";
 import { useApp } from "../stores/app";
-import { setAvatar, useData } from "../stores/data";
-import { updateProfile } from "../stores/manage";
-import type { StatusType } from "../types";
 import { Appearance } from "./Appearance";
-import { Avatar } from "./Avatar";
 import { DeviceSelect } from "./DeviceSelect";
 import { Modal } from "./Dialogs";
 import { IconButton } from "./IconButton";
+import { ProfileSettings, ServerProfileSettings } from "./ProfileSettings";
 import { VoiceSettings } from "./VoiceSettings";
-
-function AvatarPicker() {
-  const me = useData((s) => s.me);
-  const [upload, setUpload] = useState<{ busy?: boolean; error?: string }>({});
-  return (
-    <>
-      <label className="mb-3 flex cursor-pointer items-center gap-3 text-sm hover:text-white">
-        <Avatar user={me} size={56} />
-        {upload.busy ? "Caricamento…" : "Cambia avatar"}
-        <input
-          type="file"
-          accept="image/png,image/jpeg,image/gif,image/webp"
-          className="sr-only"
-          disabled={upload.busy}
-          onChange={(e) => {
-            const file = e.target.files?.[0];
-            e.target.value = "";
-            if (!file) return;
-            setUpload({ busy: true });
-            setAvatar(file).then(
-              () => setUpload({}),
-              (err) => setUpload({ error: String(err) }),
-            );
-          }}
-        />
-      </label>
-      {upload.error && <p role="alert" className="mb-2 text-xs text-rose-400">{upload.error}</p>}
-    </>
-  );
-}
-
-function Profile() {
-  const me = useData((s) => s.me);
-  const [error, setError] = useState("");
-  const save = (patch: Parameters<typeof updateProfile>[0]) => {
-    setError("");
-    updateProfile(patch).catch((e) => setError(String(e)));
-  };
-  const input = "w-full rounded-lg border border-white/10 bg-black/40 px-2 py-1.5 text-sm outline-none focus:border-violet";
-  return (
-    <div className="space-y-2">
-      <select value={me.status ?? "online"} aria-label="Stato" onChange={(e) => save({ status_type: e.target.value as StatusType })} className={input}>
-        {(["online", "idle", "dnd", "invisible"] as const).map((k) => (
-          <option key={k} value={k} className="bg-slab">{STATUS[k].label}</option>
-        ))}
-      </select>
-      <input
-        defaultValue={me.customStatus}
-        maxLength={100}
-        placeholder="Messaggio di stato"
-        aria-label="Messaggio di stato"
-        onBlur={(e) => e.target.value !== me.customStatus && save({ custom_status: e.target.value.trim() })}
-        onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()}
-        className={input}
-      />
-      <textarea
-        defaultValue={me.bio}
-        maxLength={300}
-        rows={3}
-        placeholder="Bio"
-        aria-label="Bio"
-        onBlur={(e) => e.target.value !== me.bio && save({ bio: e.target.value.trim() })}
-        className={`${input} resize-none`}
-      />
-      {error && <p role="alert" className="text-xs text-rose-400">{error}</p>}
-    </div>
-  );
-}
 
 function Notifications() {
   const { sounds, toggle } = useApp();
@@ -95,7 +23,8 @@ function Notifications() {
 }
 
 const SECTIONS: { name: string; icon: typeof User; content: () => ReactNode }[] = [
-  { name: "Profilo", icon: User, content: () => <><AvatarPicker /><Profile /></> },
+  { name: "Profilo", icon: User, content: () => <ProfileSettings /> },
+  { name: "Profili server", icon: Users, content: () => <ServerProfileSettings /> },
   {
     name: "Voce e audio",
     icon: Mic,

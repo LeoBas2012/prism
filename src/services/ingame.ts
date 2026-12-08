@@ -3,9 +3,10 @@ import { isTauri } from "@tauri-apps/api/core";
 import { emitTo, listen } from "@tauri-apps/api/event";
 import { WebviewWindow } from "@tauri-apps/api/webviewWindow";
 import { register, unregisterAll } from "@tauri-apps/plugin-global-shortcut";
-import { useApp } from "../stores/app";
+import { channelsOf, useApp } from "../stores/app";
 import { useData } from "../stores/data";
 import { useVoice } from "../stores/voice";
+import { asMember } from "./roles";
 
 export const MUTE_KEY = "Ctrl+Shift+KeyM";
 export const OVERLAY_KEY = "Ctrl+Shift+KeyO";
@@ -40,13 +41,14 @@ async function overlay() {
     unlocked = false;
     return window.hide();
   }
-  const { users } = useData.getState();
+  const { users, servers } = useData.getState();
+  const server = servers.find((s) => channelsOf(s).some((c) => c.id === useVoice.getState().channelId));
   await emitTo(OVERLAY, "overlay-state", {
     unlocked,
     accent: useApp.getState().accent,
     people: people.map((id) => ({
       id,
-      user: users[id] ?? { id, name: "Utente", color: "#71717a" },
+      user: server && users[id] ? asMember(server, users[id]) : (users[id] ?? { id, name: "Utente", color: "#71717a" }),
       speaking: speaking.includes(id),
       muted: silent.includes(id),
     })),
