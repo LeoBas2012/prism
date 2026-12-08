@@ -1,7 +1,7 @@
 import { File as FileIcon, Plus, Reply, SendHorizontal, Smile, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { MAX_FILE, removeFiles, uploadAttachment } from "../services/files";
-import { supabase } from "../services/supabase";
+import { mentionQuery } from "../services/mentions";
 import { COMMANDS, runCommand } from "../services/commands";
 import { expandEmoji } from "../services/emoji";
 import { assetsFor } from "../stores/assets";
@@ -10,6 +10,8 @@ import { useMessages } from "../stores/messages";
 import { EmojiPicker } from "./EmojiPicker";
 import { GifPicker } from "./GifPicker";
 import { IconButton } from "./IconButton";
+import { MentionList, useMentionable } from "./MentionList";
+import { PollDialog, sendPoll } from "./Poll";
 import { isSubmit, MAX, preview } from "./MessageRow";
 import { Recorder } from "./Recorder";
 import { TypingLine, useSendTyping } from "./Typing";
@@ -50,6 +52,23 @@ export function Composer({ channelId, label }: { channelId: string; label: strin
   const typing = useSendTyping(channelId);
   const reply = useMessages((s) => s.replies[channelId]);
   const replyAuthor = useData((s) => (reply ? s.users[reply.authorId]?.name : undefined));
+  const [polling, setPolling] = useState(false);
+  const [caret, setCaret] = useState(0);
+  const [choice, setChoice] = useState(0);
+  const [dismissed, setDismissed] = useState(-1);
+  const at = mentionQuery(text, caret);
+  const people = useMentionable(channelId, at && at.start !== dismissed ? at.query : undefined);
+  const active = Math.min(choice, people.length - 1);
+  const mention = (username: string) => {
+    const next = `${text.slice(0, at!.start)}@${username} `;
+    setText(next + text.slice(caret));
+    setCaret(next.length);
+    // Il cursore torna dopo il nome, quando il campo ha il testo nuovo.
+    requestAnimationFrame(() => {
+      input.current?.focus();
+      input.current?.setSelectionRange(next.length, next.length);
+    });
+  };
 
   const add = (list: Iterable<File>) => {
     const next = [...list];
@@ -73,7 +92,7 @@ export function Composer({ channelId, label }: { channelId: string; label: strin
   }, []);
 
   /** Carica i file e invia; `false` se non è partito niente. */
-  const deliver = async (content: string, attached: File[], id?: string) => {
+  const deliver = async (content: string, attached: File[]) => {
     setBusy(true);
     let links = "";
     try {
@@ -82,7 +101,7 @@ export function Composer({ channelId, label }: { channelId: string; label: strin
       const full = [content, links.trim()].filter(Boolean).join("\n");
       if (full.length > MAX) throw new Error("Messaggio troppo lungo.");
       // Se l'invio fallisce i file caricati non restano orfani.
-      if (!(await useMessages.getState().send(channelId, full, reply?.id, id))) {
+      if (!(await useMessages.getState().send(channelId, full, reply?.id))) {
         await removeFiles(links);
         return false;
       }
@@ -102,14 +121,14 @@ export function Composer({ channelId, label }: { channelId: string; label: strin
     if (busy || (!content && files.length === 0)) return;
     const command = runCommand(content);
     if (command && "error" in command) return useMessages.setState({ error: command.error });
-    const id = command?.reactions && crypto.randomUUID();
     // Se l'invio fallisce testo e file restano nel campo.
-    if (await deliver(command?.content ?? content, files, id)) {
+    const sent = command?.reactions && files.length === 0
+      ? await sendPoll(channelId, command.content, command.reactions, reply?.id)
+      : await deliver(command?.content ?? content, files);
+    if (sent) {
+      if (command?.reactions) useMessages.getState().replyTo(channelId, null);
       setText("");
       setFiles([]);
-      // Il sondaggio parte già con le caselle per votare.
-      const target = channelId.startsWith("dm-") ? { dm_id: id } : { message_id: id };
-      if (id) await supabase.from("message_reactions").insert(command!.reactions!.map((emoji) => ({ emoji, ...target })));
     }
   };
 
@@ -131,11 +150,13 @@ export function Composer({ channelId, label }: { channelId: string; label: strin
             <IconButton label="Annulla risposta" onClick={() => useMessages.getState().replyTo(channelId, null)}><X size={13} /></IconButton>
           </div>
         )}
+        {people.length > 0 && <MentionList people={people} active={active} onPick={mention} />}
+        {polling && <PollDialog channelId={channelId} onClose={() => setPolling(false)} />}
         {/^\/[a-z]*$/.test(text) && (
           <ul aria-label="Comandi" className="mb-2 space-y-0.5 text-xs">
             {COMMANDS.filter((x) => x.name.startsWith(text)).map((x) => (
               <li key={x.name}>
-                <button type="button" onClick={() => (setText(`${x.name} `), input.current?.focus())} className="w-full rounded-md px-2 py-1 text-left hover:bg-white/10">
+                <button type="button" onClick={() => (x.name === "/sondaggio" ? (setText(""), setPolling(true)) : (setText(`${x.name} `), input.current?.focus()))} className="w-full rounded-md px-2 py-1 text-left hover:bg-white/10">
                   <b>{x.name}</b> <span className="text-zinc-500">{x.help}</span>
                 </button>
               </li>
@@ -171,6 +192,8 @@ export function Composer({ channelId, label }: { channelId: string; label: strin
             aria-label={label}
             onChange={(e) => {
               setText(e.target.value);
+              setCaret(e.target.selectionStart);
+              setChoice(0);
               if (e.target.value.trim()) typing();
             }}
             onPaste={(e) => {
@@ -178,7 +201,20 @@ export function Composer({ channelId, label }: { channelId: string; label: strin
               e.preventDefault();
               add(e.clipboardData.files);
             }}
+            onSelect={(e) => setCaret(e.currentTarget.selectionStart)}
             onKeyDown={(e) => {
+              if (people.length > 0) {
+                const step = e.key === "ArrowDown" ? 1 : e.key === "ArrowUp" ? -1 : 0;
+                if (step) {
+                  e.preventDefault();
+                  return setChoice((active + step + people.length) % people.length);
+                }
+                if (e.key === "Enter" || e.key === "Tab") {
+                  e.preventDefault();
+                  return mention(people[active]!.username);
+                }
+                if (e.key === "Escape") return setDismissed(at!.start);
+              }
               if (e.key === "Escape") useMessages.getState().replyTo(channelId, null);
               // Sulla tastiera del telefono Invio va a capo: si manda col pulsante.
               if (isSubmit(e) && !matchMedia("(pointer: coarse)").matches) {

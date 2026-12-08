@@ -35,3 +35,9 @@ export function remarkMentions(names: string[]) {
     if (pattern) walk(tree);
   };
 }
+
+/** La `@parola` che si sta scrivendo subito prima del cursore. */
+export function mentionQuery(text: string, caret: number) {
+  const match = /(?:^|\s)@([^\s@]{0,32})$/.exec(text.slice(0, caret));
+  return match ? { start: caret - match[1]!.length - 1, query: match[1]!.toLowerCase() } : null;
+}

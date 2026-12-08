@@ -10,6 +10,8 @@ import { setVoiceChannel, useData } from "./data";
 interface VoiceState {
   channelId: string | null;
   connected: boolean;
+  /** Quando sono entrato, per il contatore. */
+  since: number | null;
   /** Identità LiveKit = id utente Supabase. */
   people: string[];
   speaking: string[];
@@ -60,7 +62,7 @@ const capture = () => {
 };
 const audioElements = () => document.querySelectorAll<HTMLAudioElement>("audio[data-voice]");
 
-const idle = { channelId: null, connected: false, people: [], speaking: [], silent: [], talking: false, screens: [], cameras: [] };
+const idle = { channelId: null, connected: false, since: null, people: [], speaking: [], silent: [], talking: false, screens: [], cameras: [] };
 
 /** Silenziare tutto passa dal volume: con webAudioMix gli elementi <audio> sono già muti. */
 function applyVolume(p: RemoteParticipant) {
@@ -153,7 +155,7 @@ export const useVoice = create<VoiceState>()((set, get) => ({
       if (room !== next) return;
       await next.connect(import.meta.env.VITE_LIVEKIT_URL, token);
       if (room !== next) return void next.disconnect();
-      set({ connected: true });
+      set({ connected: true, since: Date.now() });
       play("join");
       sync();
     } catch (e) {

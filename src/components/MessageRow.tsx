@@ -3,6 +3,8 @@ import { CornerUpRight, MessagesSquare, Pencil, Pin, PinOff, Reply, SmilePlus, S
 import { type KeyboardEvent, type ReactNode, useState } from "react";
 import Markdown from "react-markdown";
 import remarkGfm from "remark-gfm";
+import { NUMBERS } from "../services/commands";
+import { parsePoll } from "../services/polls";
 import { mediaKind, preview as short } from "../services/alerts";
 import { customReaction } from "../services/emoji";
 import { isOurFile } from "../services/files";
@@ -15,6 +17,7 @@ import { useData } from "../stores/data";
 import { useMessages } from "../stores/messages";
 import { createThread } from "../stores/threads";
 import type { Message } from "../types";
+import { PollCard } from "./Poll";
 import { Avatar } from "./Avatar";
 import { Badge } from "./Badge";
 import { Embed } from "./Embed";
@@ -122,8 +125,10 @@ function Quote({ message }: { message: Message }) {
 function Reactions({ message }: { message: Message }) {
   const users = useData((s) => s.users);
   const myId = useData((s) => s.me.id);
-  if (message.reactions.length === 0) return null;
-  const emojis = [...new Set(message.reactions.map((r) => r.emoji))];
+  // Le caselle 1️⃣… di un sondaggio si vedono già nella sua scheda.
+  const hidden = parsePoll(message.content) ? NUMBERS : [];
+  const emojis = [...new Set(message.reactions.map((r) => r.emoji))].filter((e) => !hidden.includes(e));
+  if (emojis.length === 0) return null;
   return (
     <div className="mt-1 flex flex-wrap gap-1">
       {emojis.map((emoji) => {
@@ -207,7 +212,7 @@ export function MessageRow({ message, grouped }: { message: Message; grouped: bo
         )}
         {draft === null ? (
           <div className="markdown text-[0.9375rem] leading-relaxed">
-            <Content text={message.content} />
+            {parsePoll(message.content) ? <PollCard message={message} /> : <Content text={message.content} />}
             {message.editedAt !== null && <span className="text-[0.625rem] text-zinc-500">(modificato)</span>}
           </div>
         ) : (

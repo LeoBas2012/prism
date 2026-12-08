@@ -12,6 +12,7 @@ import { useVoice } from "../stores/voice";
 import type { Channel } from "../types";
 import { Avatar } from "./Avatar";
 import { AddChannelDialog, AddFriendDialog, ChannelAccessDialog, InviteDialog, ServerDialog } from "./Dialogs";
+import { Elapsed } from "./Elapsed";
 import { IconButton } from "./IconButton";
 import { SettingsDialog } from "./SettingsDialog";
 
@@ -35,6 +36,7 @@ function ChannelRow({ channel, active, siblings }: { channel: Channel; active: b
   const open = useApp((s) => s.openChannel);
   const users = useData((s) => s.users);
   const peer = channel.kind === "dm" ? users[channel.id.slice(3)] : undefined;
+  const game = useData((s) => (peer ? s.games[peer.id] : undefined));
   const live = useVoice((s) => (s.connected && s.channelId === channel.id ? s.people : null));
   const announced = useData((s) => s.voice[channel.id]);
   const people = live ?? announced;
@@ -68,7 +70,10 @@ function ChannelRow({ channel, active, siblings }: { channel: Channel; active: b
         )}
         <span className="relative flex min-w-0 items-center gap-2">
           {peer ? <Avatar user={peer} size={28} status /> : channel.kind === "voice" ? <Volume2 size={16} /> : channel.kind === "forum" ? <MessagesSquare size={16} /> : <Hash size={16} />}
-          <span className="truncate">{channel.name}</span>
+          <span className="min-w-0 text-left">
+            <span className="block truncate">{channel.name}</span>
+            {game && <span className="block truncate text-[0.6875rem] text-emerald-400">Gioca a {game}</span>}
+          </span>
           {channel.isPrivate && <Lock size={11} className="shrink-0 text-zinc-500" aria-label="Privato" />}
         </span>
         {unread && <span role="img" aria-label="Non letti" className="relative ml-auto size-2 shrink-0 rounded-full bg-violet shadow-[0_0_10px_2px_rgb(from_var(--color-violet)_r_g_b/0.9)]" />}
@@ -110,7 +115,7 @@ function VoiceStatus() {
     <div className="glass-raised mx-2 mb-2 flex items-center rounded-xl px-3 py-2">
       <button className="min-w-0 flex-1 text-left" onClick={() => open(target.server, target.channel)}>
         <p className={`text-xs font-semibold ${connected ? "text-emerald-400" : "text-amber-400"}`}>
-          {connected ? "Voce connessa" : "Connessione…"}
+          {connected ? "Voce connessa" : "Connessione…"} <Elapsed />
         </p>
         <p className="truncate text-xs text-zinc-400">{target.label}</p>
       </button>

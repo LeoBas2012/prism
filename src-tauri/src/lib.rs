@@ -27,6 +27,7 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             commands::get_kv,
             commands::set_kv,
+            commands::processes,
         ])
         .run(tauri::generate_context!())
         .expect("errore durante l'avvio di Prism");

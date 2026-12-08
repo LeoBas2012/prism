@@ -2,6 +2,7 @@ import { isTauri } from "@tauri-apps/api/core";
 import { Bell, Keyboard, LogOut, Mic, Palette, SlidersHorizontal, User, Users, X } from "lucide-react";
 import { type ReactNode, useState } from "react";
 import { supabase } from "../services/supabase";
+import { useApp } from "../stores/app";
 import { Appearance } from "./Appearance";
 import { InterfaceSettings, ShortcutSettings, SoundSettings } from "./Customize";
 import { DeviceSelect } from "./DeviceSelect";
@@ -10,8 +11,27 @@ import { IconButton } from "./IconButton";
 import { ProfileSettings, ServerProfileSettings } from "./ProfileSettings";
 import { VoiceSettings } from "./VoiceSettings";
 
+function ShareGame() {
+  const on = useApp((s) => s.shareGame);
+  const toggle = useApp((s) => s.toggle);
+  return (
+    <label className="mt-4 flex items-center justify-between gap-3 border-t border-white/10 pt-3 text-sm">
+      <span>
+        Mostra a cosa sto giocando
+        <span className="block text-xs text-zinc-500">Chi sta nei tuoi server vede il nome del gioco</span>
+      </span>
+      <input type="checkbox" checked={on} onChange={() => toggle("shareGame")} className="accent-violet" />
+    </label>
+  );
+}
+
 const SECTIONS: { name: string; icon: typeof User; content: () => ReactNode }[] = [
-  { name: "Profilo", icon: User, content: () => <ProfileSettings /> },
+  { name: "Profilo", icon: User, content: () => (
+      <>
+        <ProfileSettings />
+        {isTauri() && <ShareGame />}
+      </>
+    ) },
   { name: "Profili server", icon: Users, content: () => <ServerProfileSettings /> },
   {
     name: "Voce e audio",

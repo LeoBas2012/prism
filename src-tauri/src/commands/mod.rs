@@ -21,3 +21,22 @@ pub fn get_kv(db: State<Db>, key: String) -> Reply<Option<String>> {
 pub fn set_kv(db: State<Db>, key: String, value: String) -> Reply<()> {
     with(db, |c| db::set_kv(c, &key, &value))
 }
+
+/// Elenco dei programmi aperti (CSV di `tasklist`), per riconoscere il gioco. Resta nell'app.
+#[tauri::command(async)]
+pub fn processes() -> Reply<String> {
+    let tasklist = |extra: &[&str]| -> Reply<String> {
+        let mut command = std::process::Command::new("tasklist");
+        command.args(["/fo", "csv", "/nh"]).args(extra);
+        #[cfg(windows)]
+        std::os::windows::process::CommandExt::creation_flags(&mut command, 0x0800_0000); // niente finestra nera
+        let output = command.output().map_err(|e| e.to_string())?;
+        Ok(String::from_utf8_lossy(&output.stdout).into_owned())
+    };
+    let mut list = tasklist(&[])?;
+    // Il titolo della finestra è lento da leggere: solo per Java (Minecraft).
+    if list.contains("\"javaw.exe\"") {
+        list.push_str(&tasklist(&["/v", "/fi", "imagename eq javaw.exe"])?);
+    }
+    Ok(list)
+}

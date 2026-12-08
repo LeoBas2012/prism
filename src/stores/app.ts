@@ -18,6 +18,8 @@ interface AppState {
   /** Solo sul telefono: si vede la lista di server e canali invece della conversazione. */
   navOpen: boolean;
   accent: Accent;
+  /** Mostrare agli amici il gioco aperto. Spento finché non lo si accende. */
+  shareGame: boolean;
   /** Tutto il resto della personalizzazione. */
   look: Look;
   /** Suoni scelti dall'utente (data URL), salvati a parte come lo sfondo. */
@@ -42,7 +44,7 @@ interface AppState {
   volumes: Record<string, number>;
   selectServer(id: string): void;
   openChannel(serverId: string, channelId: string): void;
-  toggle(key: "showMembers" | "muted" | "deafened" | "sounds" | "noiseSuppression" | "echoCancellation" | "overlay" | "ambientGlow" | "paletteOpen" | "navOpen"): void;
+  toggle(key: "showMembers" | "muted" | "deafened" | "sounds" | "noiseSuppression" | "echoCancellation" | "overlay" | "ambientGlow" | "paletteOpen" | "navOpen" | "shareGame"): void;
 }
 
 export const channelsOf = (s: Server): Channel[] => [...s.categories.flatMap((c) => c.channels), ...s.threads];
@@ -60,6 +62,7 @@ export const useApp = create<AppState>()(
       paletteOpen: false,
       navOpen: false,
       accent: "violet",
+      shareGame: false,
       look: DEFAULT_LOOK,
       customSounds: {},
       shareQuality: "720",
@@ -83,7 +86,7 @@ export const useApp = create<AppState>()(
     {
       name: "prism.settings",
       storage: createJSONStorage(() => ({ getItem: api.getKv, setItem: api.setKv, removeItem: async () => {} })),
-      partialize: ({ serverId, lastChannel, showMembers, muted, deafened, sounds, ambientGlow, micId, speakerId, volumes, voiceMode, pttKey, noiseSuppression, echoCancellation, overlay, accent, background, glass, shareQuality, look }) => ({
+      partialize: ({ serverId, lastChannel, showMembers, muted, deafened, sounds, ambientGlow, micId, speakerId, volumes, voiceMode, pttKey, noiseSuppression, echoCancellation, overlay, accent, background, glass, shareQuality, look, shareGame }) => ({
         serverId,
         lastChannel,
         showMembers,
@@ -104,6 +107,7 @@ export const useApp = create<AppState>()(
         glass,
         shareQuality,
         look,
+        shareGame,
       }),
       skipHydration: true,
       // Le impostazioni salvate da versioni vecchie non hanno le voci nuove.

@@ -1,7 +1,7 @@
 import type { RealtimeChannel } from "@supabase/supabase-js";
 import { create } from "zustand";
 import { removeFiles, uploadAvatar, uploadBanner } from "../services/files";
-import { voiceMembers } from "../services/presence";
+import { gamesOf, voiceMembers } from "../services/presence";
 import { must, supabase } from "../services/supabase";
 import type { Asset, Channel, ChannelKind, Server, User } from "../types";
 import { receiveTyping } from "./typing";
@@ -44,6 +44,8 @@ interface DataState {
   friends: Record<string, FriendState>;
   servers: Server[];
   online: Set<string>;
+  /** A cosa sta giocando chi lo condivide. */
+  games: Record<string, string>;
   /** Chi è in ogni canale vocale, anche in quelli in cui non sono. */
   voice: Record<string, string[]>;
   error: string | null;
@@ -70,6 +72,7 @@ export const useData = create<DataState>()((set) => ({
   friends: {},
   servers: [home([])],
   online: new Set<string>(),
+  games: {},
   voice: {},
   error: null,
   load: async () => {
@@ -151,6 +154,12 @@ export const useData = create<DataState>()((set) => ({
 
 // Presenza e "sta scrivendo": un canale privato per server, leggibile solo dai membri.
 const presence = new Map<string, RealtimeChannel>();
+let myGame: string | null = null;
+export function setMyGame(game: string | null) {
+  if (game === myGame) return;
+  myGame = game;
+  for (const [id, channel] of presence) if (channel.state === "joined") announce(id, channel);
+}
 
 export const serverChannel = (serverId: string) => presence.get(serverId);
 
@@ -162,7 +171,7 @@ function announce(serverId: string, channel: RealtimeChannel) {
   const here = server?.categories.some((c) => c.channels.some((ch) => ch.id === myVoice));
   // Invisibile: non mi annuncio, salvo in vocale dove gli altri devono sapere chi c'è.
   if (useData.getState().me.status === "invisible" && !here) void channel.untrack();
-  else void channel.track({ voice: here ? myVoice : null });
+  else void channel.track({ voice: here ? myVoice : null, game: useData.getState().me.status === "invisible" ? null : myGame });
 }
 
 // Ci si riannuncia solo se cambia la visibilità: di qui passa ogni ricarica.
@@ -182,8 +191,8 @@ export function setVoiceChannel(channelId: string | null) {
 
 function trackPresence(myId: string, serverIds: string[]) {
   const update = () => {
-    const states = [...presence.values()].map((c) => c.presenceState<{ voice?: string | null }>());
-    useData.setState({ online: new Set(states.flatMap((s) => Object.keys(s))), voice: voiceMembers(states) });
+    const states = [...presence.values()].map((c) => c.presenceState<{ voice?: string | null; game?: string | null }>());
+    useData.setState({ online: new Set(states.flatMap((s) => Object.keys(s))), voice: voiceMembers(states), games: gamesOf(states) });
   };
   for (const [id, channel] of presence) {
     if (serverIds.includes(id)) continue;

@@ -20,7 +20,7 @@ async function start() {
     const { Overlay } = await import("./components/Overlay");
     return root.render(<Overlay />);
   }
-  const [{ App }, { useApp, loadWallpaper, loadCustomSounds }, { applyTheme, applyBackground }, { applyLook }] = await Promise.all([import("./App"), import("./stores/app"), import("./services/theme"), import("./services/look"), import("./services/ingame")]);
+  const [{ App }, { useApp, loadWallpaper, loadCustomSounds }, { applyTheme, applyBackground }, { applyLook }] = await Promise.all([import("./App"), import("./stores/app"), import("./services/theme"), import("./services/look"), import("./services/ingame"), import("./services/gameWatch")]);
   useApp.subscribe((s, prev) => {
     applyTheme(s.accent, s.glass, s.look.customAccent);
     if (s.look !== prev.look) applyLook(s.look);

@@ -14,7 +14,7 @@ import { ProfileHeader } from "./ProfileHeader";
 export function MemberList() {
   const { server } = useCurrent();
   const mirrored = useApp((s) => s.look.sidebarRight);
-  const { users, online, me } = useData();
+  const { users, online, me, games } = useData();
   const [selected, setCard] = useState<{ id: string; top: number } | null>(null);
   const [error, setError] = useState("");
   const members = server.memberIds.flatMap((id) => (users[id] ? asMember(server, users[id]) : []));
@@ -43,7 +43,8 @@ export function MemberList() {
                     <span className="truncate" style={{ color: rolesOf(server, u.id)[0]?.color }}>{u.name}</span>
                     <Badge user={u} />
                   </span>
-                  {g.key !== "offline" && u.customStatus && <span className="block truncate text-xs text-zinc-500">{u.customStatus}</span>}
+                  {games[u.id] && <span className="block truncate text-xs text-emerald-400">Gioca a {games[u.id]}</span>}
+                  {g.key !== "offline" && !games[u.id] && u.customStatus && <span className="block truncate text-xs text-zinc-500">{u.customStatus}</span>}
                 </span>
               </button>
             ))}
@@ -75,6 +76,7 @@ export function MemberList() {
                 <p className="text-xs text-zinc-400">
                   {card.user.id === server.ownerId ? "Proprietario" : "Membro"} · {STATUS[statusOf(card.user, online.has(card.user.id))].label}
                 </p>
+                {games[card.user.id] && <p className="mt-2 text-sm text-emerald-400">Gioca a {games[card.user.id]}</p>}
                 {card.user.customStatus && <p className="mt-2 text-sm break-words">{card.user.customStatus}</p>}
                 {card.user.bio && <p className="mt-2 text-xs break-words whitespace-pre-wrap text-zinc-300">{card.user.bio}</p>}
                 {server.roles.length > 0 && (

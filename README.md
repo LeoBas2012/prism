@@ -91,6 +91,8 @@ Per scegliere bene serve sapere anche questo:
 - **Emoji e sticker personalizzati**, anche animati: li aggiunge chi gestisce il server, li usi ovunque
 - **Super reazioni** che esplodono e restano illuminate
 - **Non letti** e menzioni segnalati, "sta scrivendo", **ricerca** nei messaggi con salto al punto giusto
+- Scrivendo `@` compare la **finestrella dei membri**
+- **Sondaggi** con pulsanti e percentuali, a voto singolo, anche nei canali vocali
 - **Ctrl K** per saltare a server, canali e persone
 
 <img src="docs/images/ricerca.png" width="900" alt="Ricerca rapida con Ctrl K">
@@ -100,6 +102,7 @@ Per scegliere bene serve sapere anche questo:
 - **Chiamate dirette** dai messaggi privati, con squillo e notifica di Windows
 - Canali vocali con **webcam** e **condivisione schermo** a 720p, 1080p o 1080p 60 fps
 - **Soundboard**: i suoni di tutti i tuoi server, sentiti da chi è in chiamata
+- **Durata** della chiamata sempre in vista
 - Volume regolabile per ogni persona (fino al 200%), scelta di microfono e uscita
 - Soppressione del rumore e cancellazione dell'eco
 - **Push-to-talk**, scorciatoie globali a tua scelta (Ctrl+Shift+M per mutarsi, Ctrl+Shift+D per l'audio) e **overlay** sopra i giochi in finestra
@@ -115,6 +118,7 @@ Per scegliere bene serve sapere anche questo:
 - **Profilo diverso per ogni server**: nickname, avatar e bio
 - Cornici attorno all'avatar, effetti animati sulla scheda (costellazione, aurora, ologramma, onda d'energia), **badge** ed etichetta accanto al nome
 - Stato (online, assente, non disturbare, invisibile), messaggio di stato e bio
+- **A cosa stai giocando**, se lo accendi nel profilo (app Windows, elenco di giochi noti)
 
 | Scheda di un membro | Il tuo profilo |
 | --- | --- |

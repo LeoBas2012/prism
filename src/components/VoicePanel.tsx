@@ -10,7 +10,9 @@ import { SHARE, useVoice } from "../stores/voice";
 import type { Channel } from "../types";
 import { Avatar } from "./Avatar";
 import { Badge } from "./Badge";
+import { Elapsed } from "./Elapsed";
 import { ScreenTile } from "./ScreenTile";
+import { VoicePoll } from "./VoicePoll";
 
 // I browser dei telefoni non permettono di condividere lo schermo.
 const canShare = !!navigator.mediaDevices?.getDisplayMedia;
@@ -34,6 +36,7 @@ export function VoicePanel({ channel }: { channel: Channel }) {
       <header className="glass flex h-13 shrink-0 items-center gap-2 border-x-0 border-t-0 px-4">
         <Volume2 size={18} className="text-zinc-500" />
         <h2 className="font-display text-sm font-semibold">{channel.name}</h2>
+        {joined && <Elapsed className="ml-auto text-xs text-emerald-400" />}
       </header>
       <ul className="flex flex-1 flex-wrap content-[safe_center] items-center justify-center gap-4 overflow-y-auto p-6">
         {joined &&
@@ -91,6 +94,7 @@ export function VoicePanel({ channel }: { channel: Channel }) {
           <li className="w-full text-center text-sm text-zinc-500">{joined ? "Connessione…" : "Entra per parlare: si accenderà il microfono."}</li>
         )}
       </ul>
+      {!channel.id.startsWith("call-") && <VoicePoll key={channel.id} channelId={channel.id} joined={joined} />}
       {error && <p role="alert" className="mb-2 text-center text-xs text-rose-400">{error}</p>}
       <div className="glass-raised mx-auto mb-5 flex shrink-0 flex-wrap justify-center gap-2 rounded-3xl p-2">
         {joined ? (
