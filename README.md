@@ -51,7 +51,7 @@ Il confronto è aggiornato a dicembre 2026: piani e prezzi di Discord cambiano, 
 
 Per scegliere bene serve sapere anche questo:
 
-- Discord funziona su telefono, web, Mac e Linux; Prism, per ora, solo su **Windows**.
+- Discord ha app complete per telefono, Mac e Linux; Prism è fatto per **Windows**, e su telefono c'è solo una [versione web in prova](#sul-telefono-in-prova).
 - Discord ha migliaia di bot pronti da aggiungere; Prism ha webhook e pochi comandi.
 - Con Nitro si caricano file molto più grandi: in Prism il limite è 25 MB a file.
 - Il progetto pubblico di Prism ha dei [limiti](#registrarsi) (100 account in tutto).
@@ -183,11 +183,14 @@ Test:
     for t in src/services/*.test.mjs; do node $t; done
     node --env-file=.env supabase/tests/rls.test.mjs   # sicurezza e realtime sul progetto collegato
 
-## Versione per telefono (in sviluppo)
+## Sul telefono (in prova)
 
-La stessa app funziona nel browser come **PWA**: su schermi stretti mostra la lista dei canali o la conversazione,
-e si può aggiungere alla schermata Home. `npm run build` crea la cartella `dist`, da pubblicare su un indirizzo
-**HTTPS**. Non è ancora pubblicata; mancano le notifiche, e le scorciatoie e l'overlay restano solo su Windows.
+Apri **<https://leobas2012.github.io/prism/>** e aggiungila alla schermata Home: in Chrome (Android) dal menu **⋮**,
+in Safari (iPhone) dal pulsante **Condividi**. Si entra con lo stesso account del PC.
+
+Per ora **non arrivano notifiche** ad app chiusa, e scorciatoie, overlay e push-to-talk restano solo su Windows.
+
+Per aggiornare la pagina: `npm run build` e caricare il contenuto di `dist` sul ramo `gh-pages`.
 
 ## Struttura
 
