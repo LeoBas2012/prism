@@ -19,7 +19,7 @@ import { Recorder } from "./Recorder";
 import { TypingLine, useSendTyping } from "./Typing";
 
 const MAX_FILES = 5;
-const ACTIVITIES = { "/lavagna": "board", "/tris": "tris", "/scacchi": "chess" } as const;
+const ACTIVITIES = { "/lavagna": "board", "/tris": "tris", "/scacchi": "chess", "/youtube": "watch" } as const;
 
 function Chip({ file, onRemove }: { file: File; onRemove: () => void }) {
   const [url, setUrl] = useState("");

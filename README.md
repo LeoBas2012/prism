@@ -103,6 +103,8 @@ Con `/` o con il pulsante **Aggiungi funzionalità**, nelle chat e nei canali vo
 
 - **Lavagna** dal vivo: disegno e testo; il creatore decide chi può scrivere ed è l'unico che cancella tutto
 - **Tris** e **scacchi** tra due persone: chi preme "Gioco io" per primo sfida il creatore
+- **YouTube e musica insieme**: incolli il link di un video, di un brano di YouTube Music o di una playlist;
+  pausa, salti e coda valgono per tutti, il volume solo per te. Il lettore resta in un angolo mentre chatti
 - **Sondaggio**
 
 ### Chiamate, vocale e schermo
@@ -186,6 +188,8 @@ Per preparare Supabase:
     npx supabase functions deploy livekit-token
     npx supabase functions deploy link-preview
     npx supabase functions deploy webhook --no-verify-jwt
+    npx supabase functions deploy youtube-search
+    npx supabase secrets set YOUTUBE_API_KEY=...   # facoltativa: ricerca per nome (YouTube Data API v3)
 
 Per il browser di GIF serve anche una chiave gratuita di Giphy in `.env` (`VITE_GIPHY_API_KEY`).
 

@@ -10,6 +10,7 @@ import { Sidebar } from "./components/Sidebar";
 import { ForumPanel } from "./components/Threads";
 import { Titlebar } from "./components/Titlebar";
 import { VoicePanel } from "./components/VoicePanel";
+import { WatchPlayer } from "./components/Watch";
 import { supabase } from "./services/supabase";
 import { useApp, useCurrent } from "./stores/app";
 import { roomOf, subscribeCalls, useCalls } from "./stores/calls";
@@ -96,6 +97,7 @@ export function App() {
       </div>
       {signedIn && <CommandPalette />}
       {signedIn && <CallBanner />}
+      {signedIn && <WatchPlayer />}
     </MotionConfig>
   );
 }

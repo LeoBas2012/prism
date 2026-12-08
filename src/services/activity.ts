@@ -1,13 +1,15 @@
 import { Chess } from "chess.js";
 
-export type Kind = "board" | "tris" | "chess";
+export type Kind = "board" | "tris" | "chess" | "watch";
 /** Il messaggio che porta l'attività: si riconosce da questo testo. */
-export const TITLES: Record<Kind, string> = { board: "🎨 **Lavagna**", tris: "⭕ **Tris**", chess: "♟️ **Scacchi**" };
+export const TITLES: Record<Kind, string> = { board: "🎨 **Lavagna**", tris: "⭕ **Tris**", chess: "♟️ **Scacchi**", watch: "📺 **YouTube insieme**" };
 export const kindOf = (content: string) => (Object.keys(TITLES) as Kind[]).find((k) => TITLES[k] === content) ?? null;
 
 export interface Event {
   id: number;
   user: string;
+  /** Quando il server l'ha ricevuto. */
+  at?: number;
   data: Record<string, unknown>;
 }
 

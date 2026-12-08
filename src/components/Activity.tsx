@@ -4,11 +4,12 @@ import { boardItems, chessGame, type Event, type Kind, kindOf, TITLES, trisGame 
 import { supabase } from "../services/supabase";
 import { useData } from "../stores/data";
 import { useMessages } from "../stores/messages";
+import { useWatch } from "../stores/watch";
 import type { Message } from "../types";
 import { primary } from "./AuthScreen";
 import { Modal } from "./Dialogs";
 
-const NAMES: Record<Kind, string> = { board: "Lavagna", tris: "Tris", chess: "Scacchi" };
+const NAMES: Record<Kind, string> = { board: "Lavagna", tris: "Tris", chess: "Scacchi", watch: "YouTube insieme" };
 
 /** Il messaggio con l'attività e, accanto, la sua riga nel database. */
 export async function sendActivity(channelId: string, kind: Kind) {
@@ -27,10 +28,14 @@ interface Row {
   editors: string[];
 }
 
-type EventRow = { id: number; user_id: string; data: Event["data"] };
+type EventRow = { id: number; user_id: string; data: Event["data"]; created_at: string };
+
+// shortcut: scarto tra l'orologio del PC e quello del server stimato dall'ultimo evento proprio.
+let skew = 0;
+export const serverNow = () => Date.now() + skew;
 
 /** Riga ed eventi, aggiornati dal vivo. */
-function useActivity(message: Message) {
+export function useActivity(message: Message) {
   const [row, setRow] = useState<Row | null>(null);
   const [events, setEvents] = useState<Event[]>([]);
   const [error, setError] = useState("");
@@ -38,7 +43,7 @@ function useActivity(message: Message) {
   const merge = (list: EventRow[]) =>
     setEvents((old) => {
       const all = new Map(old.map((e) => [e.id, e]));
-      for (const r of list) all.set(r.id, { id: r.id, user: r.user_id, data: r.data });
+      for (const r of list) all.set(r.id, { id: r.id, user: r.user_id, data: r.data, at: Date.parse(r.created_at) });
       return [...all.values()].sort((a, b) => a.id - b.id);
     });
 
@@ -58,7 +63,7 @@ function useActivity(message: Message) {
           if (status !== "SUBSCRIBED") return;
           // A pagine: il server restituisce al massimo 1000 righe per volta.
           for (let from = 0; ; from += 1000) {
-            const page = await supabase.from("activity_events").select("id, user_id, data").eq("activity_id", data.id).order("id").range(from, from + 999);
+            const page = await supabase.from("activity_events").select("id, user_id, data, created_at").eq("activity_id", data.id).order("id").range(from, from + 999);
             if (page.error) return setError("Non riesco a caricare l'attività.");
             merge(page.data as EventRow[]);
             if (page.data.length < 1000) return;
@@ -73,9 +78,11 @@ function useActivity(message: Message) {
 
   const act = async (data: Event["data"]) => {
     if (!row) return;
-    const res = await supabase.from("activity_events").insert({ activity_id: row.id, data }).select("id, user_id, data");
+    const sent = Date.now();
+    const res = await supabase.from("activity_events").insert({ activity_id: row.id, data }).select("id, user_id, data, created_at");
     if (res.error) return setError(`Non inviato: ${res.error.message}`);
     setError("");
+    skew = Date.parse(res.data[0]!.created_at) - (sent + Date.now()) / 2;
     merge(res.data as EventRow[]);
   };
   const share = async (patch: Partial<Pick<Row, "everyone" | "editors">>) => {
@@ -288,7 +295,7 @@ export function ActivityCard({ message }: { message: Message }) {
         <span className="block font-semibold">{NAMES[kind]}</span>
         <span className="block truncate text-xs text-zinc-500">di {author ?? "Utente"}</span>
       </span>
-      <button onClick={() => setOpen(true)} className="rounded-lg bg-indigo px-3 py-1 text-sm hover:bg-violet">Apri</button>
+      <button onClick={() => (kind === "watch" ? useWatch.setState({ message }) : setOpen(true))} className="rounded-lg bg-indigo px-3 py-1 text-sm hover:bg-violet">Apri</button>
       {open && <ActivityWindow message={message} kind={kind} onClose={() => setOpen(false)} />}
     </div>
   );

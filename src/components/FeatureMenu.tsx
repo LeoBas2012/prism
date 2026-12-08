@@ -10,6 +10,7 @@ const FEATURES = [
   { name: "🎨 Lavagna", kind: "board" },
   { name: "⭕ Tris", kind: "tris" },
   { name: "♟️ Scacchi", kind: "chess" },
+  { name: "📺 YouTube e musica", kind: "watch" },
 ] as const;
 
 /** "Aggiungi funzionalità": in chat è un'icona, in vocale un pulsante con la scritta. */

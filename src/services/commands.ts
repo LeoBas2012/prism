@@ -5,6 +5,7 @@ export const COMMANDS = [
   { name: "/lavagna", help: "disegnare e scrivere insieme" },
   { name: "/tris", help: "sfida a tris" },
   { name: "/scacchi", help: "partita a scacchi" },
+  { name: "/youtube", help: "guardare o ascoltare insieme" },
 ];
 
 export const NUMBERS = ["1️⃣", "2️⃣", "3️⃣", "4️⃣", "5️⃣", "6️⃣", "7️⃣", "8️⃣", "9️⃣"];
