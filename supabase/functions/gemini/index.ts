@@ -33,8 +33,8 @@ Deno.serve(async (req) => {
   if (((await since(60_000)).count ?? 0) > 5 || ((await since(86_400_000)).count ?? 0) > 40) return fail("Hai fatto troppe domande: riprova più tardi.");
 
   let answer: string | null = null;
-  // Se il modello principale ha finito la quota gratuita si prova quello leggero.
-  for (const model of [Deno.env.get("GEMINI_MODEL") ?? "gemini-flash-latest", "gemini-flash-lite-latest"]) {
+  // Prima il leggero (1-5 s contro quasi 40 del flash), l'altro se ha finito la quota gratuita.
+  for (const model of [Deno.env.get("GEMINI_MODEL") ?? "gemini-flash-lite-latest", "gemini-flash-latest"]) {
     const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
       method: "POST",
       headers: { "Content-Type": "application/json", "x-goog-api-key": key },
@@ -42,7 +42,7 @@ Deno.serve(async (req) => {
         systemInstruction: { parts: [{ text: "Sei in una chat tra amici. Rispondi nella lingua della domanda, in modo chiaro e breve." }] },
         contents: [{ role: "user", parts: [{ text: question }] }],
       }),
-      signal: AbortSignal.timeout(40_000),
+      signal: AbortSignal.timeout(60_000),
     }).catch(() => null);
     if (!response?.ok) {
       console.error("gemini", model, response?.status, (await response?.text().catch(() => ""))?.slice(0, 300));
