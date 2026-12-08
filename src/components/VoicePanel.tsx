@@ -1,6 +1,7 @@
 import { motion } from "framer-motion";
 import { useState } from "react";
 import { Mic, MicOff, MonitorOff, MonitorUp, PhoneOff, Music, Video, VideoOff, Volume2 } from "lucide-react";
+import { onScreen } from "../services/onScreen";
 import { asMember } from "../services/roles";
 import { useApp, useCurrent } from "../stores/app";
 import { useData } from "../stores/data";
@@ -10,6 +11,9 @@ import type { Channel } from "../types";
 import { Avatar } from "./Avatar";
 import { Badge } from "./Badge";
 import { ScreenTile } from "./ScreenTile";
+
+// I browser dei telefoni non permettono di condividere lo schermo.
+const canShare = !!navigator.mediaDevices?.getDisplayMedia;
 
 export function VoicePanel({ channel }: { channel: Channel }) {
   const { muted, toggle, volumes, shareQuality } = useApp();
@@ -107,7 +111,7 @@ export function VoicePanel({ channel }: { channel: Channel }) {
                   <Music size={16} /> Suoni
                 </button>
                 {board && (
-                  <span className="glass-raised absolute bottom-full left-0 z-30 mb-2 grid max-h-48 w-64 grid-cols-2 gap-1 overflow-y-auto rounded-xl bg-slab/95! p-2">
+                  <span ref={onScreen} className="glass-raised absolute bottom-full left-0 z-30 mb-2 grid max-h-48 w-64 grid-cols-2 gap-1 overflow-y-auto rounded-xl bg-slab/95! p-2">
                     {assetsFor("sound").map((s) => (
                       <button key={s.id} onClick={() => void playSound(s.url)} className="truncate rounded-lg bg-white/5 px-2 py-1.5 text-xs hover:bg-violet/30">{s.name}</button>
                     ))}
@@ -116,7 +120,7 @@ export function VoicePanel({ channel }: { channel: Channel }) {
                 )}
               </span>
             )}
-            {connected && !sharing && (
+            {connected && canShare && !sharing && (
               <select
                 value={shareQuality}
                 aria-label="Qualità della condivisione"
@@ -128,7 +132,7 @@ export function VoicePanel({ channel }: { channel: Channel }) {
                 ))}
               </select>
             )}
-            {connected && (
+            {connected && canShare && (
               <button onClick={() => void toggleShare()} className="flex items-center gap-2 rounded-full bg-white/10 px-4 py-2 text-sm hover:bg-white/20">
                 {sharing ? <MonitorOff size={16} /> : <MonitorUp size={16} />}
                 {sharing ? "Interrompi" : "Condividi schermo"}

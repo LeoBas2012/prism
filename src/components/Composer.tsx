@@ -180,7 +180,8 @@ export function Composer({ channelId, label }: { channelId: string; label: strin
             }}
             onKeyDown={(e) => {
               if (e.key === "Escape") useMessages.getState().replyTo(channelId, null);
-              if (isSubmit(e)) {
+              // Sulla tastiera del telefono Invio va a capo: si manda col pulsante.
+              if (isSubmit(e) && !matchMedia("(pointer: coarse)").matches) {
                 e.preventDefault();
                 void send();
               }

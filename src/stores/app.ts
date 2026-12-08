@@ -15,6 +15,8 @@ interface AppState {
   deafened: boolean;
   ambientGlow: boolean;
   paletteOpen: boolean;
+  /** Solo sul telefono: si vede la lista di server e canali invece della conversazione. */
+  navOpen: boolean;
   accent: Accent;
   /** Tutto il resto della personalizzazione. */
   look: Look;
@@ -40,7 +42,7 @@ interface AppState {
   volumes: Record<string, number>;
   selectServer(id: string): void;
   openChannel(serverId: string, channelId: string): void;
-  toggle(key: "showMembers" | "muted" | "deafened" | "sounds" | "noiseSuppression" | "echoCancellation" | "overlay" | "ambientGlow" | "paletteOpen"): void;
+  toggle(key: "showMembers" | "muted" | "deafened" | "sounds" | "noiseSuppression" | "echoCancellation" | "overlay" | "ambientGlow" | "paletteOpen" | "navOpen"): void;
 }
 
 export const channelsOf = (s: Server): Channel[] => [...s.categories.flatMap((c) => c.channels), ...s.threads];
@@ -50,11 +52,13 @@ export const useApp = create<AppState>()(
     (set) => ({
       serverId: HOME,
       lastChannel: {},
-      showMembers: true,
+      // Sul telefono la lista dei membri coprirebbe la chat.
+      showMembers: !globalThis.matchMedia?.("(max-width: 767px)").matches,
       muted: false,
       deafened: false,
       ambientGlow: true,
       paletteOpen: false,
+      navOpen: false,
       accent: "violet",
       look: DEFAULT_LOOK,
       customSounds: {},
@@ -73,7 +77,7 @@ export const useApp = create<AppState>()(
       volumes: {},
       selectServer: (serverId) => set({ serverId }),
       openChannel: (serverId, channelId) =>
-        set((s) => ({ serverId, lastChannel: { ...s.lastChannel, [serverId]: channelId } })),
+        set((s) => ({ serverId, navOpen: false, lastChannel: { ...s.lastChannel, [serverId]: channelId } })),
       toggle: (key) => set((s) => ({ [key]: !s[key] })),
     }),
     {

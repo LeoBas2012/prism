@@ -1,5 +1,6 @@
 import { ArrowLeft, MessagesSquare, Trash2 } from "lucide-react";
 import { type FormEvent, useState } from "react";
+import { onScreen } from "../services/onScreen";
 import { can } from "../services/roles";
 import { useApp, useCurrent } from "../stores/app";
 import { useData } from "../stores/data";
@@ -43,7 +44,7 @@ export function ThreadsButton({ channelId }: { channelId: string }) {
       {open && (
         <>
           <div className="fixed inset-0" onClick={() => setOpen(false)} />
-          <div className="absolute top-9 right-0 max-h-96 w-72 overflow-y-auto rounded-2xl border border-white/10 bg-slab/95 p-2 shadow-2xl">
+          <div ref={onScreen} className="absolute top-9 right-0 max-h-96 w-72 overflow-y-auto rounded-2xl border border-white/10 bg-slab/95 p-2 shadow-2xl">
             {list.length === 0 && <p className="p-3 text-sm text-zinc-500">Nessun thread. Aprine uno dal menu di un messaggio.</p>}
             <ThreadList list={list} onOpen={(id) => (setOpen(false), useApp.getState().openChannel(server.id, id))} />
           </div>

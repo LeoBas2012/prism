@@ -1,3 +1,4 @@
+import { isTauri } from "@tauri-apps/api/core";
 import { Bell, Keyboard, LogOut, Mic, Palette, SlidersHorizontal, User, Users, X } from "lucide-react";
 import { type ReactNode, useState } from "react";
 import { supabase } from "../services/supabase";
@@ -31,15 +32,17 @@ const SECTIONS: { name: string; icon: typeof User; content: () => ReactNode }[] 
 
 export function SettingsDialog({ onClose }: { onClose: () => void }) {
   const [current, setCurrent] = useState(SECTIONS[0]!);
-  const tab = "flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-sm";
+  // Le scorciatoie globali esistono solo nell'app installata.
+  const sections = SECTIONS.filter((s) => isTauri() || s.name !== "Scorciatoie");
+  const tab = "flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-sm max-md:w-auto max-md:shrink-0 max-md:whitespace-nowrap";
   return (
-    <Modal title="Impostazioni" onClose={onClose} className="flex h-[min(34rem,calc(100vh-5rem))] w-[min(42rem,calc(100vw-3rem))] flex-col gap-3 bg-slab/95! p-5">
+    <Modal title="Impostazioni" onClose={onClose} className="flex h-[min(34rem,calc(100vh-5rem))] w-[min(42rem,calc(100vw-3rem))] max-md:h-[calc(100dvh-2rem)] max-md:w-[calc(100vw-1rem)] flex-col gap-3 bg-slab/95! p-5">
       <span className="absolute top-3 right-3">
         <IconButton label="Chiudi impostazioni" onClick={onClose}><X size={17} /></IconButton>
       </span>
-      <div className="flex min-h-0 flex-1 gap-5">
-        <nav aria-label="Sezioni" className="flex w-44 shrink-0 flex-col gap-0.5 border-r border-white/10 pr-3">
-          {SECTIONS.map((s) => (
+      <div className="flex min-h-0 flex-1 gap-5 max-md:flex-col max-md:gap-3">
+        <nav aria-label="Sezioni" className="flex w-44 shrink-0 flex-col gap-0.5 border-r border-white/10 pr-3 max-md:w-full max-md:flex-row max-md:overflow-x-auto max-md:border-r-0 max-md:border-b max-md:pr-0 max-md:pb-2">
+          {sections.map((s) => (
             <button
               key={s.name}
               autoFocus={s === SECTIONS[0]}

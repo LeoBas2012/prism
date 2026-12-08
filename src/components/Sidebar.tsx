@@ -74,7 +74,7 @@ function ChannelRow({ channel, active, siblings }: { channel: Channel; active: b
         {unread && <span role="img" aria-label="Non letti" className="relative ml-auto size-2 shrink-0 rounded-full bg-violet shadow-[0_0_10px_2px_rgb(from_var(--color-violet)_r_g_b/0.9)]" />}
       </button>
       {server.ownerId === myId && channel.kind !== "dm" && (
-        <span className="absolute top-0.5 right-1 opacity-0 group-hover:opacity-100 focus-within:opacity-100">
+        <span className="absolute top-0.5 right-1 opacity-0 pointer-coarse:opacity-100 group-hover:opacity-100 focus-within:opacity-100">
           <IconButton label={`Chi vede ${channel.name}`} onClick={() => setAccess(true)}><Settings size={13} /></IconButton>
         </span>
       )}
@@ -154,7 +154,7 @@ export function Sidebar() {
   const [adding, setAdding] = useState(false);
   const setDialog = (kind: "channel" | "invite" | "server" | null) => setOpen(kind && { kind, serverId: server.id });
   return (
-    <aside className="glass flex w-(--sidebar-width,16rem) shrink-0 flex-col border-y-0">
+    <aside className="sidebar glass flex w-(--sidebar-width,16rem) shrink-0 flex-col border-y-0">
       <header className="flex h-13 shrink-0 items-center gap-1 border-b border-white/10 px-3">
         <h1 className="mr-auto truncate pl-1 font-display text-sm font-semibold">{server.name}</h1>
         {server.id === HOME && <IconButton label="Aggiungi un amico" onClick={() => setAdding(true)}><UserPlus size={16} /></IconButton>}

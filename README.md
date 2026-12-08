@@ -183,6 +183,12 @@ Test:
     for t in src/services/*.test.mjs; do node $t; done
     node --env-file=.env supabase/tests/rls.test.mjs   # sicurezza e realtime sul progetto collegato
 
+## Versione per telefono (in sviluppo)
+
+La stessa app funziona nel browser come **PWA**: su schermi stretti mostra la lista dei canali o la conversazione,
+e si può aggiungere alla schermata Home. `npm run build` crea la cartella `dist`, da pubblicare su un indirizzo
+**HTTPS**. Non è ancora pubblicata; mancano le notifiche, e le scorciatoie e l'overlay restano solo su Windows.
+
 ## Struttura
 
     src/components   interfaccia

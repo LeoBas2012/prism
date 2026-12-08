@@ -23,7 +23,7 @@ export function MemberList() {
   const card = selected && users[selected.id] ? { user: asMember(server, users[selected.id]!), top: selected.top } : null;
 
   return (
-    <motion.aside initial={{ width: 0 }} animate={{ width: 232 }} exit={{ width: 0 }} className="glass shrink-0 overflow-hidden border-y-0 border-r-0">
+    <motion.aside initial={{ width: 0 }} animate={{ width: 232 }} exit={{ width: 0 }} className="members glass shrink-0 overflow-hidden border-y-0 border-r-0">
       <div className="h-full w-[232px] overflow-y-auto px-2 py-3" onScroll={() => setCard(null)}>
         {groups.map((g) => (
           <section key={g.key} className="mb-4">
@@ -70,7 +70,7 @@ export function MemberList() {
                 transition={{ type: "spring", stiffness: 260, damping: 22 }}
                 onClick={(e) => e.stopPropagation()}
                 style={{ top: card.top, transformPerspective: 900, transformOrigin: mirrored ? "left center" : "right center" }}
-                className={`glass-raised fixed ${mirrored ? "left-60" : "right-60"} max-h-[29rem] w-60 overflow-x-hidden overflow-y-auto rounded-2xl p-4`}>
+                className={`glass-raised fixed ${mirrored ? "left-60" : "right-60"} max-h-[29rem] w-60 max-md:right-auto max-md:left-1/2 max-md:-translate-x-1/2 overflow-x-hidden overflow-y-auto rounded-2xl p-4`}>
                 <ProfileHeader user={card.user} username={users[card.user.id]!.name} />
                 <p className="text-xs text-zinc-400">
                   {card.user.id === server.ownerId ? "Proprietario" : "Membro"} · {STATUS[statusOf(card.user, online.has(card.user.id))].label}

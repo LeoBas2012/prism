@@ -1,4 +1,5 @@
 import { type ReactNode, useState } from "react";
+import { onScreen } from "../services/onScreen";
 import { assetsFor } from "../stores/assets";
 import { IconButton } from "./IconButton";
 
@@ -11,7 +12,7 @@ export function EmojiPicker({ label, icon, onPick, up = true }: { label: string;
     <span className="relative flex" onKeyDown={(e) => e.key === "Escape" && setOpen(false)} onMouseLeave={() => setOpen(false)}>
       <IconButton label={label} pressed={open} onClick={() => setOpen((v) => !v)}>{icon}</IconButton>
       {open && (
-        <span className={`absolute right-0 z-30 ${up ? "bottom-full pb-1" : "top-full pt-1"}`}>
+        <span ref={onScreen} className={`absolute right-0 z-30 ${up ? "bottom-full pb-1" : "top-full pt-1"}`}>
           <span className="glass-raised grid max-h-64 w-72 grid-cols-8 overflow-y-auto rounded-xl bg-slab/95! p-1.5">
             {assetsFor("emoji").map((e) => (
               <button

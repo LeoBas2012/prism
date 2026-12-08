@@ -179,6 +179,8 @@ export function MessageRow({ message, grouped }: { message: Message; grouped: bo
       initial={{ opacity: 0, y: 8 }}
       animate={{ opacity: 1, y: 0 }}
       onMouseLeave={() => setConfirming(false)}
+      // Col dito non c'è il passaggio sopra: un tocco dà il fuoco e mostra le azioni.
+      tabIndex={-1}
       className={`group relative flex gap-3 px-4 py-0.5 ${grouped ? "" : "mt-4"} ${
         mentionsMe ? "bg-violet/15 shadow-[inset_2px_0_0_var(--color-violet)]" : "hover:bg-white/[0.04]"
       }`}
@@ -236,7 +238,7 @@ export function MessageRow({ message, grouped }: { message: Message; grouped: bo
         )}
       </div>
       {draft === null && (
-        <div className="glass-raised absolute -top-3 right-4 z-10 flex rounded-lg p-0.5 opacity-0 group-hover:opacity-100 focus-within:opacity-100">
+        <div className="glass-raised absolute -top-3 right-4 z-10 flex rounded-lg p-0.5 opacity-0 pointer-coarse:pointer-events-none group-hover:opacity-100 focus-within:pointer-events-auto focus-within:opacity-100 pointer-coarse:group-focus-within:pointer-events-auto pointer-coarse:group-focus-within:opacity-100">
           <EmojiPicker label="Reagisci" icon={<SmilePlus size={14} />} up={false} onPick={(e, url = "") => void useMessages.getState().react(message, e + url, true)} />
           <EmojiPicker label="Super reazione" icon={<Sparkles size={14} />} up={false} onPick={(e, url = "") => void useMessages.getState().react(message, e + url, true, true)} />
           <IconButton label="Rispondi" onClick={() => useMessages.getState().replyTo(message.channelId, message)}><Reply size={14} /></IconButton>

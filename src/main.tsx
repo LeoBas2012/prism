@@ -9,6 +9,9 @@ import "./styles/index.css";
 const overlay = isTauri() && getCurrentWindow().label === "voice-overlay";
 if (isTauri()) document.documentElement.dataset[overlay ? "overlay" : "native"] = "";
 
+// Il service worker serve solo alla versione web installata sul telefono.
+if (import.meta.env.PROD && !isTauri()) void navigator.serviceWorker?.register("./sw.js").catch(() => {});
+
 const root = createRoot(document.getElementById("root")!);
 
 // Import separati: l'overlay non deve avviare un secondo Supabase con la stessa sessione.

@@ -11,6 +11,7 @@
 }
 
 html, body, #root { height: 100%; }
+#root { height: 100dvh; }
 
 body {
   margin: 0;
@@ -116,3 +117,16 @@ html[data-density="compact"] .markdown { line-height: 1.35; }
 html[data-avatar="square"] .avatar > span:first-child, html[data-avatar="square"] .avatar img { border-radius: 28%; }
 html[data-avatar="square"] .avatar .deco { animation: none; border-radius: 32%; padding: 3px; mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); }
 html[data-motion="off"] *, html[data-motion="off"] *::before, html[data-motion="off"] *::after { animation: none !important; transition: none !important; }
+
+/* Telefono: o la lista di server e canali, o la conversazione. */
+@media (max-width: 767px) {
+  .workspace[data-nav="open"] > :not(nav, .sidebar) { display: none; }
+  .workspace[data-nav="closed"] > :is(nav, .sidebar) { display: none; }
+  .workspace .sidebar { width: auto; flex: 1; min-width: 0; }
+  .workspace .members { position: fixed; top: calc(3rem + env(safe-area-inset-top)); bottom: 0; right: 0; z-index: 20; background: var(--color-slab); }
+}
+
+/* Sotto i 16px iOS ingrandisce la pagina quando si tocca un campo. */
+@media (pointer: coarse) {
+  input, textarea, select { font-size: max(16px, 1rem) !important; }
+}

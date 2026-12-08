@@ -1,5 +1,6 @@
 import { Pin } from "lucide-react";
 import { type ReactNode, useEffect, useState } from "react";
+import { onScreen } from "../services/onScreen";
 import { asMember } from "../services/roles";
 import { useCurrent } from "../stores/app";
 import { useData } from "../stores/data";
@@ -19,7 +20,7 @@ export function Results(props: { list: Message[] | null; empty: string; header?:
     <>
       {/* Un clic fuori chiude. */}
       <div className="fixed inset-0" onClick={props.onClose} />
-      <div className="absolute top-9 right-0 max-h-96 w-80 overflow-y-auto rounded-2xl border border-white/10 bg-slab/95 p-2 shadow-2xl">
+      <div ref={onScreen} className="absolute top-9 right-0 max-h-96 w-80 overflow-y-auto rounded-2xl border border-white/10 bg-slab/95 p-2 shadow-2xl">
         {props.header}
         {props.list?.length === 0 && <p className="p-3 text-sm text-zinc-500">{props.empty}</p>}
         {props.list?.map((m) => (

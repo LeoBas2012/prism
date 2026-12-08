@@ -1,5 +1,6 @@
 import { ImagePlay } from "lucide-react";
 import { useEffect, useState } from "react";
+import { onScreen } from "../services/onScreen";
 import { isGif } from "../services/links";
 import { assetsFor } from "../stores/assets";
 import { IconButton } from "./IconButton";
@@ -100,7 +101,7 @@ export function GifPicker({ onPick }: { onPick: (markdown: string) => void }) {
       {open && (
         <>
           <span className="fixed inset-0" onClick={() => setOpen(false)} />
-          <span className="absolute right-0 bottom-full z-30 pb-1">
+          <span ref={onScreen} className="absolute right-0 bottom-full z-30 pb-1">
             <Panel
               onPick={(markdown) => {
                 setOpen(false);

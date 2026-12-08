@@ -45,6 +45,8 @@ function useSignedIn() {
 function Workspace() {
   const { server, channel } = useCurrent();
   const showMembers = useApp((s) => s.showMembers);
+  const navOpen = useApp((s) => s.navOpen);
+  const toggle = useApp((s) => s.toggle);
   const mirrored = useApp((s) => s.look.sidebarRight);
   const ready = useData((s) => s.me.id !== "");
   const error = useData((s) => s.error);
@@ -53,7 +55,7 @@ function Workspace() {
   if (!ready) return <p className="m-auto text-sm text-zinc-400">{error ?? "Caricamento…"}</p>;
 
   return (
-    <div className={`flex min-h-0 flex-1 ${mirrored ? "flex-row-reverse" : ""}`}>
+    <div data-nav={navOpen || !channel ? "open" : "closed"} className={`workspace flex min-h-0 flex-1 ${mirrored ? "flex-row-reverse" : ""}`}>
       <ServerRail />
       <Sidebar />
       {!channel ? (
@@ -73,6 +75,7 @@ function Workspace() {
       ) : (
         <Chat channel={channel} />
       )}
+      {showMembers && server.ownerId && <button aria-label="Chiudi membri" onClick={() => toggle("showMembers")} className="fixed inset-0 z-10 bg-black/60 md:hidden" />}
       <AnimatePresence initial={false}>{showMembers && server.ownerId && <MemberList />}</AnimatePresence>
     </div>
   );
@@ -86,7 +89,7 @@ export function App() {
     <MotionConfig reducedMotion={animations ? "user" : "always"}>
       <div className="wallpaper" aria-hidden />
       {glow && <div className="ambient" aria-hidden />}
-      <div className="relative flex h-full flex-col">
+      <div className="relative flex h-full flex-col pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)]">
         <Titlebar />
         {signedIn === true && <Workspace />}
         {signedIn === false && <AuthScreen />}
