@@ -1,4 +1,5 @@
-import { type Participant, type RemoteParticipant, Room, RoomEvent, Track, type VideoTrack } from "livekit-client";
+import { isTauri } from "@tauri-apps/api/core";
+import { type LocalAudioTrack, type Participant, type RemoteParticipant, Room, RoomEvent, Track, type VideoTrack } from "livekit-client";
 import { create } from "zustand";
 import { play } from "../services/sounds";
 import { must, supabase } from "../services/supabase";
@@ -11,6 +12,10 @@ interface VoiceState {
   /** Identità LiveKit = id utente Supabase. */
   people: string[];
   speaking: string[];
+  /** Chi ha il microfono spento. */
+  silent: string[];
+  /** Tasto push-to-talk premuto. */
+  talking: boolean;
   /** Schermi condivisi nel canale, compreso il mio. */
   screens: { id: string; track: VideoTrack }[];
   error: string | null;
@@ -21,10 +26,18 @@ interface VoiceState {
 }
 
 let room: Room | null = null;
-const micOn = () => !useApp.getState().muted && !useApp.getState().deafened;
+const micOn = () => {
+  const { muted, deafened, voiceMode } = useApp.getState();
+  // Nel browser non ci sono tasti globali: si resta in attivazione vocale.
+  return !muted && !deafened && (voiceMode !== "ptt" || !isTauri() || useVoice.getState().talking);
+};
+const capture = () => {
+  const { micId, noiseSuppression, echoCancellation } = useApp.getState();
+  return { noiseSuppression, echoCancellation, ...(micId && { deviceId: micId }) };
+};
 const audioElements = () => document.querySelectorAll<HTMLAudioElement>("audio[data-voice]");
 
-const idle = { channelId: null, connected: false, people: [], speaking: [], screens: [] };
+const idle = { channelId: null, connected: false, people: [], speaking: [], silent: [], talking: false, screens: [] };
 
 /** Silenziare tutto passa dal volume: con webAudioMix gli elementi <audio> sono già muti. */
 function applyVolume(p: RemoteParticipant) {
@@ -39,11 +52,11 @@ export const useVoice = create<VoiceState>()((set, get) => ({
     if (get().channelId === channelId) return;
     await get().leave();
     set({ channelId, error: null });
-    const { micId, speakerId } = useApp.getState();
+    const { speakerId } = useApp.getState();
     // webAudioMix permette volumi oltre il 100%.
     const next = new Room({
       webAudioMix: true,
-      ...(micId && { audioCaptureDefaults: { deviceId: micId } }),
+      audioCaptureDefaults: capture(),
       ...(speakerId && { audioOutput: { deviceId: speakerId } }),
     });
     room = next;
@@ -52,6 +65,7 @@ export const useVoice = create<VoiceState>()((set, get) => ({
       const all = [next.localParticipant, ...next.remoteParticipants.values()];
       set({
         people: all.map((p) => p.identity),
+        silent: all.filter((p) => !p.isMicrophoneEnabled).map((p) => p.identity),
         screens: all.flatMap((p) => {
           const track = p.getTrackPublication(Track.Source.ScreenShare)?.videoTrack;
           return track ? [{ id: p.identity, track }] : [];
@@ -82,6 +96,9 @@ export const useVoice = create<VoiceState>()((set, get) => ({
       })
       // TrackUnsubscribed arriva prima che la traccia sia rimossa: si rilegge anche qui.
       .on(RoomEvent.TrackUnpublished, sync)
+      .on(RoomEvent.TrackMuted, sync)
+      .on(RoomEvent.TrackUnmuted, sync)
+      .on(RoomEvent.TrackPublished, sync)
       .on(RoomEvent.LocalTrackPublished, sync)
       // Scatta anche con "Interrompi condivisione" di Windows.
       .on(RoomEvent.LocalTrackUnpublished, sync)
@@ -108,7 +125,9 @@ export const useVoice = create<VoiceState>()((set, get) => ({
       return;
     }
     try {
-      await next.localParticipant.setMicrophoneEnabled(micOn());
+      // In push-to-talk il microfono si apre e si richiude subito: il primo tasto non perde parole.
+      await next.localParticipant.setMicrophoneEnabled(true);
+      if (!micOn()) await next.localParticipant.setMicrophoneEnabled(false);
     } catch {
       // Si resta connessi in sola ascolto.
       set({ error: "Microfono non disponibile: controlla i permessi di Windows." });
@@ -153,10 +172,20 @@ useData.subscribe((s) => {
   if (channelId && !s.servers.some((server) => channelsOf(server).some((c) => c.id === channelId))) void leave();
 });
 
-// Mute, deafen e cursori del volume comandano l'audio vero.
-useApp.subscribe((s, prev) => {
-  if (s.deafened !== prev.deafened || s.volumes !== prev.volumes) room?.remoteParticipants.forEach(applyVolume);
-  if (s.muted === prev.muted && s.deafened === prev.deafened) return;
+function applyMic() {
   if (useVoice.getState().connected)
     void room?.localParticipant.setMicrophoneEnabled(micOn()).catch(() => useVoice.setState({ error: "Microfono non disponibile" }));
+}
+
+useVoice.subscribe((s, prev) => s.talking !== prev.talking && applyMic());
+
+// Mute, deafen, impostazioni audio e cursori del volume comandano l'audio vero.
+useApp.subscribe((s, prev) => {
+  if (s.deafened !== prev.deafened || s.volumes !== prev.volumes) room?.remoteParticipants.forEach(applyVolume);
+  if (s.muted !== prev.muted || s.deafened !== prev.deafened || s.voiceMode !== prev.voiceMode) applyMic();
+  if (room && (s.noiseSuppression !== prev.noiseSuppression || s.echoCancellation !== prev.echoCancellation)) {
+    room.options.audioCaptureDefaults = capture();
+    const track = room.localParticipant.getTrackPublication(Track.Source.Microphone)?.track as LocalAudioTrack | undefined;
+    void track?.restartTrack(capture()).then(applyMic, () => useVoice.setState({ error: "Microfono non disponibile" }));
+  }
 });

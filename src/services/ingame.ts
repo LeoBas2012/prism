@@ -1,0 +1,84 @@
+// Ciò che serve mentre si gioca: scorciatoie globali e overlay. Attivo solo durante una chiamata.
+import { isTauri } from "@tauri-apps/api/core";
+import { emitTo, listen } from "@tauri-apps/api/event";
+import { WebviewWindow } from "@tauri-apps/api/webviewWindow";
+import { register, unregisterAll } from "@tauri-apps/plugin-global-shortcut";
+import { useApp } from "../stores/app";
+import { useData } from "../stores/data";
+import { useVoice } from "../stores/voice";
+
+export const MUTE_KEY = "Ctrl+Shift+KeyM";
+export const OVERLAY_KEY = "Ctrl+Shift+KeyO";
+export const OVERLAY = "voice-overlay";
+
+let unlocked = false;
+let wanted = "";
+let queue = Promise.resolve();
+
+async function shortcuts(ptt: string | null, active: boolean) {
+  await unregisterAll();
+  if (!active) return;
+  const bind = (key: string, run: (down: boolean) => void) =>
+    register(key, (e) => run(e.state === "Pressed")).catch(() =>
+      useVoice.setState({ error: `Scorciatoia ${key} non disponibile: la usa un altro programma.` }),
+    );
+  await bind(MUTE_KEY, (down) => down && useApp.getState().toggle("muted"));
+  await bind(OVERLAY_KEY, (down) => {
+    if (!down) return;
+    unlocked = !unlocked;
+    void overlay();
+  });
+  if (ptt) await bind(ptt, (talking) => useVoice.setState({ talking }));
+}
+
+/** Mostra o nasconde l'overlay e gli manda chi è in chiamata. */
+async function overlay() {
+  const window = await WebviewWindow.getByLabel(OVERLAY);
+  if (!window) return;
+  const { connected, people, speaking, silent } = useVoice.getState();
+  if (!connected || !useApp.getState().overlay) {
+    unlocked = false;
+    return window.hide();
+  }
+  const { users } = useData.getState();
+  await emitTo(OVERLAY, "overlay-state", {
+    unlocked,
+    people: people.map((id) => ({
+      id,
+      user: users[id] ?? { id, name: "Utente", color: "#71717a" },
+      speaking: speaking.includes(id),
+      muted: silent.includes(id),
+    })),
+  });
+  await window.setIgnoreCursorEvents(!unlocked);
+  if (await window.isVisible()) return;
+  await window.show();
+  // Mostrando di nuovo la finestra, Windows la rimette nella barra delle applicazioni.
+  await window.setSkipTaskbar(true);
+}
+
+function sync() {
+  const { connected } = useVoice.getState();
+  const { voiceMode, pttKey } = useApp.getState();
+  const ptt = voiceMode === "ptt" ? pttKey : null;
+  const next = `${connected}|${ptt}`;
+  if (next !== wanted) {
+    wanted = next;
+    useVoice.setState({ talking: false });
+    // In coda: entrare e uscire in fretta non deve incrociare registrazioni.
+    queue = queue.then(() => shortcuts(ptt, connected)).catch(() => {});
+  }
+  void overlay();
+}
+
+if (isTauri()) {
+  // Dopo un ricaricamento restano registrate quelle vecchie.
+  queue = unregisterAll().catch(() => {});
+  useVoice.subscribe((s, prev) => {
+    if (s.connected !== prev.connected || s.people !== prev.people || s.speaking !== prev.speaking || s.silent !== prev.silent) sync();
+  });
+  useApp.subscribe((s, prev) => {
+    if (s.voiceMode !== prev.voiceMode || s.pttKey !== prev.pttKey || s.overlay !== prev.overlay) sync();
+  });
+  void listen("overlay-ready", () => void overlay());
+}

@@ -22,6 +22,7 @@ body {
 }
 
 /* In Tauri il fondo è traslucido per far filtrare Mica / Vibrancy. */
+html[data-overlay] body { background: transparent; }
 html[data-native] body { background: color-mix(in srgb, var(--color-void) 82%, transparent); }
 
 @utility glass {

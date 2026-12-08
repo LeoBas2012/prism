@@ -3,16 +3,22 @@ import "@fontsource-variable/sora";
 import { isTauri } from "@tauri-apps/api/core";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
-import { App } from "./App";
-import { useApp } from "./stores/app";
+import { getCurrentWindow } from "@tauri-apps/api/window";
 import "./styles/index.css";
 
-if (isTauri()) document.documentElement.dataset.native = "";
+const overlay = isTauri() && getCurrentWindow().label === "voice-overlay";
+if (isTauri()) document.documentElement.dataset[overlay ? "overlay" : "native"] = "";
 
 const root = createRoot(document.getElementById("root")!);
 
-// Prima le impostazioni locali, poi la UI.
+// Import separati: l'overlay non deve avviare un secondo Supabase con la stessa sessione.
 async function start() {
+  if (overlay) {
+    const { Overlay } = await import("./components/Overlay");
+    return root.render(<Overlay />);
+  }
+  const [{ App }, { useApp }] = await Promise.all([import("./App"), import("./stores/app"), import("./services/ingame")]);
+  // Prima le impostazioni locali, poi la UI.
   await useApp.persist.rehydrate();
   root.render(
     <StrictMode>

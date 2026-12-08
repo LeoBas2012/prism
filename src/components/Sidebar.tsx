@@ -14,6 +14,7 @@ import { Avatar } from "./Avatar";
 import { DeviceSelect } from "./DeviceSelect";
 import { AddChannelDialog, ChannelAccessDialog, InviteDialog, ServerDialog } from "./Dialogs";
 import { IconButton } from "./IconButton";
+import { VoiceSettings } from "./VoiceSettings";
 
 /** Trascinamento: sposta `from` al posto di `to`, solo tra canali dello stesso tipo. */
 function move(serverId: string, list: Channel[], from: string, to: string) {
@@ -166,7 +167,7 @@ function UserBar() {
             initial={{ opacity: 0, y: 6 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: 6 }}
-            className="glass-raised absolute right-0 bottom-full left-0 mb-2 max-h-[calc(100vh-9rem)] overflow-y-auto rounded-xl p-3"
+            className="glass-raised absolute right-0 bottom-full left-0 z-20 mb-2 bg-slab/95! max-h-[calc(100vh-9rem)] overflow-y-auto rounded-xl p-3"
           >
             <label className="mb-3 flex cursor-pointer items-center gap-3 text-sm hover:text-white">
               <Avatar user={me} size={40} />
@@ -192,6 +193,7 @@ function UserBar() {
             <Profile />
             <DeviceSelect kind="audioinput" label="Microfono" />
             <DeviceSelect kind="audiooutput" label="Uscita audio" />
+            <VoiceSettings />
             <label className="mb-2 flex items-center justify-between text-sm">
               Suoni
               <input type="checkbox" checked={sounds} onChange={() => toggle("sounds")} className="accent-violet" />

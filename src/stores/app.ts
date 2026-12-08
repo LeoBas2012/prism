@@ -13,6 +13,11 @@ interface AppState {
   deafened: boolean;
   ambientGlow: boolean;
   paletteOpen: boolean;
+  voiceMode: "voice" | "ptt";
+  pttKey: string;
+  noiseSuppression: boolean;
+  echoCancellation: boolean;
+  overlay: boolean;
   /** Suoni dell'interfaccia. */
   sounds: boolean;
   /** Dispositivi audio scelti; "" = predefinito di Windows. */
@@ -22,7 +27,7 @@ interface AppState {
   volumes: Record<string, number>;
   selectServer(id: string): void;
   openChannel(serverId: string, channelId: string): void;
-  toggle(key: "showMembers" | "muted" | "deafened" | "sounds" | "ambientGlow" | "paletteOpen"): void;
+  toggle(key: "showMembers" | "muted" | "deafened" | "sounds" | "noiseSuppression" | "echoCancellation" | "overlay" | "ambientGlow" | "paletteOpen"): void;
 }
 
 export const channelsOf = (s: Server): Channel[] => s.categories.flatMap((c) => c.channels);
@@ -37,6 +42,11 @@ export const useApp = create<AppState>()(
       deafened: false,
       ambientGlow: true,
       paletteOpen: false,
+      voiceMode: "voice",
+      pttKey: "KeyV",
+      noiseSuppression: true,
+      echoCancellation: true,
+      overlay: true,
       sounds: true,
       micId: "",
       speakerId: "",
@@ -49,7 +59,7 @@ export const useApp = create<AppState>()(
     {
       name: "prism.settings",
       storage: createJSONStorage(() => ({ getItem: api.getKv, setItem: api.setKv, removeItem: async () => {} })),
-      partialize: ({ serverId, lastChannel, showMembers, muted, deafened, sounds, ambientGlow, micId, speakerId, volumes }) => ({
+      partialize: ({ serverId, lastChannel, showMembers, muted, deafened, sounds, ambientGlow, micId, speakerId, volumes, voiceMode, pttKey, noiseSuppression, echoCancellation, overlay }) => ({
         serverId,
         lastChannel,
         showMembers,
@@ -60,6 +70,11 @@ export const useApp = create<AppState>()(
         micId,
         speakerId,
         volumes,
+        voiceMode,
+        pttKey,
+        noiseSuppression,
+        echoCancellation,
+        overlay,
       }),
       skipHydration: true,
     },

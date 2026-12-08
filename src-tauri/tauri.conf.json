@@ -23,6 +23,23 @@
         "dragDropEnabled": false,
         "transparent": true,
         "windowEffects": { "effects": ["mica", "underWindowBackground"] }
+      },
+      {
+        "label": "voice-overlay",
+        "title": "Prism overlay",
+        "width": 240,
+        "height": 420,
+        "x": 16,
+        "y": 16,
+        "visible": false,
+        "transparent": true,
+        "decorations": false,
+        "shadow": false,
+        "resizable": false,
+        "alwaysOnTop": true,
+        "skipTaskbar": true,
+        "focus": false,
+        "focusable": false
       }
     ],
     "security": {
