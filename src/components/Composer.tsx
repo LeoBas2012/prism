@@ -7,7 +7,9 @@ import { expandEmoji } from "../services/emoji";
 import { assetsFor } from "../stores/assets";
 import { useData } from "../stores/data";
 import { useMessages } from "../stores/messages";
+import { sendActivity } from "./Activity";
 import { EmojiPicker } from "./EmojiPicker";
+import { FeatureMenu } from "./FeatureMenu";
 import { GifPicker } from "./GifPicker";
 import { IconButton } from "./IconButton";
 import { MentionList, useMentionable } from "./MentionList";
@@ -17,6 +19,7 @@ import { Recorder } from "./Recorder";
 import { TypingLine, useSendTyping } from "./Typing";
 
 const MAX_FILES = 5;
+const ACTIVITIES = { "/lavagna": "board", "/tris": "tris", "/scacchi": "chess" } as const;
 
 function Chip({ file, onRemove }: { file: File; onRemove: () => void }) {
   const [url, setUrl] = useState("");
@@ -119,6 +122,11 @@ export function Composer({ channelId, label }: { channelId: string; label: strin
   const send = async () => {
     const content = expandEmoji(text.trim(), assetsFor("emoji"));
     if (busy || (!content && files.length === 0)) return;
+    const activity = ACTIVITIES[content as keyof typeof ACTIVITIES];
+    if (activity) {
+      setText("");
+      return void sendActivity(channelId, activity);
+    }
     const command = runCommand(content);
     if (command && "error" in command) return useMessages.setState({ error: command.error });
     // Se l'invio fallisce testo e file restano nel campo.
@@ -156,7 +164,17 @@ export function Composer({ channelId, label }: { channelId: string; label: strin
           <ul aria-label="Comandi" className="mb-2 space-y-0.5 text-xs">
             {COMMANDS.filter((x) => x.name.startsWith(text)).map((x) => (
               <li key={x.name}>
-                <button type="button" onClick={() => (x.name === "/sondaggio" ? (setText(""), setPolling(true)) : (setText(`${x.name} `), input.current?.focus()))} className="w-full rounded-md px-2 py-1 text-left hover:bg-white/10">
+                <button type="button" onClick={() => {
+                    const kind = ACTIVITIES[x.name as keyof typeof ACTIVITIES];
+                    if (kind || x.name === "/sondaggio") {
+                      setText("");
+                      if (kind) void sendActivity(channelId, kind);
+                      else setPolling(true);
+                      return;
+                    }
+                    setText(`${x.name} `);
+                    input.current?.focus();
+                  }} className="w-full rounded-md px-2 py-1 text-left hover:bg-white/10">
                   <b>{x.name}</b> <span className="text-zinc-500">{x.help}</span>
                 </button>
               </li>
@@ -224,6 +242,7 @@ export function Composer({ channelId, label }: { channelId: string; label: strin
             }}
             className="field-sizing-content max-h-40 flex-1 resize-none self-center bg-transparent text-[0.9375rem] outline-none! placeholder:text-zinc-500"
           />
+          <FeatureMenu channelId={channelId} />
           <EmojiPicker
             label="Emoji"
             icon={<Smile size={17} />}

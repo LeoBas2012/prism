@@ -212,6 +212,23 @@ try {
   await denied(bruno.c.from("profiles").update({ decoration: "boh" }).eq("id", bruno.id).select(), "cornice inventata");
   await rows(bruno.c.from("profiles").update({ decoration: "gold", effect: "snow", badge: "👑", tag: "CAPO" }).eq("id", bruno.id).select());
 
+  // --- Attività (lavagna e giochi)
+  {
+    const [chan] = await rows(anna.c.from("channels").select().eq("server_id", sid).eq("name", "generale"));
+    const [msg] = await rows(anna.c.from("messages").insert({ channel_id: chan.id, content: "lavagna" }).select());
+    await denied(bruno.c.from("activities").insert({ message_id: msg.id, kind: "board" }).select(), "attività sul messaggio di un altro");
+    const [act] = await rows(anna.c.from("activities").insert({ message_id: msg.id, kind: "board" }).select());
+    const draw = (u, t = "line") => u.c.from("activity_events").insert({ activity_id: act.id, data: { t } }).select();
+    await rows(draw(anna));
+    await denied(draw(bruno), "disegno senza permesso");
+    await denied(bruno.c.from("activities").update({ everyone: true }).eq("id", act.id).select(), "mi do il permesso da solo");
+    await denied(estraneo.c.from("activity_events").select().eq("activity_id", act.id), "estraneo guarda la lavagna");
+    await rows(anna.c.from("activities").update({ editors: [bruno.id] }).eq("id", act.id).select());
+    await rows(draw(bruno));
+    await denied(draw(bruno, "clear"), "cancella tutto chi non è il creatore");
+    await denied(draw(estraneo), "estraneo disegna");
+  }
+
   // --- Amicizie
   const state = async (u, peer) => (await rows(u.c.rpc("my_friends"))).find((r) => r.peer === peer.id)?.state;
   const carla = await user("carla");

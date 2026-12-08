@@ -2,6 +2,9 @@ export const COMMANDS = [
   { name: "/dado", help: "/dado oppure /dado 2d20" },
   { name: "/moneta", help: "testa o croce" },
   { name: "/sondaggio", help: "/sondaggio Domanda | prima | seconda" },
+  { name: "/lavagna", help: "disegnare e scrivere insieme" },
+  { name: "/tris", help: "sfida a tris" },
+  { name: "/scacchi", help: "partita a scacchi" },
 ];
 
 export const NUMBERS = ["1️⃣", "2️⃣", "3️⃣", "4️⃣", "5️⃣", "6️⃣", "7️⃣", "8️⃣", "9️⃣"];

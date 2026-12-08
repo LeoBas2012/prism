@@ -4,6 +4,7 @@ import { type KeyboardEvent, type ReactNode, useState } from "react";
 import Markdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import { NUMBERS } from "../services/commands";
+import { kindOf } from "../services/activity";
 import { parsePoll } from "../services/polls";
 import { mediaKind, preview as short } from "../services/alerts";
 import { customReaction } from "../services/emoji";
@@ -17,6 +18,7 @@ import { useData } from "../stores/data";
 import { useMessages } from "../stores/messages";
 import { createThread } from "../stores/threads";
 import type { Message } from "../types";
+import { ActivityCard } from "./Activity";
 import { PollCard } from "./Poll";
 import { Avatar } from "./Avatar";
 import { Badge } from "./Badge";
@@ -212,7 +214,7 @@ export function MessageRow({ message, grouped }: { message: Message; grouped: bo
         )}
         {draft === null ? (
           <div className="markdown text-[0.9375rem] leading-relaxed">
-            {parsePoll(message.content) ? <PollCard message={message} /> : <Content text={message.content} />}
+            {parsePoll(message.content) ? <PollCard message={message} /> : kindOf(message.content) ? <ActivityCard message={message} /> : <Content text={message.content} />}
             {message.editedAt !== null && <span className="text-[0.625rem] text-zinc-500">(modificato)</span>}
           </div>
         ) : (

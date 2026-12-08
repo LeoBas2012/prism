@@ -97,6 +97,14 @@ Per scegliere bene serve sapere anche questo:
 
 <img src="docs/images/ricerca.png" width="900" alt="Ricerca rapida con Ctrl K">
 
+### Funzionalità da aggiungere (lavagna e giochi)
+
+Con `/` o con il pulsante **Aggiungi funzionalità**, nelle chat e nei canali vocali:
+
+- **Lavagna** dal vivo: disegno e testo; il creatore decide chi può scrivere ed è l'unico che cancella tutto
+- **Tris** e **scacchi** tra due persone: chi preme "Gioco io" per primo sfida il creatore
+- **Sondaggio**
+
 ### Chiamate, vocale e schermo
 
 - **Chiamate dirette** dai messaggi privati, con squillo e notifica di Windows
