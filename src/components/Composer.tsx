@@ -35,7 +35,7 @@ function Chip({ file, onRemove }: { file: File; onRemove: () => void }) {
         </>
       )}
       <button aria-label={`Togli ${file.name}`} onClick={onRemove} className="absolute -top-1.5 -right-1.5 rounded-full bg-rose-600 p-0.5">
-        <X size={11} />
+        <X size={12} />
       </button>
     </li>
   );
@@ -121,14 +121,14 @@ export function Composer({ channelId, label }: { channelId: string; label: strin
   return (
     <>
       <TypingLine channelId={channelId} />
-      <div className="glass-raised relative z-20 mx-4 mb-4 rounded-2xl px-3 py-2.5 transition-shadow focus-within:border-violet/60 focus-within:shadow-[0_0_28px_-6px_rgb(from_var(--color-violet)_r_g_b/0.8)]">
+      <div className="glass-raised relative z-20 mx-4 mb-4 rounded-2xl px-3 py-2.5 transition-colors focus-within:border-violet/60">
         {reply && (
           <div className="mb-1 flex items-center gap-2 text-xs text-zinc-400">
-            <Reply size={13} className="shrink-0" />
+            <Reply size={12} className="shrink-0" />
             <span className="min-w-0 flex-1 truncate">
               Rispondi a <b>{replyAuthor ?? "Utente"}</b>: {preview(reply.content)}
             </span>
-            <IconButton label="Annulla risposta" onClick={() => useMessages.getState().replyTo(channelId, null)}><X size={13} /></IconButton>
+            <IconButton label="Annulla risposta" onClick={() => useMessages.getState().replyTo(channelId, null)}><X size={12} /></IconButton>
           </div>
         )}
         {/^\/[a-z]*$/.test(text) && (
@@ -160,7 +160,7 @@ export function Composer({ channelId, label }: { channelId: string; label: strin
               e.target.value = "";
             }}
           />
-          <IconButton label="Allega file" onClick={() => picker.current?.click()}><Plus size={17} /></IconButton>
+          <IconButton label="Allega file" onClick={() => picker.current?.click()}><Plus size={18} /></IconButton>
           <textarea
             ref={input}
             rows={1}
@@ -190,7 +190,7 @@ export function Composer({ channelId, label }: { channelId: string; label: strin
           />
           <EmojiPicker
             label="Emoji"
-            icon={<Smile size={17} />}
+            icon={<Smile size={18} />}
             onPick={(emoji) => {
               const at = input.current?.selectionStart ?? text.length;
               setText((t) => (t.slice(0, at) + emoji + t.slice(at)).slice(0, MAX));
@@ -199,7 +199,7 @@ export function Composer({ channelId, label }: { channelId: string; label: strin
           />
           <GifPicker onPick={(markdown) => !busy && void deliver(markdown, [])} />
           <Recorder key={channelId} onSend={(file) => void sendVoice(file)} />
-          <IconButton label="Invia" onClick={() => void send()}><SendHorizontal size={17} /></IconButton>
+          <IconButton label="Invia" onClick={() => void send()}><SendHorizontal size={18} /></IconButton>
         </div>
       </div>
     </>

@@ -32,7 +32,7 @@ export function Results(props: { list: Message[] | null; empty: string; header?:
               void jumpTo(m);
             }}
           >
-            <span className="text-xs font-semibold" style={{ color: author(m.authorId)?.color }}>{author(m.authorId)?.name ?? "Utente"}</span>
+            <span className="text-xs font-medium" style={{ color: author(m.authorId)?.color }}>{author(m.authorId)?.name ?? "Utente"}</span>
             <span className="ml-2 text-[0.6875rem] text-zinc-500">{date.format(m.createdAt)}</span>
             <span className="line-clamp-3 text-sm break-words">{preview(m.content)}</span>
           </button>

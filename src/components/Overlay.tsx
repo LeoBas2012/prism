@@ -45,12 +45,12 @@ export function Overlay() {
       {people.map(({ id, user, speaking, muted }) => (
         <div key={id} className="pointer-events-none flex max-w-full items-center gap-2 rounded-full border border-white/10 bg-slab/75 py-1 pr-3 pl-1">
           <span
-            className={`grid size-8 shrink-0 place-items-center overflow-hidden rounded-full font-display text-sm font-semibold uppercase ring-2 ${speaking ? "shadow-[0_0_16px_3px_rgb(from_var(--color-violet)_r_g_b/0.85)] ring-violet" : "ring-transparent"}`}
+            className={`grid size-8 shrink-0 place-items-center overflow-hidden rounded-full font-display text-sm font-medium uppercase ring-2 ${speaking ? "shadow-[0_0_16px_3px_rgb(from_var(--color-violet)_r_g_b/0.85)] ring-violet" : "ring-transparent"}`}
             style={{ background: user.color }}
           >
             {user.avatar ? <img src={user.avatar} alt="" className="size-full object-cover" /> : user.name[0]}
           </span>
-          <span className="truncate text-xs font-semibold">{user.name}</span>
+          <span className="truncate text-xs font-medium">{user.name}</span>
           {muted && <MicOff size={12} className="shrink-0 text-rose-400" aria-label="Microfono spento" />}
         </div>
       ))}

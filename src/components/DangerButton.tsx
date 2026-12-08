@@ -23,7 +23,7 @@ export function DangerButton({ label, confirm, action }: { label: string; confir
         type="button"
         disabled={busy}
         onClick={() => void click()}
-        className={`mt-2 w-full rounded-lg border border-rose-500/50 py-2 text-sm font-semibold disabled:opacity-50 ${
+        className={`mt-2 w-full rounded-lg border border-rose-500/50 py-2 text-sm font-medium disabled:opacity-50 ${
           armed ? "bg-rose-600 text-white" : "text-rose-400 hover:bg-rose-500/15"
         }`}
       >

@@ -21,7 +21,7 @@ export function FriendButton({ peer, name }: { peer: string; name: string }) {
     );
   if (state !== "friend") return <IconButton label="Aggiungi agli amici" onClick={() => guard(addFriend(name))}><UserPlus size={16} /></IconButton>;
   return confirming ? (
-    <button autoFocus onBlur={() => setConfirming(false)} onClick={() => guard(removeFriend(peer))} className="px-2 text-xs font-semibold text-rose-400">
+    <button autoFocus onBlur={() => setConfirming(false)} onClick={() => guard(removeFriend(peer))} className="px-2 text-xs font-medium text-rose-400">
       Rimuovi davvero
     </button>
   ) : (

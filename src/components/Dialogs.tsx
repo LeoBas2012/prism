@@ -23,7 +23,7 @@ export function Modal({ title, onClose, children, className = "w-80 space-y-3 p-
       onKeyDown={(e) => e.key === "Escape" && !e.defaultPrevented && onClose()}
     >
       <div role="dialog" aria-modal="true" aria-label={title} onMouseDown={(e) => e.stopPropagation()} className={`glass-raised relative rounded-2xl ${className}`}>
-        <h2 className="font-display font-semibold">{title}</h2>
+        <h2 className="font-display font-medium">{title}</h2>
         {children}
       </div>
     </motion.div>,

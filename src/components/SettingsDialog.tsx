@@ -38,7 +38,7 @@ export function SettingsDialog({ onClose }: { onClose: () => void }) {
   return (
     <Modal title="Impostazioni" onClose={onClose} className="flex h-[min(34rem,calc(100vh-5rem))] w-[min(42rem,calc(100vw-3rem))] max-md:h-[calc(100dvh-2rem)] max-md:w-[calc(100vw-1rem)] flex-col gap-3 bg-slab/95! p-5">
       <span className="absolute top-3 right-3">
-        <IconButton label="Chiudi impostazioni" onClick={onClose}><X size={17} /></IconButton>
+        <IconButton label="Chiudi impostazioni" onClick={onClose}><X size={18} /></IconButton>
       </span>
       <div className="flex min-h-0 flex-1 gap-5 max-md:flex-col max-md:gap-3">
         <nav aria-label="Sezioni" className="flex w-44 shrink-0 flex-col gap-0.5 border-r border-white/10 pr-3 max-md:w-full max-md:flex-row max-md:overflow-x-auto max-md:border-r-0 max-md:border-b max-md:pr-0 max-md:pb-2">
@@ -54,7 +54,7 @@ export function SettingsDialog({ onClose }: { onClose: () => void }) {
             </button>
           ))}
           <button onClick={() => void supabase.auth.signOut()} className={`${tab} mt-auto text-rose-400 hover:bg-white/10`}>
-            <LogOut size={15} /> Esci dall’account
+            <LogOut size={16} /> Esci dall’account
           </button>
         </nav>
         <section aria-label={current.name} className="min-w-0 flex-1 overflow-y-auto pr-1">

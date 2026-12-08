@@ -27,7 +27,7 @@ export function MemberList() {
       <div className="h-full w-[232px] overflow-y-auto px-2 py-3" onScroll={() => setCard(null)}>
         {groups.map((g) => (
           <section key={g.key} className="mb-4">
-            <h2 className="px-2 pb-1 text-xs font-semibold text-zinc-500">{g.title} ({g.list.length})</h2>
+            <h2 className="px-2 pb-1 text-xs font-medium text-zinc-500">{g.title} ({g.list.length})</h2>
             {g.list.map((u) => (
               <button
                 key={u.id}

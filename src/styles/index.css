@@ -3,9 +3,8 @@
 @theme {
   --color-void: #09090b;
   --color-slab: #121215;
-  --color-indigo: #6366f1;
+  --color-indigo: #7c3aed;
   --color-violet: #8b5cf6;
-  --color-cyan: #38bdf8;
   --font-sans: "Figtree Variable", system-ui, sans-serif;
   --font-display: "Sora Variable", system-ui, sans-serif;
 }
@@ -25,6 +24,10 @@ body {
 /* In Tauri il fondo è traslucido per far filtrare Mica / Vibrancy. */
 html[data-overlay] body { background: transparent; }
 html[data-native] body { background: color-mix(in srgb, var(--color-void) calc(100% - 18% * var(--glass, 1)), transparent); }
+
+@utility text-link {
+  color: color-mix(in srgb, var(--color-violet), white 35%);
+}
 
 @utility glass {
   background: color-mix(in srgb, var(--color-slab) calc(95% - 35% * var(--glass, 1)), transparent);
@@ -47,11 +50,10 @@ html[data-native] body { background: color-mix(in srgb, var(--color-void) calc(1
   position: fixed;
   inset: 0;
   pointer-events: none;
-  background:
-    radial-gradient(42rem 32rem at 12% 8%, rgb(from var(--color-violet) r g b / 0.28), transparent 70%),
-    radial-gradient(48rem 36rem at 88% 96%, rgb(56 189 248 / 0.16), transparent 70%),
-    radial-gradient(36rem 30rem at 62% 30%, rgb(from var(--color-indigo) r g b / 0.14), transparent 70%);
+  background: radial-gradient(48rem 36rem at 12% 8%, rgb(from var(--color-violet) r g b / 0.16), transparent 70%);
 }
+
+.lucide { stroke-width: 1.5; }
 
 :focus-visible { outline: 2px solid var(--color-violet); outline-offset: 2px; }
 
@@ -109,7 +111,7 @@ html[data-native] body { background: color-mix(in srgb, var(--color-void) calc(1
 .markdown .mention { background: rgb(from var(--color-violet) r g b / 0.3); border-radius: 4px; padding: 0 0.2rem; color: color-mix(in srgb, var(--color-violet) 30%, white); font-weight: 600; }
 .markdown .spoiler { background: #3f3f46; border-radius: 4px; padding: 0 0.15rem; cursor: pointer; }
 .markdown .spoiler > * { visibility: hidden; }
-.markdown a { color: var(--color-cyan); text-decoration: underline; }
+.markdown a { color: color-mix(in srgb, var(--color-violet), white 35%); text-decoration: underline; }
 
 /* Personalizzazione */
 html[data-density="compact"] li[id^="msg-"] { margin-top: 0.15rem; padding-block: 0; }

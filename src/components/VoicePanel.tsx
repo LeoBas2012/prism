@@ -33,7 +33,7 @@ export function VoicePanel({ channel }: { channel: Channel }) {
     <main className="flex min-h-0 min-w-0 flex-1 flex-col bg-black/30">
       <header className="glass flex h-13 shrink-0 items-center gap-2 border-x-0 border-t-0 px-4">
         <Volume2 size={18} className="text-zinc-500" />
-        <h2 className="font-display text-sm font-semibold">{channel.name}</h2>
+        <h2 className="font-display text-sm font-medium">{channel.name}</h2>
       </header>
       <ul className="flex flex-1 flex-wrap content-[safe_center] items-center justify-center gap-4 overflow-y-auto p-6">
         {joined &&
@@ -60,14 +60,14 @@ export function VoicePanel({ channel }: { channel: Channel }) {
             >
               <span
                 data-speaking={speaking.includes(id)}
-                className="rounded-full p-1 ring-2 ring-transparent transition-all duration-200 data-[speaking=true]:shadow-[0_0_30px_4px_rgb(from_var(--color-violet)_r_g_b/0.65)] data-[speaking=true]:ring-violet"
+                className="rounded-full p-1 ring-2 ring-transparent transition-shadow duration-200 data-[speaking=true]:shadow-[0_0_30px_4px_rgb(from_var(--color-violet)_r_g_b/0.65)] data-[speaking=true]:ring-violet"
               >
                 <Avatar user={user} size={72} />
               </span>
               <span className="flex items-center gap-1.5 text-sm">
                 {user.name}
                 <Badge user={user} />
-                {id === myId && muted && <MicOff size={13} className="text-rose-400" />}
+                {id === myId && muted && <MicOff size={12} className="text-rose-400" />}
               </span>
               {joined && id !== myId && (
                 <label className="flex w-full items-center gap-2 px-4 text-xs text-zinc-400">
@@ -92,22 +92,22 @@ export function VoicePanel({ channel }: { channel: Channel }) {
         )}
       </ul>
       {error && <p role="alert" className="mb-2 text-center text-xs text-rose-400">{error}</p>}
-      <div className="glass-raised mx-auto mb-5 flex shrink-0 flex-wrap justify-center gap-2 rounded-3xl p-2">
+      <div className="glass-raised mx-auto mb-5 flex shrink-0 flex-wrap justify-center gap-2 rounded-2xl p-2">
         {joined ? (
           <>
-            <button onClick={() => toggle("muted")} className="flex items-center gap-2 rounded-full bg-white/10 px-4 py-2 text-sm hover:bg-white/20">
+            <button onClick={() => toggle("muted")} className="flex items-center gap-2 rounded-lg bg-white/10 px-4 py-2 text-sm hover:bg-white/20">
               {muted ? <MicOff size={16} /> : <Mic size={16} />}
               {muted ? "Attiva microfono" : "Disattiva microfono"}
             </button>
             {connected && (
-              <button onClick={() => void toggleCamera()} className="flex items-center gap-2 rounded-full bg-white/10 px-4 py-2 text-sm hover:bg-white/20">
+              <button onClick={() => void toggleCamera()} className="flex items-center gap-2 rounded-lg bg-white/10 px-4 py-2 text-sm hover:bg-white/20">
                 {filming ? <VideoOff size={16} /> : <Video size={16} />}
                 {filming ? "Spegni webcam" : "Webcam"}
               </button>
             )}
             {connected && (
               <span className="relative flex" onKeyDown={(e) => e.key === "Escape" && setBoard(false)}>
-                <button aria-expanded={board} onClick={() => setBoard((v) => !v)} className="flex items-center gap-2 rounded-full bg-white/10 px-4 py-2 text-sm hover:bg-white/20">
+                <button aria-expanded={board} onClick={() => setBoard((v) => !v)} className="flex items-center gap-2 rounded-lg bg-white/10 px-4 py-2 text-sm hover:bg-white/20">
                   <Music size={16} /> Suoni
                 </button>
                 {board && (
@@ -125,7 +125,7 @@ export function VoicePanel({ channel }: { channel: Channel }) {
                 value={shareQuality}
                 aria-label="Qualità della condivisione"
                 onChange={(e) => useApp.setState({ shareQuality: e.target.value as keyof typeof SHARE })}
-                className="rounded-full bg-white/10 px-2 text-xs"
+                className="rounded-lg bg-white/10 px-2 text-xs"
               >
                 {Object.entries(SHARE).map(([key, q]) => (
                   <option key={key} value={key} className="bg-slab">{q.label}</option>
@@ -133,17 +133,17 @@ export function VoicePanel({ channel }: { channel: Channel }) {
               </select>
             )}
             {connected && canShare && (
-              <button onClick={() => void toggleShare()} className="flex items-center gap-2 rounded-full bg-white/10 px-4 py-2 text-sm hover:bg-white/20">
+              <button onClick={() => void toggleShare()} className="flex items-center gap-2 rounded-lg bg-white/10 px-4 py-2 text-sm hover:bg-white/20">
                 {sharing ? <MonitorOff size={16} /> : <MonitorUp size={16} />}
                 {sharing ? "Interrompi" : "Condividi schermo"}
               </button>
             )}
-            <button onClick={() => void leave()} className="flex items-center gap-2 rounded-full bg-rose-600 px-4 py-2 text-sm hover:bg-rose-500">
+            <button onClick={() => void leave()} className="flex items-center gap-2 rounded-lg bg-rose-600 px-4 py-2 text-sm hover:bg-rose-500">
               <PhoneOff size={16} /> Disconnetti
             </button>
           </>
         ) : (
-          <button onClick={() => void join(channel.id)} className="rounded-full bg-indigo px-5 py-2 text-sm hover:bg-violet">
+          <button onClick={() => void join(channel.id)} className="rounded-lg bg-indigo px-5 py-2 text-sm hover:bg-violet">
             Entra nel canale
           </button>
         )}

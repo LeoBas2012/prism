@@ -61,7 +61,7 @@ export function Chat({ channel }: { channel: Channel }) {
     <main className="flex min-h-0 min-w-0 flex-1 flex-col bg-black/30">
       <header className="glass z-10 flex h-13 shrink-0 items-center gap-2 border-x-0 border-t-0 px-4">
         <Icon size={18} className="text-zinc-500" />
-        <h2 className="font-display text-sm font-semibold">{channel.name}</h2>
+        <h2 className="font-display text-sm font-medium">{channel.name}</h2>
         <span className="ml-auto flex gap-1">
           {channel.kind === "dm" && <FriendButton key={`f-${channel.id}`} peer={channel.id.slice(3)} name={channel.name} />}
           {friend && (
@@ -73,7 +73,7 @@ export function Chat({ channel }: { channel: Channel }) {
           <Pins key={channel.id} channelId={channel.id} />
           {channel.kind !== "dm" && (
             <IconButton label={showMembers ? "Nascondi membri" : "Mostra membri"} onClick={() => toggle("showMembers")}>
-              <Users size={17} />
+              <Users size={18} />
             </IconButton>
           )}
         </span>

@@ -7,7 +7,7 @@ import { PrismLogo } from "./PrismLogo";
 import { Recovery } from "./Recovery";
 
 export const field = "w-full rounded-lg border border-white/10 bg-black/30 px-3 py-2 text-sm outline-none focus:border-violet";
-export const primary = "w-full rounded-lg bg-indigo py-2 text-sm font-semibold hover:bg-violet disabled:opacity-50";
+export const primary = "w-full rounded-lg bg-indigo py-2 text-sm font-medium hover:bg-violet disabled:opacity-50";
 
 const messages: Record<string, string> = {
   invalid_credentials: "Email o password non corretti.",
@@ -49,7 +49,7 @@ export function AuthScreen() {
         <div className="glass w-80 space-y-3 rounded-2xl p-6">
           <div className="flex flex-col items-center gap-2">
             <PrismLogo size={56} />
-            <h1 className="font-display text-lg font-semibold">Ripristina password</h1>
+            <h1 className="font-display text-lg font-medium">Ripristina password</h1>
           </div>
           <Recovery onDone={(text) => { setNotice(text); setError(""); setForgot(false); }} />
         </div>
@@ -61,14 +61,14 @@ export function AuthScreen() {
       <motion.form initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} onSubmit={submit} className="glass w-80 space-y-3 rounded-2xl p-6">
         <div className="flex flex-col items-center gap-2 pb-2">
           <PrismLogo size={56} />
-          <h1 className="font-display text-lg font-semibold">{signup ? "Crea il tuo account" : "Bentornato su Prism"}</h1>
+          <h1 className="font-display text-lg font-medium">{signup ? "Crea il tuo account" : "Accedi a Prism"}</h1>
         </div>
         {signup && <input name="username" required minLength={2} maxLength={32} placeholder="Username" aria-label="Username" className={field} />}
         <input name="email" type="email" required placeholder="Email" aria-label="Email" className={field} />
         <div className="relative">
           <input name="password" type={visible ? "text" : "password"} required minLength={6} placeholder="Password" aria-label="Password" className={`${field} pr-10`} />
           <button type="button" onClick={() => setVisible(!visible)} aria-label={visible ? "Nascondi password" : "Mostra password"} aria-pressed={visible} className="absolute inset-y-0 right-0 px-3 text-zinc-400 hover:text-white">
-            {visible ? <EyeOff size={15} /> : <Eye size={15} />}
+            {visible ? <EyeOff size={16} /> : <Eye size={16} />}
           </button>
         </div>
         {signup && (
@@ -91,7 +91,7 @@ export function AuthScreen() {
         {notice && <p role="status" className="text-xs text-emerald-400">{notice}</p>}
         <button disabled={busy} className={primary}>{signup ? "Registrati" : "Accedi"}</button>
         {!signup && (
-          <button type="button" onClick={() => setForgot(true)} className="w-full text-xs text-cyan hover:text-white">
+          <button type="button" onClick={() => setForgot(true)} className="w-full text-xs text-link hover:text-white">
             Password dimenticata?
           </button>
         )}

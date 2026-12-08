@@ -8,7 +8,7 @@ export function Avatar({ user, size = 36, status = false }: { user: User; size?:
   return (
     <span className="avatar relative inline-block shrink-0" style={{ width: size, height: size }}>
       <span
-        className="grid h-full w-full place-items-center rounded-full font-display font-semibold text-white uppercase"
+        className="grid h-full w-full place-items-center rounded-full font-display font-medium text-white uppercase"
         style={{ background: `linear-gradient(140deg, ${user.color}, ${user.color}55)`, fontSize: size * 0.4 }}
       >
         {user.avatar ? <img src={user.avatar} alt="" className="h-full w-full rounded-full object-cover" /> : user.name[0]}

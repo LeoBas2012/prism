@@ -25,7 +25,7 @@ export function SaveButton({ url, name, label }: { url: string; name: string; la
       title="Scarica"
       disabled={state !== "idle"}
       onClick={() => void save()}
-      className="inline-flex items-center gap-2 rounded-lg p-1.5 text-sm text-cyan hover:bg-white/10"
+      className="inline-flex items-center gap-2 rounded-lg p-1.5 text-sm text-link hover:bg-white/10"
     >
       {state === "saved" ? <Check size={16} className="text-emerald-400" /> : <Download size={16} />}
       {text && <span>{text}</span>}
