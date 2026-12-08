@@ -1,8 +1,10 @@
+import { STATUS, statusOf } from "../services/roles";
 import { useData } from "../stores/data";
 import type { User } from "../types";
 
 export function Avatar({ user, size = 36, status = false }: { user: User; size?: number; status?: boolean }) {
   const online = useData((s) => s.online.has(user.id));
+  const state = STATUS[statusOf(user, online)];
   return (
     <span className="relative inline-block shrink-0" style={{ width: size, height: size }}>
       <span
@@ -14,8 +16,8 @@ export function Avatar({ user, size = 36, status = false }: { user: User; size?:
       {status && (
         <span
           className="absolute -right-0.5 -bottom-0.5 size-3 rounded-full border-2 border-slab"
-          style={{ background: online ? "#34d399" : "#71717a" }}
-          title={online ? "Online" : "Offline"}
+          style={{ background: state.color }}
+          title={state.label}
         />
       )}
     </span>

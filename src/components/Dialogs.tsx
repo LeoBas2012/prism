@@ -3,8 +3,10 @@ import { type FormEvent, type ReactNode, useState } from "react";
 import { createPortal } from "react-dom";
 import { useApp } from "../stores/app";
 import { createChannel, createServer, deleteServer, joinServer, regenerateInvite, removeMember, HOME, useData } from "../stores/data";
-import type { Server } from "../types";
+import { createRole, deleteRole, setChannelAccess, updateRole } from "../stores/manage";
+import type { Channel, Role, Server } from "../types";
 import { field, primary } from "./AuthScreen";
+import { Avatar } from "./Avatar";
 import { DangerButton } from "./DangerButton";
 
 function Modal({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {
@@ -119,12 +121,15 @@ export function InviteDialog({ server, onClose }: { server: Server; onClose: () 
 export function ServerDialog({ server, onClose }: { server: Server; onClose: () => void }) {
   const myId = useData((s) => s.me.id);
   const owner = server.ownerId === myId;
+  const [roles, setRoles] = useState(false);
   const done = () => {
     useApp.getState().selectServer(HOME);
     onClose();
   };
+  if (roles) return <RolesDialog server={server} onClose={onClose} />;
   return (
     <Modal title={server.name} onClose={onClose}>
+      {owner && <button className={primary} onClick={() => setRoles(true)}>Gestisci ruoli</button>}
       <p className="text-sm text-zinc-400">
         {owner ? "Eliminando il server cancelli per tutti canali e messaggi. Non si può annullare." : "Per rientrare ti servirà un codice invito."}
       </p>
@@ -136,6 +141,101 @@ export function ServerDialog({ server, onClose }: { server: Server; onClose: () 
           done();
         }}
       />
+    </Modal>
+  );
+}
+
+function RoleRow({ server, role, run }: { server: Server; role: Role; run: (op: Promise<void>) => void }) {
+  const save = (patch: Partial<Role>) => run(updateRole(server.id, { ...role, ...patch }));
+  return (
+    <li className="space-y-1.5 rounded-xl border border-white/10 p-2">
+      <div className="flex items-center gap-2">
+        <input type="color" defaultValue={role.color} aria-label={`Colore di ${role.name}`} onBlur={(e) => e.target.value !== role.color && save({ color: e.target.value })} className="size-7 shrink-0 bg-transparent" />
+        <input
+          defaultValue={role.name}
+          maxLength={30}
+          aria-label="Nome del ruolo"
+          onBlur={(e) => e.target.value.trim() && e.target.value !== role.name && save({ name: e.target.value.trim() })}
+          className={field}
+        />
+      </div>
+      {(
+        [
+          ["canPin", "Può fissare messaggi"],
+          ["canManageChannels", "Può creare e riordinare canali"],
+        ] as const
+      ).map(([key, label]) => (
+        <label key={key} className="flex items-center gap-2 text-xs">
+          <input type="checkbox" checked={role[key]} onChange={(e) => save({ [key]: e.target.checked })} className="accent-violet" />
+          {label}
+        </label>
+      ))}
+      <DangerButton label="Elimina ruolo" confirm="Confermi?" action={() => deleteRole(server.id, role.id)} />
+    </li>
+  );
+}
+
+function RolesDialog({ server: initial, onClose }: { server: Server; onClose: () => void }) {
+  const server = useData((s) => s.servers.find((x) => x.id === initial.id)) ?? initial;
+  const [error, setError] = useState("");
+  const [color, setColor] = useState("#38bdf8");
+  const run = (op: Promise<void>) => {
+    setError("");
+    op.catch((e) => setError(String(e)));
+  };
+  return (
+    <Modal title={`Ruoli di ${server.name}`} onClose={onClose}>
+      <p className="text-xs text-zinc-400">Si assegnano cliccando un membro nella lista a destra. Il primo ruolo dà il colore al nome.</p>
+      {server.roles.length > 0 && (
+        <ul className="max-h-72 space-y-2 overflow-y-auto">
+          {server.roles.map((r) => <RoleRow key={r.id} server={server} role={r} run={run} />)}
+        </ul>
+      )}
+      {error && <p role="alert" className="text-xs text-rose-400">{error}</p>}
+      <div className="flex items-start gap-2">
+        <input type="color" value={color} onChange={(e) => setColor(e.target.value)} aria-label="Colore del nuovo ruolo" className="mt-1 size-7 shrink-0 bg-transparent" />
+        <div className="flex-1">
+          {/* La chiave svuota il campo dopo ogni ruolo creato. */}
+          <Form key={server.roles.length} label="Nome del nuovo ruolo" action="Crea ruolo" onSubmit={(name) => createRole(server.id, name, color)} />
+        </div>
+      </div>
+    </Modal>
+  );
+}
+
+export function ChannelAccessDialog({ server, channel, onClose }: { server: Server; channel: Channel; onClose: () => void }) {
+  const users = useData((s) => s.users);
+  const [isPrivate, setPrivate] = useState(!!channel.isPrivate);
+  const [roles, setRoles] = useState(channel.allowedRoleIds ?? []);
+  const [members, setMembers] = useState(channel.allowedUserIds ?? []);
+  const [error, setError] = useState("");
+  const flip = (list: string[], id: string) => (list.includes(id) ? list.filter((x) => x !== id) : [...list, id]);
+  const save = () => setChannelAccess(server.id, channel.id, isPrivate, roles, members).then(onClose, (e) => setError(String(e)));
+  return (
+    <Modal title={`Chi vede ${channel.name}`} onClose={onClose}>
+      <label className="flex items-center gap-2 text-sm">
+        <input type="checkbox" autoFocus checked={isPrivate} onChange={(e) => setPrivate(e.target.checked)} className="accent-violet" />
+        Canale privato
+      </label>
+      {isPrivate && (
+        <div className="max-h-64 space-y-1.5 overflow-y-auto">
+          <p className="text-xs text-zinc-400">Tu lo vedi sempre. Scegli ruoli o persone:</p>
+          {server.roles.map((r) => (
+            <label key={r.id} className="flex items-center gap-2 text-sm">
+              <input type="checkbox" checked={roles.includes(r.id)} onChange={() => setRoles(flip(roles, r.id))} className="accent-violet" />
+              <span className="size-2 rounded-full" style={{ background: r.color }} /> {r.name}
+            </label>
+          ))}
+          {server.memberIds.flatMap((id) => (id !== server.ownerId && users[id]) || []).map((u) => (
+            <label key={u.id} className="flex items-center gap-2 text-sm">
+              <input type="checkbox" checked={members.includes(u.id)} onChange={() => setMembers(flip(members, u.id))} className="accent-violet" />
+              <Avatar user={u} size={20} /> {u.name}
+            </label>
+          ))}
+        </div>
+      )}
+      {error && <p role="alert" className="text-xs text-rose-400">{error}</p>}
+      <button className={primary} onClick={() => void save()}>Salva</button>
     </Modal>
   );
 }

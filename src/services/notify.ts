@@ -9,6 +9,7 @@ let lastSound = 0;
 
 export async function incoming(channelId: string, authorId: string, content: string) {
   const { me } = useData.getState();
+  if (me.status === "dnd") return;
   const dm = channelId.startsWith("dm-");
   const { sound, notify } = alertFor({
     content,

@@ -1,11 +1,13 @@
 import { motion } from "framer-motion";
-import { CornerUpRight, Pencil, Reply, SmilePlus, Trash2 } from "lucide-react";
+import { CornerUpRight, Pencil, Pin, PinOff, Reply, SmilePlus, Trash2 } from "lucide-react";
 import { type KeyboardEvent, useState } from "react";
 import Markdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import { mediaKind, preview as short } from "../services/alerts";
 import { isOurFile } from "../services/files";
 import { mentionPattern, remarkMentions } from "../services/mentions";
+import { can, rolesOf } from "../services/roles";
+import { useCurrent } from "../stores/app";
 import { useData } from "../stores/data";
 import { useMessages } from "../stores/messages";
 import type { Message } from "../types";
@@ -65,6 +67,7 @@ function Content({ text }: { text: string }) {
 function Quote({ message }: { message: Message }) {
   const original = useMessages((s) => s.byChannel[message.channelId]?.find((m) => m.id === message.replyToId));
   const author = useData((s) => (original ? s.users[original.authorId] : undefined));
+  const { server } = useCurrent();
   return (
     <button
       className="mb-0.5 flex max-w-full items-center gap-1.5 text-xs text-zinc-400 hover:text-zinc-100"
@@ -73,7 +76,7 @@ function Quote({ message }: { message: Message }) {
       <CornerUpRight size={12} className="shrink-0" />
       {original ? (
         <>
-          <span className="shrink-0 font-semibold" style={{ color: author?.color }}>{author?.name ?? "Utente"}</span>
+          <span className="shrink-0 font-semibold" style={{ color: (original && rolesOf(server, original.authorId)[0]?.color) ?? author?.color }}>{author?.name ?? "Utente"}</span>
           <span className="truncate">{preview(original.content)}</span>
         </>
       ) : (
@@ -118,6 +121,8 @@ export function MessageRow({ message, grouped }: { message: Message; grouped: bo
   const known = useData((s) => s.users[message.authorId]);
   const author = known ?? { id: message.authorId, name: "Utente", color: "#71717a" };
   const mine = me.id === message.authorId;
+  const { server } = useCurrent();
+  const canPin = message.channelId.startsWith("dm-") || can(server, me.id, "canPin");
   const mentionsMe = !mine && !!me.name && message.content.search(mentionPattern([me.name])!) >= 0;
 
   const save = () => {
@@ -144,10 +149,13 @@ export function MessageRow({ message, grouped }: { message: Message; grouped: bo
         )}
       </div>
       <div className="min-w-0 flex-1">
+        {message.pinned && (
+          <p className="flex items-center gap-1 text-[11px] text-amber-400"><Pin size={11} /> Fissato</p>
+        )}
         {message.replyToId && <Quote message={message} />}
         {!grouped && (
           <p className="flex items-baseline gap-2">
-            <span className="font-semibold" style={{ color: author.color }}>{author.name}</span>
+            <span className="font-semibold" style={{ color: rolesOf(server, author.id)[0]?.color ?? author.color }}>{author.name}</span>
             <time className="text-[11px] text-zinc-500">{time.format(message.createdAt)}</time>
           </p>
         )}
@@ -182,6 +190,11 @@ export function MessageRow({ message, grouped }: { message: Message; grouped: bo
         <div className="glass-raised absolute -top-3 right-4 z-10 flex rounded-lg p-0.5 opacity-0 group-hover:opacity-100 focus-within:opacity-100">
           <EmojiPicker label="Reagisci" icon={<SmilePlus size={14} />} up={false} onPick={(e) => void useMessages.getState().react(message, e, true)} />
           <IconButton label="Rispondi" onClick={() => useMessages.getState().replyTo(message.channelId, message)}><Reply size={14} /></IconButton>
+          {canPin && (
+            <IconButton label={message.pinned ? "Togli dai fissati" : "Fissa messaggio"} onClick={() => void useMessages.getState().pin(message)}>
+              {message.pinned ? <PinOff size={14} /> : <Pin size={14} />}
+            </IconButton>
+          )}
           {mine && <IconButton label="Modifica" onClick={() => setDraft(message.content)}><Pencil size={14} /></IconButton>}
           {mine &&
             (confirming ? (

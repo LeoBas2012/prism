@@ -19,6 +19,7 @@ interface Row {
   created_at: string;
   edited_at: string | null;
   reply_to_id: string | null;
+  is_pinned: boolean;
   message_reactions?: { id: string; user_id: string; emoji: string }[];
 }
 
@@ -30,6 +31,7 @@ const toMessage = (r: Row, channelId: string): Message => ({
   createdAt: Date.parse(r.created_at),
   editedAt: r.edited_at ? Date.parse(r.edited_at) : null,
   replyToId: r.reply_to_id,
+  pinned: r.is_pinned,
   reactions: (r.message_reactions ?? []).map((x) => ({ id: x.id, userId: x.user_id, emoji: x.emoji })),
 });
 
@@ -46,6 +48,7 @@ interface MessageState {
   /** Mette la reazione, o la toglie se c'è già (con `addOnly` non la toglie). */
   react(message: Message, emoji: string, addOnly?: boolean): Promise<void>;
   edit(message: Message, content: string): Promise<void>;
+  pin(message: Message): Promise<void>;
   remove(message: Message): Promise<void>;
 }
 
@@ -97,6 +100,9 @@ export const useMessages = create<MessageState>()((set, get) => {
       if (await write(m.channelId, () => supabase.from(tableOf(m.channelId)).delete().eq("id", m.id).select()))
         await removeFiles(m.content);
     },
+    pin: async (m) => {
+      await write(m.channelId, () => supabase.rpc("set_pinned", { mid: m.id, pinned: !m.pinned, dm: !!peerOf(m.channelId) }));
+    },
     react: async (m, emoji, addOnly) => {
       const me = useData.getState().me.id;
       const mine = m.reactions.find((r) => r.userId === me && r.emoji === emoji);
@@ -110,6 +116,17 @@ export const useMessages = create<MessageState>()((set, get) => {
     },
   };
 });
+
+/** Tutti i fissati della conversazione, anche più vecchi dei messaggi caricati. */
+export async function loadPinned(channelId: string): Promise<Message[]> {
+  const peer = peerOf(channelId);
+  let query = supabase.from(tableOf(channelId)).select("*").eq("is_pinned", true).order("created_at", { ascending: false }).limit(50);
+  if (peer) {
+    const me = useData.getState().me.id;
+    query = query.or(`and(author_id.eq.${me},recipient_id.eq.${peer}),and(author_id.eq.${peer},recipient_id.eq.${me})`);
+  } else query = query.eq("channel_id", channelId);
+  return ((await must(query)) as Row[]).map((r) => toMessage(r, channelId));
+}
 
 /** Ascolta tutto ciò che le policy mi permettono di vedere. */
 export function subscribeRealtime() {

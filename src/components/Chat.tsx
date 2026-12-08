@@ -6,6 +6,7 @@ import type { Channel } from "../types";
 import { Composer } from "./Composer";
 import { IconButton } from "./IconButton";
 import { MessageRow } from "./MessageRow";
+import { Pins } from "./Pins";
 
 const day = new Intl.DateTimeFormat("it-IT", { day: "numeric", month: "long", year: "numeric" });
 const GROUP_MS = 5 * 60_000;
@@ -44,13 +45,14 @@ export function Chat({ channel }: { channel: Channel }) {
       <header className="glass z-10 flex h-13 shrink-0 items-center gap-2 border-x-0 border-t-0 px-4">
         <Icon size={18} className="text-zinc-500" />
         <h2 className="font-display text-sm font-semibold">{channel.name}</h2>
-        {channel.kind !== "dm" && (
-          <span className="ml-auto">
+        <span className="ml-auto flex gap-1">
+          <Pins key={channel.id} channelId={channel.id} />
+          {channel.kind !== "dm" && (
             <IconButton label={showMembers ? "Nascondi membri" : "Mostra membri"} onClick={() => toggle("showMembers")}>
               <Users size={17} />
             </IconButton>
-          </span>
-        )}
+          )}
+        </span>
       </header>
       <div
         ref={feed}

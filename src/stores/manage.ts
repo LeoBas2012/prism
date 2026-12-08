@@ -1,0 +1,55 @@
+import { must, supabase } from "../services/supabase";
+import type { Role, StatusType } from "../types";
+import { serverChannel, useData } from "./data";
+
+/** Dopo una modifica: rilegge i dati e avvisa gli altri membri (chi perde l'accesso non riceve eventi dal database). */
+async function changed(serverId: string) {
+  const channel = serverChannel(serverId);
+  if (channel?.state === "joined") void channel.send({ type: "broadcast", event: "reload", payload: {} });
+  await useData.getState().load();
+}
+
+/** Le policy rifiutano update e delete in silenzio: zero righe è un errore. */
+async function touched(query: PromiseLike<{ data: unknown[] | null; error: { message: string } | null }>) {
+  if ((await must(query))!.length === 0) throw new Error("Operazione non consentita");
+}
+
+export async function createRole(serverId: string, name: string, color: string) {
+  await must(supabase.from("server_roles").insert({ server_id: serverId, name, color }));
+  await changed(serverId);
+}
+
+export async function updateRole(serverId: string, role: Role) {
+  const { id, name, color, canPin, canManageChannels } = role;
+  await touched(supabase.from("server_roles").update({ name, color, can_pin: canPin, can_manage_channels: canManageChannels }).eq("id", id).select());
+  await changed(serverId);
+}
+
+export async function deleteRole(serverId: string, roleId: string) {
+  await touched(supabase.from("server_roles").delete().eq("id", roleId).select());
+  await changed(serverId);
+}
+
+export async function assignRole(serverId: string, userId: string, roleId: string, on: boolean) {
+  await touched(
+    on
+      ? supabase.from("member_roles").insert({ server_id: serverId, user_id: userId, role_id: roleId }).select()
+      : supabase.from("member_roles").delete().eq("user_id", userId).eq("role_id", roleId).select(),
+  );
+  await changed(serverId);
+}
+
+export async function setChannelAccess(serverId: string, channelId: string, isPrivate: boolean, roles: string[], users: string[]) {
+  await must(supabase.rpc("set_channel_access", { cid: channelId, private: isPrivate, roles, users }));
+  await changed(serverId);
+}
+
+export async function reorderChannels(serverId: string, ids: string[]) {
+  await must(supabase.rpc("reorder_channels", { sid: serverId, ids }));
+  await changed(serverId);
+}
+
+export async function updateProfile(patch: { status_type?: StatusType; custom_status?: string; bio?: string }) {
+  await touched(supabase.from("profiles").update(patch).eq("id", useData.getState().me.id).select());
+  await useData.getState().load();
+}

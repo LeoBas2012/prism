@@ -127,6 +127,43 @@ try {
   assert.ok(await join(anna, pair));
   assert.ok(!(await join(estraneo, pair)), "estraneo ascolta un DM");
 
+  // --- Ruoli, canali privati, fissati, stato (0.4.0)
+  const [role] = await rows(anna.c.from("server_roles").insert({ server_id: sid, name: "Staff", color: "#34d399" }).select());
+  await denied(bruno.c.from("server_roles").insert({ server_id: sid, name: "io" }).select(), "membro crea ruoli");
+  await denied(bruno.c.from("member_roles").insert({ server_id: sid, user_id: bruno.id, role_id: role.id }).select(), "mi assegno un ruolo");
+  await denied(bruno.c.from("server_roles").update({ can_pin: true }).eq("id", role.id).select(), "mi do permessi");
+
+  const [secret] = await rows(anna.c.from("channels").insert({ server_id: sid, name: "segreto", kind: "text" }).select());
+  await denied(bruno.c.rpc("set_channel_access", { cid: secret.id, private: false, roles: [], users: [] }), "membro cambia visibilità");
+  await rows(anna.c.rpc("set_channel_access", { cid: secret.id, private: true, roles: [role.id], users: [] }));
+  const [hidden] = await rows(anna.c.from("messages").insert({ channel_id: secret.id, content: "top secret" }).select());
+  await denied(bruno.c.from("channels").select().eq("id", secret.id), "vedo il canale privato");
+  await denied(bruno.c.from("messages").select().eq("channel_id", secret.id), "leggo il canale privato");
+  await denied(bruno.c.from("messages").insert({ channel_id: secret.id, content: "x" }).select(), "scrivo nel privato");
+  await denied(bruno.c.from("message_reactions").insert({ message_id: hidden.id, emoji: "x" }).select(), "reagisco nel privato");
+  await rows(anna.c.from("member_roles").insert({ server_id: sid, user_id: bruno.id, role_id: role.id }).select());
+  assert.equal((await rows(bruno.c.from("messages").select().eq("channel_id", secret.id))).length, 1, "col ruolo leggo");
+
+  await denied(bruno.c.rpc("set_pinned", { mid: hidden.id, pinned: true, dm: false }), "fisso senza permesso");
+  await denied(bruno.c.from("messages").update({ is_pinned: true }).eq("id", hidden.id).select(), "fisso scrivendo la colonna");
+  await denied(bruno.c.rpc("reorder_channels", { sid, ids: [secret.id] }), "riordino senza permesso");
+  await rows(anna.c.from("server_roles").update({ can_pin: true, can_manage_channels: true }).eq("id", role.id).select());
+  await rows(bruno.c.rpc("set_pinned", { mid: hidden.id, pinned: true, dm: false }));
+  const [pinned] = await rows(bruno.c.from("messages").select().eq("id", hidden.id));
+  assert.ok(pinned.is_pinned && pinned.edited_at === null, "fissato, non modificato");
+  await rows(bruno.c.from("channels").insert({ server_id: sid, name: "di-bruno", kind: "text" }).select("id"));
+  await rows(bruno.c.rpc("reorder_channels", { sid, ids: [secret.id, text.id] }));
+  const order = await rows(anna.c.from("channels").select("id").in("id", [text.id, secret.id]).order("position"));
+  assert.equal(order[0].id, secret.id);
+  await rows(anna.c.from("server_roles").delete().eq("id", role.id).select());
+  await denied(bruno.c.from("channels").select().eq("id", secret.id), "ruolo eliminato: il canale resta privato");
+  await denied(estraneo.c.from("server_roles").select(), "estraneo legge i ruoli");
+  await denied(estraneo.c.rpc("set_pinned", { mid: dm.id, pinned: true, dm: true }), "estraneo fissa un DM");
+
+  await rows(bruno.c.from("profiles").update({ status_type: "dnd", bio: "ciao", custom_status: "gioco" }).eq("id", bruno.id).select());
+  await denied(bruno.c.from("profiles").update({ status_type: "boh" }).eq("id", bruno.id).select(), "stato inventato");
+  await denied(anna.c.from("profiles").update({ bio: "x" }).eq("id", bruno.id).select(), "bio altrui");
+
   // --- Gestione server
   await denied(bruno.c.rpc("regenerate_invite", { sid }), "non proprietario rigenera");
   await denied(bruno.c.from("servers").delete().eq("id", sid).select(), "non proprietario elimina");

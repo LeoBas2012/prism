@@ -17,6 +17,8 @@ const home = (contacts: User[]): Server => ({
   inviteCode: "",
   categories: [{ name: "Conversazioni", channels: contacts.map((u) => ({ id: `dm-${u.id}`, name: u.name, kind: "dm" })) }],
   memberIds: [],
+  roles: [],
+  memberRoles: {},
 });
 
 interface DataState {
@@ -35,8 +37,9 @@ interface ServerRow {
   name: string;
   owner_id: string;
   invite_code: string;
-  channels: { id: string; name: string; kind: ChannelKind }[];
+  channels: { id: string; name: string; kind: ChannelKind; is_private: boolean; allowed_role_ids: string[]; allowed_user_ids: string[] }[];
   server_members: { user_id: string }[];
+  server_roles: { id: string; name: string; color: string; can_pin: boolean; can_manage_channels: boolean }[];
 }
 
 // Più eventi ravvicinati avviano più letture: vale solo l'ultima.
@@ -54,22 +57,29 @@ export const useData = create<DataState>()((set) => ({
     try {
       const { data } = await supabase.auth.getSession();
       const myId = data.session!.user.id;
-      const [profiles, rows, dms] = await Promise.all([
+      const [profiles, rows, dms, assigned] = await Promise.all([
         // Le policy restituiscono me, i compagni di server, chi mi ha scritto e gli autori che leggo.
-        must(supabase.from("profiles").select("id, username, color, avatar_url").order("username")),
+        must(supabase.from("profiles").select("id, username, color, avatar_url, status_type, custom_status, bio").order("username")),
         must(
           supabase
             .from("servers")
-            .select("id, name, owner_id, invite_code, channels(id, name, kind), server_members(user_id)")
+            .select(
+              "id, name, owner_id, invite_code, channels(id, name, kind, is_private, allowed_role_ids, allowed_user_ids), server_members(user_id), server_roles(id, name, color, can_pin, can_manage_channels)",
+            )
             .order("created_at")
-            .order("created_at", { referencedTable: "channels" }),
+            .order("position", { referencedTable: "channels" })
+            .order("created_at", { referencedTable: "server_roles" }),
         ),
         // shortcut: contatti dagli ultimi 1000 DM; servirà una vista se non bastano.
         must(supabase.from("direct_messages").select("author_id, recipient_id").order("created_at", { ascending: false }).limit(1000)),
+        must(supabase.from("member_roles").select("server_id, user_id, role_id")),
       ]);
       if (seq !== latest) return;
       const users: Record<string, User> = Object.fromEntries(
-        profiles.map((p) => [p.id, { id: p.id, name: p.username, color: p.color, avatar: p.avatar_url }]),
+        profiles.map((p) => [
+          p.id,
+          { id: p.id, name: p.username, color: p.color, avatar: p.avatar_url, status: p.status_type, customStatus: p.custom_status, bio: p.bio },
+        ]),
       );
       const servers: Server[] = (rows as ServerRow[]).map((s) => ({
         id: s.id,
@@ -82,14 +92,24 @@ export const useData = create<DataState>()((set) => ({
             ["Canali testuali", "text"],
             ["Canali vocali", "voice"],
           ] as const
-        ).map(([name, kind]) => ({ name, channels: s.channels.filter((c): c is Channel => c.kind === kind) })),
+        ).map(([name, kind]) => ({
+          name,
+          channels: s.channels
+            .filter((c) => c.kind === kind)
+            .map((c): Channel => ({ id: c.id, name: c.name, kind: c.kind, isPrivate: c.is_private, allowedRoleIds: c.allowed_role_ids, allowedUserIds: c.allowed_user_ids })),
+        })),
         memberIds: s.server_members.map((m) => m.user_id),
+        roles: s.server_roles.map((r) => ({ id: r.id, name: r.name, color: r.color, canPin: r.can_pin, canManageChannels: r.can_manage_channels })),
+        memberRoles: assigned
+          .filter((a) => a.server_id === s.id)
+          .reduce<Record<string, string[]>>((all, a) => ({ ...all, [a.user_id]: [...(all[a.user_id] ?? []), a.role_id] }), {}),
       }));
       // Contatti: compagni di server e chi ha già una conversazione con me.
       const known = new Set([...servers.flatMap((s) => s.memberIds), ...dms.flatMap((d) => [d.author_id, d.recipient_id])]);
       const contacts = Object.values(users).filter((u) => u.id !== myId && known.has(u.id));
       set({ me: users[myId]!, users, servers: [home(contacts), ...servers], error: null });
       trackPresence(myId, servers.map((s) => s.id));
+      announceAll();
     } catch (e) {
       if (seq === latest) set({ error: String(e) });
     }
@@ -107,7 +127,18 @@ let myVoice: string | null = null;
 function announce(serverId: string, channel: RealtimeChannel) {
   const server = useData.getState().servers.find((s) => s.id === serverId);
   const here = server?.categories.some((c) => c.channels.some((ch) => ch.id === myVoice));
-  void channel.track({ voice: here ? myVoice : null });
+  // Invisibile: non mi annuncio, salvo in vocale dove gli altri devono sapere chi c'è.
+  if (useData.getState().me.status === "invisible" && !here) void channel.untrack();
+  else void channel.track({ voice: here ? myVoice : null });
+}
+
+// Ci si riannuncia solo se cambia la visibilità: di qui passa ogni ricarica.
+let hidden = false;
+function announceAll() {
+  const next = useData.getState().me.status === "invisible";
+  if (next === hidden) return;
+  hidden = next;
+  for (const [id, channel] of presence) if (channel.state === "joined") announce(id, channel);
 }
 
 export function setVoiceChannel(channelId: string | null) {
@@ -133,6 +164,7 @@ function trackPresence(myId: string, serverIds: string[]) {
     presence.set(id, channel);
     channel
       .on("presence", { event: "sync" }, update)
+      .on("broadcast", { event: "reload" }, () => void useData.getState().load())
       .on("broadcast", { event: "typing" }, ({ payload }) => receiveTyping(payload.channelId, payload.userId))
       .subscribe((status) => {
         if (status === "SUBSCRIBED") announce(id, channel);

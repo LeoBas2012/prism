@@ -26,7 +26,7 @@ export function useSendTyping(channelId: string): () => void {
   }, [channelId, myId, peer]);
 
   return () => {
-    if (Date.now() - last.current < 2000) return;
+    if (Date.now() - last.current < 2000 || useData.getState().me.status === "invisible") return;
     const server = servers.find((s) => channelsOf(s).some((c) => c.id === channelId));
     const target = peer ? dm.current : server && serverChannel(server.id);
     if (target?.state !== "joined") return;

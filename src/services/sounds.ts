@@ -1,4 +1,5 @@
 import { useApp } from "../stores/app";
+import { useData } from "../stores/data";
 
 // Note in Hz, suonate in sequenza: salgono quando qualcosa si accende, scendono quando si spegne.
 const SOUNDS = {
@@ -16,7 +17,7 @@ let sink = "";
 
 export function play(name: keyof typeof SOUNDS) {
   const { sounds, speakerId } = useApp.getState();
-  if (!sounds) return;
+  if (!sounds || useData.getState().me.status === "dnd") return;
   const ctx = (context ??= new AudioContext() as NonNullable<typeof context>);
   if (sink !== speakerId) {
     sink = speakerId;
