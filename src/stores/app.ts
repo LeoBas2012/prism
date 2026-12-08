@@ -1,6 +1,7 @@
 import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
 import { api } from "../services/api";
+import { DEFAULT_LOOK, type Look } from "../services/look";
 import type { Accent, Background } from "../services/theme";
 import type { Channel, Server } from "../types";
 import { HOME, useData } from "./data";
@@ -15,8 +16,12 @@ interface AppState {
   ambientGlow: boolean;
   paletteOpen: boolean;
   accent: Accent;
+  /** Tutto il resto della personalizzazione. */
+  look: Look;
+  /** Suoni scelti dall'utente (data URL), salvati a parte come lo sfondo. */
+  customSounds: Partial<Record<"message" | "ring", string>>;
   shareQuality: "720" | "1080" | "1080p60";
-  background: Background | "image";
+  background: Background | "image" | "custom";
   /** Immagine di sfondo (data URL). Salvata a parte: è grande e non va riscritta a ogni modifica. */
   wallpaper: string;
   /** Intensità dell'effetto vetro, 0-100. */
@@ -51,6 +56,8 @@ export const useApp = create<AppState>()(
       ambientGlow: true,
       paletteOpen: false,
       accent: "violet",
+      look: DEFAULT_LOOK,
+      customSounds: {},
       shareQuality: "720",
       background: "none",
       wallpaper: "",
@@ -72,7 +79,7 @@ export const useApp = create<AppState>()(
     {
       name: "prism.settings",
       storage: createJSONStorage(() => ({ getItem: api.getKv, setItem: api.setKv, removeItem: async () => {} })),
-      partialize: ({ serverId, lastChannel, showMembers, muted, deafened, sounds, ambientGlow, micId, speakerId, volumes, voiceMode, pttKey, noiseSuppression, echoCancellation, overlay, accent, background, glass, shareQuality }) => ({
+      partialize: ({ serverId, lastChannel, showMembers, muted, deafened, sounds, ambientGlow, micId, speakerId, volumes, voiceMode, pttKey, noiseSuppression, echoCancellation, overlay, accent, background, glass, shareQuality, look }) => ({
         serverId,
         lastChannel,
         showMembers,
@@ -92,11 +99,33 @@ export const useApp = create<AppState>()(
         background,
         glass,
         shareQuality,
+        look,
       }),
       skipHydration: true,
+      // Le impostazioni salvate da versioni vecchie non hanno le voci nuove.
+      merge: (saved, current) => ({ ...current, ...(saved as object), look: { ...current.look, ...(saved as Partial<AppState> | undefined)?.look } }),
     },
   ),
 );
+
+export const setLook = (patch: Partial<Look>) => useApp.setState((s) => ({ look: { ...s.look, ...patch } }));
+
+/** Torna tutto com'era, tranne suoni e scorciatoie. */
+export const resetLook = () =>
+  useApp.setState((s) => {
+    const { volume, wave, muted, muteKey, deafenKey, overlayKey } = s.look;
+    return { accent: "violet", glass: 50, background: "none", ambientGlow: true, look: { ...DEFAULT_LOOK, volume, wave, muted, muteKey, deafenKey, overlayKey } };
+  });
+
+const soundKey = (name: "message" | "ring") => `prism.sound.${name}`;
+export async function setCustomSound(name: "message" | "ring", data: string) {
+  await api.setKv(soundKey(name), data);
+  useApp.setState((s) => ({ customSounds: { ...s.customSounds, [name]: data } }));
+}
+export async function loadCustomSounds() {
+  const [message, ring] = await Promise.all([api.getKv(soundKey("message")), api.getKv(soundKey("ring"))]);
+  useApp.setState({ customSounds: { message: message ?? "", ring: ring ?? "" } });
+}
 
 const WALLPAPER = "prism.wallpaper";
 export const loadWallpaper = async () => useApp.setState({ wallpaper: (await api.getKv(WALLPAPER)) ?? "" });

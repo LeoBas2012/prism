@@ -13,6 +13,7 @@ import { ProfileHeader } from "./ProfileHeader";
 
 export function MemberList() {
   const { server } = useCurrent();
+  const mirrored = useApp((s) => s.look.sidebarRight);
   const { users, online, me } = useData();
   const [selected, setCard] = useState<{ id: string; top: number } | null>(null);
   const [error, setError] = useState("");
@@ -64,13 +65,13 @@ export function MemberList() {
             >
               <motion.div
                 key={card.user.id}
-                initial={{ opacity: 0, x: 30, rotateY: -35, scale: 0.9 }}
+                initial={{ opacity: 0, x: mirrored ? -30 : 30, rotateY: mirrored ? 35 : -35, scale: 0.9 }}
                 animate={{ opacity: 1, x: 0, rotateY: 0, scale: 1 }}
                 transition={{ type: "spring", stiffness: 260, damping: 22 }}
                 onClick={(e) => e.stopPropagation()}
-                style={{ top: card.top, transformPerspective: 900, transformOrigin: "right center" }}
-                className="glass-raised fixed right-60 max-h-[29rem] w-60 overflow-x-hidden overflow-y-auto rounded-2xl p-4">
-                <ProfileHeader key={card.user.id} user={card.user} username={users[card.user.id]!.name} />
+                style={{ top: card.top, transformPerspective: 900, transformOrigin: mirrored ? "left center" : "right center" }}
+                className={`glass-raised fixed ${mirrored ? "left-60" : "right-60"} max-h-[29rem] w-60 overflow-x-hidden overflow-y-auto rounded-2xl p-4`}>
+                <ProfileHeader user={card.user} username={users[card.user.id]!.name} />
                 <p className="text-xs text-zinc-400">
                   {card.user.id === server.ownerId ? "Proprietario" : "Membro"} · {STATUS[statusOf(card.user, online.has(card.user.id))].label}
                 </p>
@@ -106,7 +107,6 @@ export function MemberList() {
                 )}
                 {server.ownerId === me.id && card.user.id !== me.id && (
                   <DangerButton
-                    key={card.user.id}
                     label="Espelli"
                     confirm="Confermi? Rigenera poi il codice invito"
                     action={async () => {

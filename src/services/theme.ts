@@ -7,8 +7,11 @@ export const ACCENTS = {
 export type Accent = keyof typeof ACCENTS;
 
 /** `glass`: 0 = pannelli pieni, 50 = come sempre, 100 = il più trasparente e sfocato. */
-export function applyTheme(accent: Accent, glass: number) {
-  const { color, strong } = ACCENTS[accent] ?? ACCENTS.violet;
+export function applyTheme(accent: Accent, glass: number, custom = "") {
+  // Con un colore proprio la variante dei pulsanti è più scura: il testo bianco si legge.
+  const { color, strong } = /^#[0-9a-f]{6}$/i.test(custom)
+    ? { color: custom, strong: `color-mix(in srgb, ${custom} 65%, black)` }
+    : (ACCENTS[accent] ?? ACCENTS.violet);
   const style = document.documentElement.style;
   style.setProperty("--color-violet", color);
   style.setProperty("--color-indigo", strong);
@@ -28,9 +31,15 @@ export const BACKGROUNDS = {
 };
 export type Background = keyof typeof BACKGROUNDS;
 
-export function applyBackground(background: Background | "image", image: string) {
+export function applyBackground(background: Background | "image" | "custom", image: string, from: string, to: string) {
   // Sull'immagine un velo scuro: anche una foto chiara deve lasciar leggere.
-  const css = background === "image" ? image && `linear-gradient(rgb(9 9 11 / 0.68) 0 0), url("${image}") center / cover` : BACKGROUNDS[background]?.css;
+  const dim = (color: string) => `color-mix(in srgb, ${color} 55%, #09090b)`;
+  const css =
+    background === "image"
+      ? image && `linear-gradient(rgb(9 9 11 / 0.68) 0 0), url("${image}") center / cover`
+      : background === "custom"
+        ? `linear-gradient(135deg, ${dim(from)}, ${dim(to)})`
+        : BACKGROUNDS[background]?.css;
   document.documentElement.style.setProperty("--wallpaper", css || "none");
 }
 

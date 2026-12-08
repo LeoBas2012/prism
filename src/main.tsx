@@ -17,15 +17,19 @@ async function start() {
     const { Overlay } = await import("./components/Overlay");
     return root.render(<Overlay />);
   }
-  const [{ App }, { useApp, loadWallpaper }, { applyTheme, applyBackground }] = await Promise.all([import("./App"), import("./stores/app"), import("./services/theme"), import("./services/ingame")]);
+  const [{ App }, { useApp, loadWallpaper, loadCustomSounds }, { applyTheme, applyBackground }, { applyLook }] = await Promise.all([import("./App"), import("./stores/app"), import("./services/theme"), import("./services/look"), import("./services/ingame")]);
   useApp.subscribe((s, prev) => {
-    applyTheme(s.accent, s.glass);
-    if (s.background !== prev.background || s.wallpaper !== prev.wallpaper) applyBackground(s.background, s.wallpaper);
+    applyTheme(s.accent, s.glass, s.look.customAccent);
+    if (s.look !== prev.look) applyLook(s.look);
+    const { gradientFrom: from, gradientTo: to } = s.look;
+    if (s.background !== prev.background || s.wallpaper !== prev.wallpaper || from !== prev.look.gradientFrom || to !== prev.look.gradientTo)
+      applyBackground(s.background, s.wallpaper, from, to);
   });
   // Prima le impostazioni locali, poi la UI.
   await useApp.persist.rehydrate();
   // Senza immagine l'app si apre lo stesso.
   await loadWallpaper().catch(() => {});
+  await loadCustomSounds().catch(() => {});
   root.render(
     <StrictMode>
       <App />

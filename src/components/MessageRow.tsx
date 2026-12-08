@@ -185,28 +185,28 @@ export function MessageRow({ message, grouped }: { message: Message; grouped: bo
     >
       <div className="w-10 shrink-0">
         {grouped ? (
-          <time className="invisible text-[10px] text-zinc-500 group-hover:visible">{time.format(message.createdAt)}</time>
+          <time className="invisible text-[0.625rem] text-zinc-500 group-hover:visible">{time.format(message.createdAt)}</time>
         ) : (
           <Avatar user={author} size={40} />
         )}
       </div>
       <div className="min-w-0 flex-1">
         {message.pinned && (
-          <p className="flex items-center gap-1 text-[11px] text-amber-400"><Pin size={11} /> Fissato</p>
+          <p className="flex items-center gap-1 text-[0.6875rem] text-amber-400"><Pin size={11} /> Fissato</p>
         )}
         {message.replyToId && <Quote message={message} />}
         {!grouped && (
           <p className="flex items-baseline gap-2">
             <span className="font-semibold" style={{ color: rolesOf(server, author.id)[0]?.color ?? author.color }}>{author.name}</span>
             <Badge user={author} />
-            {message.botName && <span className="rounded bg-sky-500/25 px-1 text-[10px] font-bold text-sky-200">BOT</span>}
-            <time className="text-[11px] text-zinc-500">{time.format(message.createdAt)}</time>
+            {message.botName && <span className="rounded bg-sky-500/25 px-1 text-[0.625rem] font-bold text-sky-200">BOT</span>}
+            <time className="text-[0.6875rem] text-zinc-500">{time.format(message.createdAt)}</time>
           </p>
         )}
         {draft === null ? (
-          <div className="markdown text-[15px] leading-relaxed">
+          <div className="markdown text-[0.9375rem] leading-relaxed">
             <Content text={message.content} />
-            {message.editedAt !== null && <span className="text-[10px] text-zinc-500">(modificato)</span>}
+            {message.editedAt !== null && <span className="text-[0.625rem] text-zinc-500">(modificato)</span>}
           </div>
         ) : (
           <div>
@@ -223,9 +223,9 @@ export function MessageRow({ message, grouped }: { message: Message; grouped: bo
                   save();
                 }
               }}
-              className="glass-raised field-sizing-content w-full resize-none rounded-lg px-3 py-2 text-[15px] outline-none"
+              className="glass-raised field-sizing-content w-full resize-none rounded-lg px-3 py-2 text-[0.9375rem] outline-none"
             />
-            <p className="text-[11px] text-zinc-500">Invio per salvare, Esc per annullare</p>
+            <p className="text-[0.6875rem] text-zinc-500">Invio per salvare, Esc per annullare</p>
           </div>
         )}
         <Reactions message={message} />

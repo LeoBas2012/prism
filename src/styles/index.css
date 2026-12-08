@@ -26,14 +26,14 @@ html[data-overlay] body { background: transparent; }
 html[data-native] body { background: color-mix(in srgb, var(--color-void) calc(100% - 18% * var(--glass, 1)), transparent); }
 
 @utility glass {
-  background: rgb(18 18 21 / calc(0.95 - 0.35 * var(--glass, 1)));
+  background: color-mix(in srgb, var(--color-slab) calc(95% - 35% * var(--glass, 1)), transparent);
   backdrop-filter: blur(calc(24px * var(--glass, 1))) saturate(140%);
   border: 1px solid rgb(255 255 255 / 0.08);
   border-top-color: rgb(255 255 255 / 0.18);
 }
 
 @utility glass-raised {
-  background: rgb(39 39 46 / calc(0.9 - 0.35 * var(--glass, 1)));
+  background: color-mix(in srgb, color-mix(in srgb, var(--color-slab), white 11%) calc(90% - 35% * var(--glass, 1)), transparent);
   backdrop-filter: blur(calc(12px * var(--glass, 1))) saturate(160%);
   border: 1px solid rgb(255 255 255 / 0.1);
   border-top-color: rgb(255 255 255 / 0.22);
@@ -109,3 +109,10 @@ html[data-native] body { background: color-mix(in srgb, var(--color-void) calc(1
 .markdown .spoiler { background: #3f3f46; border-radius: 4px; padding: 0 0.15rem; cursor: pointer; }
 .markdown .spoiler > * { visibility: hidden; }
 .markdown a { color: var(--color-cyan); text-decoration: underline; }
+
+/* Personalizzazione */
+html[data-density="compact"] li[id^="msg-"] { margin-top: 0.15rem; padding-block: 0; }
+html[data-density="compact"] .markdown { line-height: 1.35; }
+html[data-avatar="square"] .avatar > span:first-child, html[data-avatar="square"] .avatar img { border-radius: 28%; }
+html[data-avatar="square"] .avatar .deco { animation: none; border-radius: 32%; padding: 3px; mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); }
+html[data-motion="off"] *, html[data-motion="off"] *::before, html[data-motion="off"] *::after { animation: none !important; transition: none !important; }

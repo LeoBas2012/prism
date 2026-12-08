@@ -87,7 +87,7 @@ function Panel({ onPick }: { onPick: (markdown: string) => void }) {
         ))}
         {!online && mine.length === 0 && <span className="col-span-3 text-xs text-zinc-400">Nessuno sticker: si aggiungono dalle opzioni del server.</span>}
       </span>
-      {online && KEY && <span className="block text-right text-[10px] text-zinc-500">Powered by GIPHY</span>}
+      {online && KEY && <span className="block text-right text-[0.625rem] text-zinc-500">Powered by GIPHY</span>}
     </span>
   );
 }

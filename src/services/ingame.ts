@@ -8,8 +8,6 @@ import { useData } from "../stores/data";
 import { useVoice } from "../stores/voice";
 import { asMember } from "./roles";
 
-export const MUTE_KEY = "Ctrl+Shift+KeyM";
-export const OVERLAY_KEY = "Ctrl+Shift+KeyO";
 export const OVERLAY = "voice-overlay";
 
 let unlocked = false;
@@ -23,8 +21,10 @@ async function shortcuts(ptt: string | null, active: boolean) {
     register(key, (e) => run(e.state === "Pressed")).catch(() =>
       useVoice.setState({ error: `Scorciatoia ${key} non disponibile: la usa un altro programma.` }),
     );
-  await bind(MUTE_KEY, (down) => down && useApp.getState().toggle("muted"));
-  await bind(OVERLAY_KEY, (down) => {
+  const { muteKey, deafenKey, overlayKey } = useApp.getState().look;
+  await bind(muteKey, (down) => down && useApp.getState().toggle("muted"));
+  await bind(deafenKey, (down) => down && useApp.getState().toggle("deafened"));
+  await bind(overlayKey, (down) => {
     if (!down) return;
     unlocked = !unlocked;
     void overlay();
@@ -46,6 +46,7 @@ async function overlay() {
   await emitTo(OVERLAY, "overlay-state", {
     unlocked,
     accent: useApp.getState().accent,
+    customAccent: useApp.getState().look.customAccent,
     people: people.map((id) => ({
       id,
       user: server && users[id] ? asMember(server, users[id]) : (users[id] ?? { id, name: "Utente", color: "#71717a" }),
@@ -64,7 +65,8 @@ function sync() {
   const { connected } = useVoice.getState();
   const { voiceMode, pttKey } = useApp.getState();
   const ptt = voiceMode === "ptt" ? pttKey : null;
-  const next = `${connected}|${ptt}`;
+  const { muteKey, deafenKey, overlayKey } = useApp.getState().look;
+  const next = `${connected}|${ptt}|${muteKey}|${deafenKey}|${overlayKey}`;
   if (next !== wanted) {
     wanted = next;
     useVoice.setState({ talking: false });
@@ -81,7 +83,7 @@ if (isTauri()) {
     if (s.connected !== prev.connected || s.people !== prev.people || s.speaking !== prev.speaking || s.silent !== prev.silent) sync();
   });
   useApp.subscribe((s, prev) => {
-    if (s.voiceMode !== prev.voiceMode || s.pttKey !== prev.pttKey || s.overlay !== prev.overlay || s.accent !== prev.accent) sync();
+    if (s.voiceMode !== prev.voiceMode || s.pttKey !== prev.pttKey || s.overlay !== prev.overlay || s.accent !== prev.accent || s.look !== prev.look) sync();
   });
   void listen("overlay-ready", () => void overlay());
 }

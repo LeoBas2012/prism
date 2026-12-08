@@ -55,7 +55,7 @@ export function AssetsDialog({ server, onClose }: { server: Server; onClose: () 
             ) : (
               <img src={a.url} alt="" className={kind === "emoji" ? "size-8 object-contain" : "size-14 object-contain"} />
             )}
-            <span className="w-full truncate text-center text-[11px] text-zinc-400">{a.name}</span>
+            <span className="w-full truncate text-center text-[0.6875rem] text-zinc-400">{a.name}</span>
             {manage && (
               <button aria-label={`Elimina ${a.name}`} onClick={() => removeAsset(current.id, a.id).catch(fail)} className="absolute top-0.5 right-0.5 text-zinc-500 opacity-0 group-hover:opacity-100 hover:text-rose-400 focus:opacity-100">
                 <Trash2 size={12} />

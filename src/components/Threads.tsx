@@ -22,7 +22,7 @@ function ThreadList({ list, onOpen }: { list: Channel[]; onOpen: (id: string) =>
             <MessagesSquare size={15} className="shrink-0 text-zinc-500" />
             <span className="min-w-0 flex-1">
               <span className="block truncate">{t.name}</span>
-              {t.createdBy && users[t.createdBy] && <span className="block text-[11px] text-zinc-500">di {users[t.createdBy]!.name}</span>}
+              {t.createdBy && users[t.createdBy] && <span className="block text-[0.6875rem] text-zinc-500">di {users[t.createdBy]!.name}</span>}
             </span>
             {unread[t.id] && <span aria-label="Non letto" className="size-2 shrink-0 rounded-full bg-violet" />}
           </button>

@@ -185,7 +185,7 @@ export function Composer({ channelId, label }: { channelId: string; label: strin
                 void send();
               }
             }}
-            className="field-sizing-content max-h-40 flex-1 resize-none self-center bg-transparent text-[15px] outline-none! placeholder:text-zinc-500"
+            className="field-sizing-content max-h-40 flex-1 resize-none self-center bg-transparent text-[0.9375rem] outline-none! placeholder:text-zinc-500"
           />
           <EmojiPicker
             label="Emoji"

@@ -1,9 +1,10 @@
 import { useState } from "react";
 import { ACCENTS, type Accent, BACKGROUNDS, type Background, shrinkImage } from "../services/theme";
-import { setWallpaper, useApp } from "../stores/app";
+import { setLook, setWallpaper, useApp } from "../stores/app";
 
 export function Appearance() {
-  const { accent, glass, background, wallpaper, ambientGlow, toggle } = useApp();
+  const { accent, glass, background, wallpaper, ambientGlow, toggle, look } = useApp();
+  const swatch = "h-6 w-8 cursor-pointer rounded border-0 bg-transparent p-0";
   const [error, setError] = useState("");
   const choice = (selected: boolean) => `rounded-lg border py-1.5 text-xs ${selected ? "border-white" : "border-white/10 hover:border-white/40"}`;
   const pick = async (file: File) => {
@@ -23,14 +24,29 @@ export function Appearance() {
             <button
               key={key}
               role="radio"
-              aria-checked={key === accent}
+              aria-checked={key === accent && !look.customAccent}
               aria-label={ACCENTS[key].label}
               title={ACCENTS[key].label}
-              onClick={() => useApp.setState({ accent: key })}
-              className={`size-5 rounded-full ${key === accent ? "ring-2 ring-white" : ""}`}
+              onClick={() => {
+                useApp.setState({ accent: key });
+                setLook({ customAccent: "" });
+              }}
+              className={`size-5 rounded-full ${key === accent && !look.customAccent ? "ring-2 ring-white" : ""}`}
               style={{ background: ACCENTS[key].color }}
             />
           ))}
+          <input type="color" aria-label="Un colore tuo" title="Un colore tuo" value={look.customAccent || ACCENTS[accent].color} onChange={(e) => setLook({ customAccent: e.target.value })} className={swatch} />
+        </span>
+      </div>
+      <div className="mb-3 flex items-center justify-between text-sm">
+        Tinta dei pannelli
+        <span className="flex items-center gap-2">
+          {look.tint && (
+            <button onClick={() => setLook({ tint: "" })} className="text-xs text-zinc-400 hover:text-white">
+              Togli
+            </button>
+          )}
+          <input type="color" aria-label="Tinta dei pannelli" value={look.tint || "#3f3f46"} onChange={(e) => setLook({ tint: e.target.value })} className={swatch} />
         </span>
       </div>
       <p className="mb-1 text-sm">Sfondo</p>
@@ -58,6 +74,24 @@ export function Appearance() {
             La mia immagine
           </button>
         )}
+      </div>
+      <div className="mb-2 flex items-center justify-between text-sm">
+        Gradiente tuo
+        <span className="flex gap-2">
+          {(["gradientFrom", "gradientTo"] as const).map((k, i) => (
+            <input
+              key={k}
+              type="color"
+              aria-label={`Colore ${i + 1} del gradiente`}
+              value={look[k]}
+              onChange={(e) => {
+                setLook({ [k]: e.target.value });
+                useApp.setState({ background: "custom" });
+              }}
+              className={swatch}
+            />
+          ))}
+        </span>
       </div>
       <label className="mb-3 block cursor-pointer text-xs text-zinc-400 focus-within:text-white hover:text-white">
         Scegli un’immagine dal PC…

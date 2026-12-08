@@ -17,14 +17,14 @@ export function Titlebar() {
     <header data-tauri-drag-region className="glass relative z-30 flex h-10 shrink-0 items-center border-x-0 border-t-0 pl-3">
       <div className="pointer-events-none flex flex-1 items-center gap-2">
         <PrismLogo size={18} />
-        <span className="font-display text-[13px] font-semibold tracking-wide">Prism</span>
+        <span className="font-display text-[0.8125rem] font-semibold tracking-wide">Prism</span>
       </div>
       <button
         onClick={() => toggle("paletteOpen")}
         className="glass-raised flex h-6 w-72 items-center gap-2 rounded-md px-2 text-xs text-zinc-400 hover:text-zinc-100"
       >
         <Search size={12} /> Cerca o salta a…
-        <kbd className="ml-auto font-sans text-[10px]">Ctrl K</kbd>
+        <kbd className="ml-auto font-sans text-[0.625rem]">Ctrl K</kbd>
       </button>
       <div data-tauri-drag-region className="flex h-full flex-1 justify-end">
         <UpdateButton />

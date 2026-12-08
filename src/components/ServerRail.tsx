@@ -41,7 +41,7 @@ export function ServerRail() {
                 {server.id === HOME ? <PrismLogo size={28} /> : server.name.split(/\s+/).map((w) => w[0]).join("").slice(0, 3)}
               </motion.button>
               {mentions > 0 && (
-                <span role="img" aria-label={`${mentions} menzioni`} className="pointer-events-none absolute right-2 bottom-0 grid h-4 min-w-4 place-items-center rounded-full bg-rose-600 px-1 text-[10px] font-bold">
+                <span role="img" aria-label={`${mentions} menzioni`} className="pointer-events-none absolute right-2 bottom-0 grid h-4 min-w-4 place-items-center rounded-full bg-rose-600 px-1 text-[0.625rem] font-bold">
                   {mentions > 99 ? "99+" : mentions}
                 </span>
               )}

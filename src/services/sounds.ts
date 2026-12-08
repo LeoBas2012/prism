@@ -17,9 +17,26 @@ const SOUNDS = {
 let context: (AudioContext & { setSinkId?(id: string): Promise<void> }) | undefined;
 let sink = "";
 
+const groupOf = (name: keyof typeof SOUNDS) => (name === "message" ? "message" : name === "ring" || name === "calling" ? "call" : "voice");
+let ringing: HTMLAudioElement | null = null;
+
+export function stopRing() {
+  ringing?.pause();
+}
+
 export function play(name: keyof typeof SOUNDS) {
-  const { sounds, speakerId } = useApp.getState();
-  if (!sounds || useData.getState().me.status === "dnd") return;
+  const { sounds, speakerId, look, customSounds } = useApp.getState();
+  if (!sounds || look.muted.includes(groupOf(name)) || useData.getState().me.status === "dnd") return;
+  const own = name === "message" || name === "ring" ? customSounds[name] : "";
+  if (own) {
+    // Una suoneria lunga non si sovrappone a se stessa.
+    if (name === "ring" && ringing && !ringing.paused) return;
+    const audio = new Audio(own);
+    if (name === "ring") ringing = audio;
+    audio.volume = look.volume / 100;
+    void (speakerId ? audio.setSinkId(speakerId).catch(() => {}) : Promise.resolve()).then(() => audio.play()).catch(() => {});
+    return;
+  }
   const ctx = (context ??= new AudioContext() as NonNullable<typeof context>);
   if (sink !== speakerId) {
     sink = speakerId;
@@ -28,10 +45,12 @@ export function play(name: keyof typeof SOUNDS) {
   void ctx.resume();
   SOUNDS[name].forEach((hz, i) => {
     const at = ctx.currentTime + i * 0.07;
-    const osc = new OscillatorNode(ctx, { frequency: hz });
+    const osc = new OscillatorNode(ctx, { frequency: hz, type: look.wave });
     const gain = new GainNode(ctx, { gain: 0 });
     gain.gain.setValueAtTime(0, at);
-    gain.gain.linearRampToValueAtTime(0.08, at + 0.01);
+    // Le onde quadra e a sega suonano più forte a parità di volume.
+    const peak = (0.08 * look.volume) / 50 / (look.wave === "square" || look.wave === "sawtooth" ? 2.5 : 1);
+    gain.gain.linearRampToValueAtTime(peak, at + 0.01);
     gain.gain.exponentialRampToValueAtTime(0.001, at + 0.12);
     osc.connect(gain).connect(ctx.destination);
     osc.start(at);

@@ -45,6 +45,7 @@ function useSignedIn() {
 function Workspace() {
   const { server, channel } = useCurrent();
   const showMembers = useApp((s) => s.showMembers);
+  const mirrored = useApp((s) => s.look.sidebarRight);
   const ready = useData((s) => s.me.id !== "");
   const error = useData((s) => s.error);
   const call = useCalls((s) => s.call);
@@ -52,7 +53,7 @@ function Workspace() {
   if (!ready) return <p className="m-auto text-sm text-zinc-400">{error ?? "Caricamento…"}</p>;
 
   return (
-    <div className="flex min-h-0 flex-1">
+    <div className={`flex min-h-0 flex-1 ${mirrored ? "flex-row-reverse" : ""}`}>
       <ServerRail />
       <Sidebar />
       {!channel ? (
@@ -80,8 +81,9 @@ function Workspace() {
 export function App() {
   const signedIn = useSignedIn();
   const glow = useApp((s) => s.ambientGlow);
+  const animations = useApp((s) => s.look.animations);
   return (
-    <MotionConfig reducedMotion="user">
+    <MotionConfig reducedMotion={animations ? "user" : "always"}>
       <div className="wallpaper" aria-hidden />
       {glow && <div className="ambient" aria-hidden />}
       <div className="relative flex h-full flex-col">

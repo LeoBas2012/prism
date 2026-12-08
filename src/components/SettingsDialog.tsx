@@ -1,26 +1,13 @@
-import { Bell, LogOut, Mic, Palette, User, Users, X } from "lucide-react";
+import { Bell, Keyboard, LogOut, Mic, Palette, SlidersHorizontal, User, Users, X } from "lucide-react";
 import { type ReactNode, useState } from "react";
 import { supabase } from "../services/supabase";
-import { useApp } from "../stores/app";
 import { Appearance } from "./Appearance";
+import { InterfaceSettings, ShortcutSettings, SoundSettings } from "./Customize";
 import { DeviceSelect } from "./DeviceSelect";
 import { Modal } from "./Dialogs";
 import { IconButton } from "./IconButton";
 import { ProfileSettings, ServerProfileSettings } from "./ProfileSettings";
 import { VoiceSettings } from "./VoiceSettings";
-
-function Notifications() {
-  const { sounds, toggle } = useApp();
-  return (
-    <>
-      <label className="mb-2 flex items-center justify-between text-sm">
-        Suoni
-        <input type="checkbox" checked={sounds} onChange={() => toggle("sounds")} className="accent-violet" />
-      </label>
-      <p className="text-[11px] text-zinc-500">Con lo stato "Non disturbare" non arrivano né suoni né notifiche.</p>
-    </>
-  );
-}
 
 const SECTIONS: { name: string; icon: typeof User; content: () => ReactNode }[] = [
   { name: "Profilo", icon: User, content: () => <ProfileSettings /> },
@@ -37,7 +24,9 @@ const SECTIONS: { name: string; icon: typeof User; content: () => ReactNode }[] 
     ),
   },
   { name: "Aspetto", icon: Palette, content: () => <Appearance /> },
-  { name: "Notifiche", icon: Bell, content: () => <Notifications /> },
+  { name: "Interfaccia", icon: SlidersHorizontal, content: () => <InterfaceSettings /> },
+  { name: "Suoni e notifiche", icon: Bell, content: () => <SoundSettings /> },
+  { name: "Scorciatoie", icon: Keyboard, content: () => <ShortcutSettings /> },
 ];
 
 export function SettingsDialog({ onClose }: { onClose: () => void }) {

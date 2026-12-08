@@ -43,7 +43,7 @@
       }
     ],
     "security": {
-      "csp": "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://*.supabase.co https://*.giphy.com https://*.tenor.com https://i.ytimg.com; frame-src https://www.youtube-nocookie.com; font-src 'self' data:; connect-src 'self' ipc: http://ipc.localhost https://*.supabase.co wss://*.supabase.co https://*.livekit.cloud wss://*.livekit.cloud https://api.giphy.com; media-src 'self' blob: mediastream: https://*.supabase.co"
+      "csp": "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://*.supabase.co https://*.giphy.com https://*.tenor.com https://i.ytimg.com; frame-src https://www.youtube-nocookie.com; font-src 'self' data:; connect-src 'self' ipc: http://ipc.localhost https://*.supabase.co wss://*.supabase.co https://*.livekit.cloud wss://*.livekit.cloud https://api.giphy.com; media-src 'self' data: blob: mediastream: https://*.supabase.co"
     }
   },
   "plugins": {

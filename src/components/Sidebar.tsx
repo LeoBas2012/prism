@@ -131,7 +131,7 @@ function UserBar() {
         <Avatar user={me} size={32} status />
         <p className="ml-1 min-w-0 flex-1 leading-tight">
           <span className="block truncate text-sm font-semibold">{me.name}</span>
-          <span className="block truncate text-[11px] text-zinc-500">{me.customStatus || STATUS[me.status ?? "online"].label}</span>
+          <span className="block truncate text-[0.6875rem] text-zinc-500">{me.customStatus || STATUS[me.status ?? "online"].label}</span>
         </p>
         <IconButton label={muted ? "Attiva microfono" : "Disattiva microfono"} pressed={muted} onClick={() => toggle("muted")}>
           {muted ? <MicOff size={16} /> : <Mic size={16} />}
@@ -154,7 +154,7 @@ export function Sidebar() {
   const [adding, setAdding] = useState(false);
   const setDialog = (kind: "channel" | "invite" | "server" | null) => setOpen(kind && { kind, serverId: server.id });
   return (
-    <aside className="glass flex w-64 shrink-0 flex-col border-y-0">
+    <aside className="glass flex w-(--sidebar-width,16rem) shrink-0 flex-col border-y-0">
       <header className="flex h-13 shrink-0 items-center gap-1 border-b border-white/10 px-3">
         <h1 className="mr-auto truncate pl-1 font-display text-sm font-semibold">{server.name}</h1>
         {server.id === HOME && <IconButton label="Aggiungi un amico" onClick={() => setAdding(true)}><UserPlus size={16} /></IconButton>}

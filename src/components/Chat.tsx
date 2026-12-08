@@ -97,7 +97,7 @@ export function Chat({ channel }: { channel: Channel }) {
             return (
               <Fragment key={m.id}>
                 {newDay && (
-                  <li className="mx-4 mt-4 flex items-center gap-3 text-[11px] text-zinc-500 before:h-px before:flex-1 before:bg-white/10 after:h-px after:flex-1 after:bg-white/10">
+                  <li className="mx-4 mt-4 flex items-center gap-3 text-[0.6875rem] text-zinc-500 before:h-px before:flex-1 before:bg-white/10 after:h-px after:flex-1 after:bg-white/10">
                     {day.format(m.createdAt)}
                   </li>
                 )}

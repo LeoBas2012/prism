@@ -10,6 +10,7 @@ import type { User } from "../types";
 interface OverlayState {
   unlocked: boolean;
   accent?: Accent;
+  customAccent?: string;
   people: { id: string; user: User; speaking: boolean; muted: boolean }[];
 }
 
@@ -25,7 +26,7 @@ export function Overlay() {
     if (saved) void window.setPosition(new PhysicalPosition(JSON.parse(saved)));
     const moved = window.onMoved(({ payload }) => localStorage.setItem(PLACE, JSON.stringify({ x: payload.x, y: payload.y })));
     const state = listen<OverlayState>("overlay-state", (e) => {
-      applyTheme(e.payload.accent ?? "violet", 50);
+      applyTheme(e.payload.accent ?? "violet", 50, e.payload.customAccent);
       setState(e.payload);
     });
     void state.then(() => emit("overlay-ready"));
@@ -40,7 +41,7 @@ export function Overlay() {
       data-tauri-drag-region
       className={`flex h-full flex-col items-start gap-1.5 overflow-hidden rounded-2xl border p-2 ${unlocked ? "cursor-move border-dashed border-violet bg-black/50" : "border-transparent"}`}
     >
-      {unlocked && <p className="pointer-events-none text-[11px] text-zinc-300">Trascina, poi Ctrl+Shift+O</p>}
+      {unlocked && <p className="pointer-events-none text-[0.6875rem] text-zinc-300">Trascina, poi Ctrl+Shift+O</p>}
       {people.map(({ id, user, speaking, muted }) => (
         <div key={id} className="pointer-events-none flex max-w-full items-center gap-2 rounded-full border border-white/10 bg-slab/75 py-1 pr-3 pl-1">
           <span

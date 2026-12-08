@@ -92,7 +92,7 @@ Per scegliere bene serve sapere anche questo:
 - **Soundboard**: i suoni di tutti i tuoi server, sentiti da chi è in chiamata
 - Volume regolabile per ogni persona (fino al 200%), scelta di microfono e uscita
 - Soppressione del rumore e cancellazione dell'eco
-- **Push-to-talk**, scorciatoie globali (Ctrl+Shift+M per mutarsi) e **overlay** sopra i giochi in finestra
+- **Push-to-talk**, scorciatoie globali a tua scelta (Ctrl+Shift+M per mutarsi, Ctrl+Shift+D per l'audio) e **overlay** sopra i giochi in finestra
   o senza bordi (Ctrl+Shift+O per spostarlo)
 
 | Canale vocale | Chiamata in arrivo |
@@ -113,7 +113,14 @@ Per scegliere bene serve sapere anche questo:
 ### Aspetto
 
 - Sfondi a **gradiente** o una **tua immagine** per tutta la finestra
-- Colore di accento e intensità dell'effetto vetro
+- **Colori tuoi**: accento, tinta dei pannelli, gradiente a due colori e intensità dell'effetto vetro
+- **Interfaccia**: cinque caratteri, grandezza del testo, angoli, messaggi compatti, avatar squadrati,
+  animazioni spente, larghezza della lista canali e **layout specchiato** (server e canali a destra)
+- **Suoni**: volume, quattro stili, cosa deve suonare, suono dei messaggi e suoneria presi da un tuo file
+- **Scorciatoie**: scegli i tasti per microfono, audio e overlay
+- Un pulsante riporta tutto all'aspetto originale
+
+<img src="docs/images/personalizzato.png" width="900" alt="Prism con colori, carattere, avatar e disposizione cambiati">
 
 | Sfondo "Aurora" | Impostazioni dell'aspetto |
 | --- | --- |

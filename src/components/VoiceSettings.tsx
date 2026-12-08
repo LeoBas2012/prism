@@ -1,8 +1,6 @@
 import { isTauri } from "@tauri-apps/api/core";
-import { useState } from "react";
-import { MUTE_KEY, OVERLAY_KEY } from "../services/ingame";
-import { accelerator, keyLabel } from "../services/keys";
 import { useApp } from "../stores/app";
+import { KeyCapture } from "./KeyCapture";
 
 function Check({ label, option }: { label: string; option: "noiseSuppression" | "echoCancellation" | "overlay" }) {
   const checked = useApp((s) => s[option]);
@@ -17,7 +15,6 @@ function Check({ label, option }: { label: string; option: "noiseSuppression" | 
 
 export function VoiceSettings() {
   const { voiceMode, pttKey } = useApp();
-  const [capturing, setCapturing] = useState(false);
   return (
     <>
       <Check label="Soppressione rumore" option="noiseSuppression" />
@@ -36,26 +33,8 @@ export function VoiceSettings() {
               <option value="ptt">Push-to-talk</option>
             </select>
           </label>
-          {voiceMode === "ptt" && (
-            <button
-              onClick={() => setCapturing(true)}
-              onBlur={() => setCapturing(false)}
-              onKeyDown={(e) => {
-                if (!capturing) return;
-                e.preventDefault();
-                const key = accelerator(e.nativeEvent);
-                if (key) useApp.setState({ pttKey: key });
-                if (key || e.key === "Escape") setCapturing(false);
-              }}
-              className="mb-2 w-full rounded-lg border border-white/10 bg-black/40 py-1.5 text-xs hover:border-violet"
-            >
-              {capturing ? "Premi il tasto… (Esc annulla)" : `Tasto per parlare: ${keyLabel(pttKey)}`}
-            </button>
-          )}
+          {voiceMode === "ptt" && <KeyCapture label="Tasto per parlare" value={pttKey} onChange={(key) => useApp.setState({ pttKey: key })} />}
           <Check label="Overlay in-game" option="overlay" />
-          <p className="mb-3 text-[11px] text-zinc-500">
-            In chiamata: {keyLabel(MUTE_KEY)} muta, {keyLabel(OVERLAY_KEY)} sposta l'overlay.
-          </p>
         </>
       )}
     </>

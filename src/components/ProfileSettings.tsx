@@ -69,7 +69,7 @@ export function ProfileSettings() {
         {picture("avatar", "Cambia avatar")}
         {picture("banner", "Cambia banner")}
       </div>
-      <p className="text-[11px] text-zinc-500">Le GIF restano animate (massimo 5 MB).</p>
+      <p className="text-[0.6875rem] text-zinc-500">Le GIF restano animate (massimo 5 MB).</p>
       {error && <p role="alert" className="text-xs text-rose-400">{error}</p>}
       <select value={me.status ?? "online"} aria-label="Stato" onChange={(e) => save({ status_type: e.target.value as StatusType })} className={input}>
         {(["online", "idle", "dnd", "invisible"] as const).map((k) => (
@@ -167,7 +167,7 @@ function ServerForm({ serverId }: { serverId: string }) {
         className={`${input} resize-none`}
       />
       {error && <p role="alert" className="text-xs text-rose-400">{error}</p>}
-      <p className="text-[11px] text-zinc-500">Le menzioni usano sempre il tuo nome utente (@{me.name}).</p>
+      <p className="text-[0.6875rem] text-zinc-500">Le menzioni usano sempre il tuo nome utente (@{me.name}).</p>
     </div>
   );
 }
