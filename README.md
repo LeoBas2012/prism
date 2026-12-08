@@ -4,37 +4,106 @@
 
 # Prism
 
-**Chat desktop per il tuo gruppo di amici, in stile "Dark Liquid Glass".**
+**La chat desktop per il tuo gruppo di amici: gratis, open source, senza abbonamenti.**
 
-Server, canali, messaggi diretti, vocale e condivisione schermo.
-Tauri v2 · React · TypeScript · Supabase · LiveKit
+Server, canali, messaggi diretti, chiamate, vocale, webcam e condivisione schermo, in stile "Dark Liquid Glass".
 
-<img src="docs/images/chat.png" width="900" alt="Un canale testuale di Prism">
+[**Scarica per Windows**](../../releases/latest) · Tauri v2 · React · TypeScript · Supabase · LiveKit
+
+<img src="docs/images/chat.png" width="900" alt="Un canale testuale con ruoli, reazioni, codice, spoiler e menzioni">
 
 </div>
 
-## Cosa fa
+## Perché Prism invece di Discord
 
-- **Server e canali** testuali e vocali, ingresso con codice invito
-- **Chat in tempo reale** con Markdown, risposte, reazioni, emoji, menzioni, allegati e immagini
-- **Messaggi vocali**, e audio e video che si ascoltano e guardano in chat
-- **Messaggi diretti**, presenza online e "sta scrivendo"
-- **Vocale** con webcam, condivisione schermo, scelta dei dispositivi e volume per persona
-- **Chiamate dirette** con squillo e notifica
-- **Spoiler** con `||testo||`
-- **Sfondi** a gradiente o una tua immagine per tutta la finestra, colore di accento e intensità del vetro
-- **Profili**: avatar e banner animati, cornici, effetti, badge, e nickname, avatar e bio diversi per ogni server
-- **Suoni e notifiche di Windows** per messaggi diretti e menzioni
-- **Ricerca rapida** con Ctrl K
-- **Ruoli e canali privati**, riordino, messaggi fissati, stato e bio
-- **Non letti, ricerca, anteprime dei link e GIF**
-- **Push-to-talk, scorciatoie globali e overlay** sopra i giochi (in finestra o senza bordi)
-- **Temi**: colore di accento e intensità del vetro
-- **Aggiornamenti automatici** da GitHub Releases
+Prism è un progetto piccolo, pensato per un gruppo di amici. Per quell'uso ha dei vantaggi concreti:
 
-| Accesso | Ricerca rapida |
+| | Prism | Discord |
+| --- | --- | --- |
+| Prezzo | Tutto gratis | Gratis, con funzioni riservate a Nitro (a pagamento) |
+| Avatar animato e banner | ✅ Gratis | Nitro |
+| Avatar e bio diversi per ogni server | ✅ Gratis | Nitro (gratis solo il nickname) |
+| Cornici avatar ed effetti profilo | ✅ Gratis | Acquisti nello shop o Nitro |
+| Temi a gradiente e sfondo con una tua immagine | ✅ Gratis | Temi colorati con Nitro |
+| Messaggi lunghi | 4.000 caratteri | 2.000 (4.000 con Nitro) |
+| Pubblicità e contenuti sponsorizzati | Nessuno | Presenti |
+| Codice sorgente | Aperto (licenza MIT) | Chiuso |
+| I tuoi dati | Puoi usare un tuo progetto Supabase e LiveKit, [compilando l'app](#sviluppo) | Solo sui server di Discord |
+| Installer | circa 5 MB | molto più grande |
+
+Il confronto è aggiornato a dicembre 2026: piani e prezzi di Discord cambiano, fa fede la
+[pagina ufficiale di Nitro](https://discord.com/nitro).
+
+### Dove Discord resta migliore
+
+Per scegliere bene serve sapere anche questo:
+
+- Discord funziona su telefono, web, Mac e Linux; Prism, per ora, solo su **Windows**.
+- Discord ha bot, thread, forum, emoji e sticker personalizzati; Prism non ancora.
+- Con Nitro si condivide lo schermo a 1080p60 e si caricano file molto grandi; in Prism il limite è 10 MB a file.
+- Il progetto pubblico di Prism ha dei [limiti](#registrarsi) (100 account in tutto).
+- **Privacy:** Prism non ha la crittografia end-to-end. Chi gestisce il progetto Supabase può leggere i messaggi:
+  se è importante, usa un tuo progetto. Le chiamate passano dai server LiveKit.
+
+## Tutte le funzionalità
+
+### Server, canali e ruoli
+
+- Server con canali **testuali e vocali**; si entra con un **codice invito**, che il proprietario può rigenerare
+- **Ruoli** colorati, con i permessi di fissare messaggi e gestire i canali
+- **Canali privati**, visibili solo ai ruoli o alle persone scelte
+- Riordino dei canali trascinandoli, ed espulsione dei membri
+
+### Chat
+
+- Messaggi in tempo reale con **grassetto, corsivo, blocchi di codice** e `||spoiler||`
+- Risposte, reazioni, emoji, **menzioni** con `@nome`, messaggi fissati, modifica ed eliminazione
+- **Messaggi vocali**; audio e video si ascoltano e guardano in chat
+- Allegati e immagini fino a 10 MB, GIF da Giphy e Tenor incollando il link, anteprime dei link e di YouTube
+- **Non letti** e menzioni segnalati, "sta scrivendo", **ricerca** nei messaggi con salto al punto giusto
+- **Ctrl K** per saltare a server, canali e persone
+
+<img src="docs/images/ricerca.png" width="900" alt="Ricerca rapida con Ctrl K">
+
+### Chiamate, vocale e schermo
+
+- **Chiamate dirette** dai messaggi privati, con squillo e notifica di Windows
+- Canali vocali con **webcam** e **condivisione schermo**
+- Volume regolabile per ogni persona (fino al 200%), scelta di microfono e uscita
+- Soppressione del rumore e cancellazione dell'eco
+- **Push-to-talk**, scorciatoie globali (Ctrl+Shift+M per mutarsi) e **overlay** sopra i giochi in finestra
+  o senza bordi (Ctrl+Shift+O per spostarlo)
+
+| Canale vocale | Chiamata in arrivo |
 | --- | --- |
-| <img src="docs/images/accesso.png" alt="Schermata di accesso"> | <img src="docs/images/ricerca.png" alt="Ricerca rapida"> |
+| <img src="docs/images/vocale.png" alt="Canale vocale con volume per persona"> | <img src="docs/images/chiamata.png" alt="Avviso di chiamata in arrivo"> |
+
+### Profili
+
+- **Avatar e banner**, anche GIF animate
+- **Profilo diverso per ogni server**: nickname, avatar e bio
+- Cornici attorno all'avatar, effetti all'apertura della scheda, **badge** ed etichetta accanto al nome
+- Stato (online, assente, non disturbare, invisibile), messaggio di stato e bio
+
+| Scheda di un membro | Il tuo profilo |
+| --- | --- |
+| <img src="docs/images/profilo.png" alt="Scheda utente con banner, cornice ed etichetta"> | <img src="docs/images/impostazioni-profilo.png" alt="Impostazioni del profilo con anteprima"> |
+
+### Aspetto
+
+- Sfondi a **gradiente** o una **tua immagine** per tutta la finestra
+- Colore di accento e intensità dell'effetto vetro
+
+| Sfondo "Aurora" | Impostazioni dell'aspetto |
+| --- | --- |
+| <img src="docs/images/sfondo.png" alt="La chat con lo sfondo Aurora"> | <img src="docs/images/impostazioni-aspetto.png" alt="Scelta di colore, sfondo e vetro"> |
+
+### Comodità
+
+- Notifiche di Windows per messaggi diretti, menzioni e chiamate, con "Non disturbare" per il silenzio
+- **Aggiornamenti automatici**: quando esce una versione nuova compare "Aggiorna"
+
+<img src="docs/images/accesso.png" width="900" alt="Schermata di accesso">
 
 ## Installazione (Windows)
 
@@ -43,7 +112,7 @@ L'installer non è firmato con un certificato: se compare SmartScreen, "Ulterior
 
 ## Registrarsi
 
-Chiunque può creare un account con nome, email e password, e conferma l'email. Ha un suo server, in cui può invitare altri.
+Chiunque può creare un account con nome, email e password: si entra subito. Ha un suo server, in cui può invitare altri.
 Per entrare nel server di un amico serve il suo **codice invito** ("Invita amici"): si inserisce con **+** nella barra dei server.
 
 I limiti, per proteggere la quota gratuita di Supabase: 100 account in totale, 3 server per account, 200 MB di allegati per account.
@@ -69,7 +138,7 @@ Per preparare Supabase:
 Test:
 
     cargo test --manifest-path src-tauri/Cargo.toml
-    node src/services/alerts.test.mjs
+    for t in src/services/*.test.mjs; do node $t; done
     node --env-file=.env supabase/tests/rls.test.mjs   # sicurezza e realtime sul progetto collegato
 
 ## Struttura
