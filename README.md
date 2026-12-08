@@ -6,13 +6,22 @@
 
 **La chat desktop per il tuo gruppo di amici: gratis, open source, senza abbonamenti.**
 
-Server, canali, messaggi diretti, chiamate, vocale, webcam e condivisione schermo, in stile "Dark Liquid Glass".
+Amici, server, thread, forum, chiamate, vocale, webcam e condivisione schermo, in stile "Dark Liquid Glass",
+con un aspetto che cambi come vuoi.
 
 [**Scarica per Windows**](../../releases/latest) · Tauri v2 · React · TypeScript · Supabase · LiveKit
 
 <img src="docs/images/chat.png" width="900" alt="Un canale testuale con ruoli, reazioni, codice, spoiler e menzioni">
 
 </div>
+
+## Novità della 0.6.0
+
+- **Amicizie** e richieste di messaggio
+- **Emoji, sticker e suoni** dei server, browser di GIF, super reazioni e soundboard
+- File fino a **25 MB** e schermo fino a **1080p 60 fps**
+- **Thread, forum**, comandi e webhook
+- **Personalizzazione**: colori, carattere, disposizione, suoni e scorciatoie
 
 ## Perché Prism invece di Discord
 
@@ -25,6 +34,7 @@ Prism è un progetto piccolo, pensato per un gruppo di amici. Per quell'uso ha d
 | Avatar e bio diversi per ogni server | ✅ Gratis | Nitro (gratis solo il nickname) |
 | Cornici avatar ed effetti profilo | ✅ Gratis | Acquisti nello shop o Nitro |
 | Temi a gradiente e sfondo con una tua immagine | ✅ Gratis | Temi colorati con Nitro |
+| Carattere, angoli, disposizione e suoni a scelta | ✅ Nell'app | Scelta molto più limitata |
 | Schermo a 1080p 60 fps | ✅ Gratis | Nitro |
 | Emoji e sticker personalizzati ovunque | ✅ Gratis | Fuori dal loro server serve Nitro |
 | Super reazioni e soundboard di tutti i server | ✅ Gratis | Nitro |
@@ -165,6 +175,8 @@ Per preparare Supabase:
     npx supabase functions deploy link-preview
     npx supabase functions deploy webhook --no-verify-jwt
 
+Per il browser di GIF serve anche una chiave gratuita di Giphy in `.env` (`VITE_GIPHY_API_KEY`).
+
 Test:
 
     cargo test --manifest-path src-tauri/Cargo.toml
@@ -176,7 +188,7 @@ Test:
     src/components   interfaccia
     src/stores       stato (Zustand)
     src/services     Supabase, suoni, notifiche, impostazioni locali
-    supabase         migrazioni, funzione livekit-token, test
+    supabase         migrazioni, funzioni (livekit-token, link-preview, webhook), test
     src-tauri/src    impostazioni locali in SQLite
 
 Account, server e messaggi stanno su Supabase; le impostazioni in `%APPDATA%\app.prism.chat\prism.db`.

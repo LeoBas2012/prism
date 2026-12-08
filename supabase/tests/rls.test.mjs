@@ -184,6 +184,9 @@ try {
   // --- Chiamate (0.4.1)
   await denied(estraneo.c.from("calls").insert({ callee_id: anna.id }).select(), "estraneo chiama chi non conosce");
   await denied(anna.c.from("calls").insert({ callee_id: bruno.id, caller_id: bruno.id }).select(), "chiamo a nome di un altro");
+  await denied(anna.c.from("calls").insert({ callee_id: bruno.id }).select(), "chiamata a un non amico");
+  await rows(anna.c.rpc("friend_add", { target: `bruno-${run}` }));
+  await rows(bruno.c.rpc("friend_respond", { peer: anna.id, accept: true }));
   const [call] = await rows(anna.c.from("calls").insert({ callee_id: bruno.id }).select());
   await denied(estraneo.c.from("calls").select().eq("id", call.id), "estraneo vede la chiamata");
   await denied(estraneo.c.from("calls").delete().eq("id", call.id).select(), "estraneo chiude la chiamata");
