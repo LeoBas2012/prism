@@ -9,13 +9,27 @@ import { receiveTyping } from "./typing";
 export const HOME = "home";
 export const COLORS = ["#8b5cf6", "#6366f1", "#38bdf8", "#34d399", "#fbbf24", "#fb7185", "#f472b6"];
 
-const home = (contacts: User[]): Server => ({
+export type FriendState = "friend" | "incoming" | "outgoing" | "ignored";
+
+/** Le richieste ricevute e le persone ignorate stanno in sezioni a parte. */
+const dmSections = (contacts: User[], friends: Record<string, FriendState>) =>
+  (
+    [
+      ["Richieste", (s?: FriendState) => s === "incoming"],
+      ["Conversazioni", (s?: FriendState) => s !== "incoming" && s !== "ignored"],
+      ["Ignorati", (s?: FriendState) => s === "ignored"],
+    ] as const
+  )
+    .map(([name, match]) => ({ name, channels: contacts.filter((u) => match(friends[u.id])).map((u): Channel => ({ id: `dm-${u.id}`, name: u.name, kind: "dm" })) }))
+    .filter((c) => c.name === "Conversazioni" || c.channels.length > 0);
+
+const home = (contacts: User[], friends: Record<string, FriendState> = {}): Server => ({
   id: HOME,
   name: "Messaggi diretti",
   color: "#8b5cf6",
   ownerId: null,
   inviteCode: "",
-  categories: [{ name: "Conversazioni", channels: contacts.map((u) => ({ id: `dm-${u.id}`, name: u.name, kind: "dm" })) }],
+  categories: dmSections(contacts, friends),
   memberIds: [],
   roles: [],
   memberRoles: {},
@@ -25,6 +39,7 @@ const home = (contacts: User[]): Server => ({
 interface DataState {
   me: User;
   users: Record<string, User>;
+  friends: Record<string, FriendState>;
   servers: Server[];
   online: Set<string>;
   /** Chi è in ogni canale vocale, anche in quelli in cui non sono. */
@@ -49,6 +64,7 @@ let latest = 0;
 export const useData = create<DataState>()((set) => ({
   me: { id: "", name: "", color: COLORS[0]! },
   users: {},
+  friends: {},
   servers: [home([])],
   online: new Set<string>(),
   voice: {},
@@ -58,7 +74,7 @@ export const useData = create<DataState>()((set) => ({
     try {
       const { data } = await supabase.auth.getSession();
       const myId = data.session!.user.id;
-      const [profiles, rows, dms, assigned, local] = await Promise.all([
+      const [profiles, rows, dms, assigned, local, relations] = await Promise.all([
         // Le policy restituiscono me, i compagni di server, chi mi ha scritto e gli autori che leggo.
         must(supabase.from("profiles").select("id, username, color, avatar_url, status_type, custom_status, bio, banner_url, decoration, effect, badge, tag").order("username")),
         must(
@@ -75,6 +91,7 @@ export const useData = create<DataState>()((set) => ({
         must(supabase.from("direct_messages").select("author_id, recipient_id").order("created_at", { ascending: false }).limit(1000)),
         must(supabase.from("member_roles").select("server_id, user_id, role_id")),
         must(supabase.from("server_profiles").select("server_id, user_id, nickname, bio, avatar_url")),
+        must(supabase.rpc("my_friends")),
       ]);
       if (seq !== latest) return;
       const users: Record<string, User> = Object.fromEntries(
@@ -110,10 +127,11 @@ export const useData = create<DataState>()((set) => ({
           local.filter((p) => p.server_id === s.id).map((p) => [p.user_id, { nickname: p.nickname, bio: p.bio, avatar: p.avatar_url }]),
         ),
       }));
-      // Contatti: compagni di server e chi ha già una conversazione con me.
-      const known = new Set([...servers.flatMap((s) => s.memberIds), ...dms.flatMap((d) => [d.author_id, d.recipient_id])]);
+      const friends = Object.fromEntries((relations as { peer: string; state: FriendState }[]).map((r) => [r.peer, r.state]));
+      // Contatti: compagni di server, amici e richieste, e chi ha già una conversazione con me.
+      const known = new Set([...servers.flatMap((s) => s.memberIds), ...dms.flatMap((d) => [d.author_id, d.recipient_id]), ...Object.keys(friends)]);
       const contacts = Object.values(users).filter((u) => u.id !== myId && known.has(u.id));
-      set({ me: users[myId]!, users, servers: [home(contacts), ...servers], error: null });
+      set({ me: users[myId]!, users, friends, servers: [home(contacts, friends), ...servers], error: null });
       trackPresence(myId, servers.map((s) => s.id));
       announceAll();
     } catch (e) {

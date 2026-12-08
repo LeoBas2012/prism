@@ -209,6 +209,34 @@ try {
   await denied(bruno.c.from("profiles").update({ decoration: "boh" }).eq("id", bruno.id).select(), "cornice inventata");
   await rows(bruno.c.from("profiles").update({ decoration: "gold", effect: "snow", badge: "👑", tag: "CAPO" }).eq("id", bruno.id).select());
 
+  // --- Amicizie
+  const state = async (u, peer) => (await rows(u.c.rpc("my_friends"))).find((r) => r.peer === peer.id)?.state;
+  const carla = await user("carla");
+  await denied(carla.c.from("direct_messages").insert({ recipient_id: anna.id, content: "x" }).select(), "DM senza server né amicizia");
+  await denied(carla.c.from("friendships").insert({ a: carla.id, b: anna.id, status: "accepted" }).select(), "amicizia scritta a mano");
+  await rows(carla.c.rpc("friend_add", { target: `ANNA-${run}` }));
+  assert.deepEqual([await state(carla, anna), await state(anna, carla)], ["outgoing", "incoming"]);
+  await rows(carla.c.rpc("friend_respond", { peer: anna.id, accept: true }));
+  assert.equal(await state(carla, anna), "outgoing", "non accetto la mia richiesta");
+  await rows(anna.c.rpc("friend_respond", { peer: carla.id, accept: false }));
+  assert.deepEqual([await state(carla, anna), await state(anna, carla)], ["outgoing", "ignored"], "chi è ignorato non lo sa");
+  await denied(carla.c.from("friendships").select().eq("b", anna.id), "leggo di essere ignorato");
+  await rows(carla.c.rpc("friend_remove", { peer: anna.id }));
+  assert.equal(await state(anna, carla), "ignored", "chi è ignorato non azzera");
+  await rows(anna.c.rpc("friend_respond", { peer: carla.id, accept: true }));
+  assert.equal(await state(carla, anna), "friend");
+  await rows(carla.c.from("direct_messages").insert({ recipient_id: anna.id, content: "ciao" }).select());
+  await rows(carla.c.rpc("friend_remove", { peer: anna.id }));
+  assert.equal(await state(anna, carla), undefined);
+  // Compagni di server: il primo messaggio è una richiesta, la risposta la accetta.
+  const dora = await user("dora");
+  await rows(dora.c.rpc("join_server", { code: server.invite_code }));
+  await rows(dora.c.from("direct_messages").insert({ recipient_id: anna.id, content: "ciao" }).select());
+  assert.equal(await state(anna, dora), "incoming");
+  await rows(anna.c.from("direct_messages").insert({ recipient_id: dora.id, content: "ehi" }).select());
+  assert.equal(await state(dora, anna), "friend");
+  await rows(dora.c.from("server_members").delete().eq("server_id", sid).eq("user_id", dora.id).select());
+
   // --- Gestione server
   await denied(bruno.c.rpc("regenerate_invite", { sid }), "non proprietario rigenera");
   await denied(bruno.c.from("servers").delete().eq("id", sid).select(), "non proprietario elimina");

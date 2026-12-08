@@ -11,7 +11,7 @@ import { useUnread } from "../stores/unread";
 import { useVoice } from "../stores/voice";
 import type { Channel } from "../types";
 import { Avatar } from "./Avatar";
-import { AddChannelDialog, ChannelAccessDialog, InviteDialog, ServerDialog } from "./Dialogs";
+import { AddChannelDialog, AddFriendDialog, ChannelAccessDialog, InviteDialog, ServerDialog } from "./Dialogs";
 import { IconButton } from "./IconButton";
 import { SettingsDialog } from "./SettingsDialog";
 
@@ -150,11 +150,13 @@ export function Sidebar() {
   // Legato al server: se quello sparisce (espulsione), il dialogo non passa a un altro.
   const [open, setOpen] = useState<{ kind: "channel" | "invite" | "server"; serverId: string } | null>(null);
   const dialog = open?.serverId === server.id ? open.kind : null;
+  const [adding, setAdding] = useState(false);
   const setDialog = (kind: "channel" | "invite" | "server" | null) => setOpen(kind && { kind, serverId: server.id });
   return (
     <aside className="glass flex w-64 shrink-0 flex-col border-y-0">
       <header className="flex h-13 shrink-0 items-center gap-1 border-b border-white/10 px-3">
         <h1 className="mr-auto truncate pl-1 font-display text-sm font-semibold">{server.name}</h1>
+        {server.id === HOME && <IconButton label="Aggiungi un amico" onClick={() => setAdding(true)}><UserPlus size={16} /></IconButton>}
         {server.ownerId && <IconButton label="Invita amici" onClick={() => setDialog("invite")}><UserPlus size={16} /></IconButton>}
         {server.ownerId && can(server, myId, "canManageChannels") && <IconButton label="Crea canale" onClick={() => setDialog("channel")}><Plus size={17} /></IconButton>}
         {server.ownerId && <IconButton label="Opzioni server" onClick={() => setDialog("server")}><Ellipsis size={17} /></IconButton>}
@@ -173,6 +175,7 @@ export function Sidebar() {
       </div>
       <VoiceStatus />
       <UserBar />
+      {adding && <AddFriendDialog onClose={() => setAdding(false)} />}
       {dialog === "channel" && <AddChannelDialog server={server} onClose={() => setDialog(null)} />}
       {dialog === "invite" && <InviteDialog server={server} onClose={() => setDialog(null)} />}
       {dialog === "server" && <ServerDialog server={server} onClose={() => setDialog(null)} />}

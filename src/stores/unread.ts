@@ -1,5 +1,6 @@
 import { create } from "zustand";
 import { must, supabase } from "../services/supabase";
+import { useData } from "./data";
 
 export const useUnread = create<{ byChannel: Record<string, { unread: number; mentions: number }> }>()(() => ({ byChannel: {} }));
 
@@ -11,7 +12,7 @@ export async function refreshUnread() {
   const { data, error } = await supabase.rpc("unread_summary");
   if (error || seq !== latest) return;
   const rows = data as { channel: string; unread: number; mentions: number }[];
-  useUnread.setState({ byChannel: Object.fromEntries(rows.map((r) => [r.channel, r])) });
+  useUnread.setState({ byChannel: Object.fromEntries(rows.filter((r) => useData.getState().friends[r.channel.slice(3)] !== "ignored").map((r) => [r.channel, r])) });
 }
 
 export async function markRead(channelId: string) {

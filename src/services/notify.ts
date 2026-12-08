@@ -11,6 +11,7 @@ export async function incoming(channelId: string, authorId: string, content: str
   const { me } = useData.getState();
   if (me.status === "dnd") return;
   const dm = channelId.startsWith("dm-");
+  if (dm && useData.getState().friends[authorId] === "ignored") return;
   const { sound, notify } = alertFor({
     content,
     dm,

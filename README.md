@@ -47,6 +47,12 @@ Per scegliere bene serve sapere anche questo:
 
 ## Tutte le funzionalità
 
+### Amici
+
+- Aggiungi chiunque con il suo **nome utente**, anche senza server in comune
+- Chi sta in un tuo server ma non è tuo amico ti arriva come **richiesta**: accetti (o rispondi) e diventate amici, oppure la ignori senza che lo sappia
+- Le **chiamate** si fanno solo tra amici
+
 ### Server, canali e ruoli
 
 - Server con canali **testuali e vocali**; si entra con un **codice invito**, che il proprietario può rigenerare
@@ -82,7 +88,7 @@ Per scegliere bene serve sapere anche questo:
 
 - **Avatar e banner**, anche GIF animate
 - **Profilo diverso per ogni server**: nickname, avatar e bio
-- Cornici attorno all'avatar, effetti all'apertura della scheda, **badge** ed etichetta accanto al nome
+- Cornici attorno all'avatar, effetti animati sulla scheda (costellazione, aurora, ologramma, onda d'energia), **badge** ed etichetta accanto al nome
 - Stato (online, assente, non disturbare, invisibile), messaggio di stato e bio
 
 | Scheda di un membro | Il tuo profilo |

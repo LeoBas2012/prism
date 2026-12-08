@@ -13,6 +13,9 @@ export const preview = (content: string) =>
   content
     .replace(/\|\|[\s\S]+?\|\|/g, "▮▮▮")
     .replace(/!?\[([^\]]*)\]\([^)]*\)/g, (_, name: string) => (voiceSeconds(name) === null ? `📎 ${name}` : "🎤 Messaggio vocale"))
+    // Grassetto, corsivo, barrato e codice: resta il testo. Il singolo _ no, sta nei nomi.
+    .replace(/```(?:\w*\n)?([\s\S]*?)```/g, "$1")
+    .replace(/(\*\*|__|~~|`|\*)(?=\S)([\s\S]*?\S)\1/g, "$2")
     .slice(0, 140);
 
 /** I vocali si riconoscono dal nome, che porta anche la durata. */

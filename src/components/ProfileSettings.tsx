@@ -108,8 +108,8 @@ export function ProfileSettings() {
           Effetto scheda
           <select value={me.effect ?? ""} onChange={(e) => save({ effect: e.target.value })} className={input}>
             <option value="" className="bg-slab">Nessuno</option>
-            {Object.entries(EFFECTS).map(([k, e]) => (
-              <option key={k} value={k} className="bg-slab">{e.label}</option>
+            {Object.entries(EFFECTS).map(([k, label]) => (
+              <option key={k} value={k} className="bg-slab">{label}</option>
             ))}
           </select>
         </label>

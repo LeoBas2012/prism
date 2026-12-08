@@ -2,16 +2,17 @@ import type { User } from "../types";
 import { Avatar } from "./Avatar";
 import { Badge } from "./Badge";
 
-export const EFFECTS: Record<string, { label: string; symbol: string }> = {
-  sparkles: { label: "Scintille", symbol: "✨" },
-  hearts: { label: "Cuori", symbol: "💜" },
-  snow: { label: "Neve", symbol: "❄️" },
-  confetti: { label: "Coriandoli", symbol: "🎉" },
+/** Le chiavi sono quelle salvate nel database dalla 0.5.0. */
+export const EFFECTS: Record<string, string> = {
+  sparkles: "Costellazione",
+  hearts: "Aurora",
+  snow: "Ologramma",
+  confetti: "Onda d’energia",
 };
 
 /** Cima della scheda utente: banner, avatar, nome ed eventuale effetto. */
 export function ProfileHeader({ user, username }: { user: User; username: string }) {
-  const effect = EFFECTS[user.effect ?? ""];
+  const effect = user.effect && user.effect in EFFECTS ? user.effect : null;
   return (
     <>
       <div className="-mx-4 -mt-4 h-20 bg-cover bg-center" style={{ background: `linear-gradient(140deg, ${user.color}, ${user.color}33)` }}>
@@ -26,12 +27,10 @@ export function ProfileHeader({ user, username }: { user: User; username: string
       </p>
       {user.name !== username && <p className="text-xs text-zinc-500">@{username}</p>}
       {effect && (
-        <div aria-hidden className="effect">
-          {Array.from({ length: 14 }, (_, i) => (
-            // Posizioni e ritardi fissi: sparsi senza bisogno di numeri casuali.
-            <span key={i} style={{ left: `${(i * 37) % 95}%`, animationDelay: `${(i % 7) * 0.18}s`, fontSize: `${0.7 + (i % 3) * 0.2}rem` }}>
-              {effect.symbol}
-            </span>
+        <div aria-hidden className={`effect effect-${effect}`}>
+          {/* Posizioni e ritardi fissi: sparsi senza numeri casuali. */}
+          {Array.from({ length: effect === "sparkles" ? 18 : 3 }, (_, i) => (
+            <span key={i} style={{ left: `${(i * 37) % 96}%`, top: `${(i * 53) % 92}%`, animationDelay: `${(i % 6) * 0.35}s` }} />
           ))}
         </div>
       )}

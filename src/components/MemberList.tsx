@@ -62,7 +62,14 @@ export function MemberList() {
               className="fixed inset-0 z-20"
               onClick={() => setCard(null)}
             >
-              <div onClick={(e) => e.stopPropagation()} style={{ top: card.top }} className="glass-raised fixed right-60 max-h-[29rem] w-60 overflow-x-hidden overflow-y-auto rounded-2xl p-4">
+              <motion.div
+                key={card.user.id}
+                initial={{ opacity: 0, x: 30, rotateY: -35, scale: 0.9 }}
+                animate={{ opacity: 1, x: 0, rotateY: 0, scale: 1 }}
+                transition={{ type: "spring", stiffness: 260, damping: 22 }}
+                onClick={(e) => e.stopPropagation()}
+                style={{ top: card.top, transformPerspective: 900, transformOrigin: "right center" }}
+                className="glass-raised fixed right-60 max-h-[29rem] w-60 overflow-x-hidden overflow-y-auto rounded-2xl p-4">
                 <ProfileHeader key={card.user.id} user={card.user} username={users[card.user.id]!.name} />
                 <p className="text-xs text-zinc-400">
                   {card.user.id === server.ownerId ? "Proprietario" : "Membro"} · {STATUS[statusOf(card.user, online.has(card.user.id))].label}
@@ -108,7 +115,7 @@ export function MemberList() {
                     }}
                   />
                 )}
-              </div>
+              </motion.div>
             </motion.div>
           )}
         </AnimatePresence>,

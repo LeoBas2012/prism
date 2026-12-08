@@ -13,6 +13,7 @@ import { supabase } from "./services/supabase";
 import { useApp, useCurrent } from "./stores/app";
 import { roomOf, subscribeCalls, useCalls } from "./stores/calls";
 import { useData } from "./stores/data";
+import { subscribeFriends } from "./stores/friends";
 import { subscribeRealtime } from "./stores/messages";
 
 let started = false;
@@ -31,6 +32,7 @@ function useSignedIn() {
         setTimeout(() => void useData.getState().load().then(() => {
           subscribeRealtime();
           subscribeCalls();
+          subscribeFriends();
         }));
       }
     });

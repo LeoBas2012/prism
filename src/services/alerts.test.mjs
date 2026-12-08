@@ -15,6 +15,9 @@ check({ open: false, content: "ehi @anna" }, true, false);
 
 assert.equal(preview("guarda ![foto.png](https://x/y.png)"), "guarda 📎 foto.png");
 assert.equal(preview("a".repeat(200)).length, 140);
+assert.equal(preview("**Serata** con le *idee* e `codice` ~~no~~"), "Serata con le idee e codice no");
+assert.equal(preview("nome_con_trattini e 2 * 3 * 4"), "nome_con_trattini e 2 * 3 * 4");
+assert.equal(preview("```js\nlet a;\n```").trim(), "let a;");
 assert.equal(preview(`[${voiceName(12.4)}](https://x/v)`), "🎤 Messaggio vocale");
 assert.equal(voiceSeconds(voiceName(0.2)), 1);
 assert.equal(voiceSeconds("canzone.mp3"), null);

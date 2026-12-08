@@ -64,10 +64,29 @@ html[data-native] body { background: color-mix(in srgb, var(--color-void) calc(1
 .deco-fire { background: conic-gradient(#fbbf24, #ef4444, #7c2d12, #f97316, #fbbf24); animation: spin 1.6s linear infinite; }
 .deco-ice { background: conic-gradient(#f0f9ff, #38bdf8, #f0f9ff, #818cf8, #f0f9ff); animation: spin 6s linear infinite; }
 
-/* Effetto all'apertura della scheda: cade una volta sola. */
-.effect { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
-.effect span { position: absolute; top: -1.5rem; animation: fall 2.2s ease-in both; }
-@keyframes fall { to { transform: translateY(24rem) rotate(200deg); opacity: 0; } }
+/* Effetti della scheda: luce e movimento, sopra il contenuto senza coprirlo. */
+.effect { position: absolute; inset: 0; overflow: hidden; pointer-events: none; border-radius: inherit; mix-blend-mode: screen; }
+.effect span { position: absolute; display: block; }
+
+.effect-sparkles span { width: 3px; height: 3px; border-radius: 50%; background: #fff; box-shadow: 0 0 8px 2px var(--color-violet); animation: twinkle 2.4s ease-in-out infinite both; }
+.effect-sparkles span:nth-child(3n) { width: 2px; height: 22px; border-radius: 2px; background: linear-gradient(transparent, #fff, transparent); box-shadow: none; }
+@keyframes twinkle { 0%, 100% { opacity: 0; transform: scale(0.3); } 50% { opacity: 1; transform: scale(1.4); } }
+
+.effect-hearts span { inset: -40% !important; width: auto; height: auto; background: radial-gradient(40% 30% at 30% 35%, rgb(52 211 153 / 0.45), transparent), radial-gradient(35% 35% at 70% 60%, rgb(139 92 246 / 0.5), transparent), radial-gradient(30% 25% at 50% 80%, rgb(56 189 248 / 0.4), transparent); animation: aurora 9s ease-in-out infinite alternate; }
+.effect-hearts span:nth-child(2) { animation-duration: 13s; animation-direction: alternate-reverse; }
+.effect-hearts span:nth-child(3) { display: none; }
+@keyframes aurora { from { transform: translate(-12%, -8%) rotate(-12deg); } to { transform: translate(12%, 10%) rotate(18deg) scale(1.15); } }
+
+.effect-snow span { inset: 0 !important; width: auto; height: auto; background: linear-gradient(115deg, transparent 35%, rgb(255 80 180 / 0.28) 43%, rgb(80 220 255 / 0.4) 50%, rgb(190 255 120 / 0.28) 57%, transparent 65%); background-size: 280% 100%; animation: holo 3.2s linear infinite; }
+.effect-snow span:nth-child(2) { background: repeating-linear-gradient(0deg, rgb(255 255 255 / 0.07) 0 1px, transparent 1px 4px); animation: none; }
+.effect-snow span:nth-child(3) { display: none; }
+@keyframes holo { from { background-position: 130% 0; } to { background-position: -30% 0; } }
+
+.effect-confetti span { left: 44px !important; top: 80px !important; width: 56px; height: 56px; margin: -28px; border-radius: 50%; border: 2px solid var(--color-violet); box-shadow: 0 0 18px var(--color-violet), inset 0 0 18px var(--color-indigo); animation: wave 2.4s cubic-bezier(0.2, 0.6, 0.4, 1) infinite both; }
+.effect-confetti span:nth-child(2) { animation-delay: 0.8s !important; }
+.effect-confetti span:nth-child(3) { animation-delay: 1.6s !important; }
+@keyframes wave { from { transform: scale(0.8); opacity: 1; } to { transform: scale(6); opacity: 0; } }
+
 @media (prefers-reduced-motion: reduce) { .deco { animation: none !important; } .effect { display: none; } }
 
 .markdown { user-select: text; overflow-wrap: anywhere; }

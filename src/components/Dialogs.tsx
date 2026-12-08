@@ -3,6 +3,7 @@ import { type FormEvent, type ReactNode, useState } from "react";
 import { createPortal } from "react-dom";
 import { useApp } from "../stores/app";
 import { createChannel, createServer, deleteServer, joinServer, regenerateInvite, removeMember, HOME, useData } from "../stores/data";
+import { addFriend } from "../stores/friends";
 import { createRole, deleteRole, setChannelAccess, updateRole } from "../stores/manage";
 import type { Channel, Role, Server } from "../types";
 import { field, primary } from "./AuthScreen";
@@ -51,6 +52,15 @@ function Form(props: { label: string; action: string; autoFocus?: boolean; child
       {error && <p role="alert" className="text-xs text-rose-400">{error}</p>}
       <button disabled={busy} className={primary}>{props.action}</button>
     </form>
+  );
+}
+
+export function AddFriendDialog({ onClose }: { onClose: () => void }) {
+  return (
+    <Modal title="Aggiungi un amico" onClose={onClose}>
+      <p className="text-xs text-zinc-400">Scrivi il suo nome utente esatto.</p>
+      <Form label="Nome utente" action="Invia richiesta" autoFocus onSubmit={async (v) => { await addFriend(v); onClose(); }} />
+    </Modal>
   );
 }
 
