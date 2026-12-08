@@ -9,16 +9,17 @@ import { field, primary } from "./AuthScreen";
 import { Avatar } from "./Avatar";
 import { DangerButton } from "./DangerButton";
 
-function Modal({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {
+export function Modal({ title, onClose, children, className = "w-80 space-y-3 p-5" }: { title: string; onClose: () => void; children: ReactNode; className?: string }) {
   return createPortal(
     <motion.div
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       className="fixed inset-0 z-40 grid place-items-center bg-black/50 backdrop-blur-md"
       onMouseDown={onClose}
-      onKeyDown={(e) => e.key === "Escape" && onClose()}
+      // preventDefault: Esc già usato dentro (es. scelta del tasto push-to-talk).
+      onKeyDown={(e) => e.key === "Escape" && !e.defaultPrevented && onClose()}
     >
-      <div role="dialog" aria-modal="true" aria-label={title} onMouseDown={(e) => e.stopPropagation()} className="glass-raised w-80 space-y-3 rounded-2xl p-5">
+      <div role="dialog" aria-modal="true" aria-label={title} onMouseDown={(e) => e.stopPropagation()} className={`glass-raised relative rounded-2xl ${className}`}>
         <h2 className="font-display font-semibold">{title}</h2>
         {children}
       </div>

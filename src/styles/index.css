@@ -40,6 +40,8 @@ html[data-native] body { background: color-mix(in srgb, var(--color-void) calc(1
   box-shadow: 0 12px 32px -12px rgb(0 0 0 / 0.7);
 }
 
+.wallpaper { position: fixed; inset: 0; pointer-events: none; background: var(--wallpaper, none); }
+
 .ambient {
   position: fixed;
   inset: 0;

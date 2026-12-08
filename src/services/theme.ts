@@ -14,3 +14,38 @@ export function applyTheme(accent: Accent, glass: number) {
   style.setProperty("--color-indigo", strong);
   style.setProperty("--glass", String(glass / 50));
 }
+
+const gradient = (a: string, b: string, c: string) => `linear-gradient(135deg, ${a}, ${b} 55%, ${c})`;
+
+/** Sfondi dell'intera finestra: scuri, perché il testo resti leggibile. */
+export const BACKGROUNDS = {
+  none: { label: "Prism", css: "" },
+  aurora: { label: "Aurora", css: gradient("#312e81", "#0f172a", "#065f46") },
+  sunset: { label: "Tramonto", css: gradient("#7c2d12", "#4a044e", "#1e1b4b") },
+  ocean: { label: "Oceano", css: gradient("#0c4a6e", "#172554", "#042f2e") },
+  forest: { label: "Foresta", css: gradient("#14532d", "#052e16", "#1c1917") },
+  candy: { label: "Neon", css: gradient("#831843", "#2e1065", "#083344") },
+};
+export type Background = keyof typeof BACKGROUNDS;
+
+export function applyBackground(background: Background | "image", image: string) {
+  // Sull'immagine un velo scuro: anche una foto chiara deve lasciar leggere.
+  const css = background === "image" ? image && `linear-gradient(rgb(9 9 11 / 0.68) 0 0), url("${image}") center / cover` : BACKGROUNDS[background]?.css;
+  document.documentElement.style.setProperty("--wallpaper", css || "none");
+}
+
+/** Ridotta a 1920px e in JPEG: sta nelle impostazioni locali senza pesare. */
+export async function shrinkImage(file: File): Promise<string> {
+  const bitmap = await createImageBitmap(file);
+  const scale = Math.min(1, 1920 / Math.max(bitmap.width, bitmap.height));
+  const canvas = new OffscreenCanvas(Math.round(bitmap.width * scale), Math.round(bitmap.height * scale));
+  canvas.getContext("2d")!.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+  const blob = await canvas.convertToBlob({ type: "image/jpeg", quality: 0.85 });
+  bitmap.close();
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(reader.result as string);
+    reader.onerror = () => reject(reader.error);
+    reader.readAsDataURL(blob);
+  });
+}

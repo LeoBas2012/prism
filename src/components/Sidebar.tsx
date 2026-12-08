@@ -1,22 +1,19 @@
-import { AnimatePresence, motion } from "framer-motion";
-import { Hash, HeadphoneOff, Headphones, Ellipsis, Lock, LogOut, Mic, MicOff, PhoneOff, Plus, Settings, UserPlus, Volume2 } from "lucide-react";
+import { motion } from "framer-motion";
+import { Hash, HeadphoneOff, Headphones, Ellipsis, Lock, Mic, MicOff, PhoneOff, Plus, Settings, UserPlus, Volume2 } from "lucide-react";
 import { useState } from "react";
-import { supabase } from "../services/supabase";
 import { channelsOf, useApp, useCurrent } from "../stores/app";
 import { can, STATUS } from "../services/roles";
-import { HOME, setAvatar, useData } from "../stores/data";
-import { reorderChannels, updateProfile } from "../stores/manage";
+import { HOME, useData } from "../stores/data";
+import { reorderChannels } from "../stores/manage";
 import { useMessages } from "../stores/messages";
 import { useCalls } from "../stores/calls";
 import { useUnread } from "../stores/unread";
 import { useVoice } from "../stores/voice";
-import type { Channel, StatusType } from "../types";
-import { Appearance } from "./Appearance";
+import type { Channel } from "../types";
 import { Avatar } from "./Avatar";
-import { DeviceSelect } from "./DeviceSelect";
 import { AddChannelDialog, ChannelAccessDialog, InviteDialog, ServerDialog } from "./Dialogs";
 import { IconButton } from "./IconButton";
-import { VoiceSettings } from "./VoiceSettings";
+import { SettingsDialog } from "./SettingsDialog";
 
 /** Trascinamento: sposta `from` al posto di `to`, solo tra canali dello stesso tipo. */
 function move(serverId: string, list: Channel[], from: string, to: string) {
@@ -122,99 +119,13 @@ function VoiceStatus() {
 }
 
 /** Stato, messaggio di stato e bio. I campi di testo si salvano quando li si lascia. */
-function Profile() {
-  const me = useData((s) => s.me);
-  const [error, setError] = useState("");
-  const save = (patch: Parameters<typeof updateProfile>[0]) => {
-    setError("");
-    updateProfile(patch).catch((e) => setError(String(e)));
-  };
-  const input = "w-full rounded-lg border border-white/10 bg-black/40 px-2 py-1.5 text-sm outline-none focus:border-violet";
-  return (
-    <div className="mb-3 space-y-2">
-      <select value={me.status ?? "online"} aria-label="Stato" onChange={(e) => save({ status_type: e.target.value as StatusType })} className={input}>
-        {(["online", "idle", "dnd", "invisible"] as const).map((k) => (
-          <option key={k} value={k} className="bg-slab">{STATUS[k].label}</option>
-        ))}
-      </select>
-      <input
-        defaultValue={me.customStatus}
-        maxLength={100}
-        placeholder="Messaggio di stato"
-        aria-label="Messaggio di stato"
-        onBlur={(e) => e.target.value !== me.customStatus && save({ custom_status: e.target.value.trim() })}
-        onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()}
-        className={input}
-      />
-      <textarea
-        defaultValue={me.bio}
-        maxLength={300}
-        rows={2}
-        placeholder="Bio"
-        aria-label="Bio"
-        onBlur={(e) => e.target.value !== me.bio && save({ bio: e.target.value.trim() })}
-        className={`${input} resize-none`}
-      />
-      {error && <p role="alert" className="text-xs text-rose-400">{error}</p>}
-    </div>
-  );
-}
-
 function UserBar() {
-  const { muted, deafened, sounds, ambientGlow, toggle } = useApp();
+  const { muted, deafened, toggle } = useApp();
   const me = useData((s) => s.me);
   const [settings, setSettings] = useState(false);
-  const [upload, setUpload] = useState<{ busy?: boolean; error?: string }>({});
   return (
-    <div className="relative mx-2 mb-2">
-      <AnimatePresence>
-        {settings && (
-          <motion.div
-            initial={{ opacity: 0, y: 6 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: 6 }}
-            className="glass-raised absolute right-0 bottom-full left-0 z-20 mb-2 bg-slab/95! max-h-[calc(100vh-9rem)] overflow-y-auto rounded-xl p-3"
-          >
-            <label className="mb-3 flex cursor-pointer items-center gap-3 text-sm hover:text-white">
-              <Avatar user={me} size={40} />
-              {upload.busy ? "Caricamento…" : "Cambia avatar"}
-              <input
-                type="file"
-                accept="image/png,image/jpeg,image/gif,image/webp"
-                className="sr-only"
-                disabled={upload.busy}
-                onChange={(e) => {
-                  const file = e.target.files?.[0];
-                  e.target.value = "";
-                  if (!file) return;
-                  setUpload({ busy: true });
-                  setAvatar(file).then(
-                    () => setUpload({}),
-                    (err) => setUpload({ error: String(err) }),
-                  );
-                }}
-              />
-            </label>
-            {upload.error && <p role="alert" className="mb-2 text-xs text-rose-400">{upload.error}</p>}
-            <Profile />
-            <DeviceSelect kind="audioinput" label="Microfono" />
-            <DeviceSelect kind="audiooutput" label="Uscita audio" />
-            <VoiceSettings />
-            <Appearance />
-            <label className="mb-2 flex items-center justify-between text-sm">
-              Suoni
-              <input type="checkbox" checked={sounds} onChange={() => toggle("sounds")} className="accent-violet" />
-            </label>
-            <label className="flex items-center justify-between text-sm">
-              Bagliori ambientali
-              <input type="checkbox" checked={ambientGlow} onChange={() => toggle("ambientGlow")} className="accent-violet" />
-            </label>
-            <button onClick={() => void supabase.auth.signOut()} className="mt-3 flex items-center gap-2 text-sm text-rose-400 hover:text-rose-300">
-              <LogOut size={14} /> Esci dall’account
-            </button>
-          </motion.div>
-        )}
-      </AnimatePresence>
+    <div className="mx-2 mb-2">
+      {settings && <SettingsDialog onClose={() => setSettings(false)} />}
       <div className="glass-raised flex items-center gap-1 rounded-full py-1.5 pr-2 pl-1.5">
         <Avatar user={me} size={32} status />
         <p className="ml-1 min-w-0 flex-1 leading-tight">
@@ -227,7 +138,7 @@ function UserBar() {
         <IconButton label={deafened ? "Riattiva audio" : "Disattiva audio"} pressed={deafened} onClick={() => toggle("deafened")}>
           {deafened ? <HeadphoneOff size={16} /> : <Headphones size={16} />}
         </IconButton>
-        <IconButton label="Impostazioni" onClick={() => setSettings((v) => !v)}><Settings size={16} /></IconButton>
+        <IconButton label="Impostazioni" onClick={() => setSettings(true)}><Settings size={16} /></IconButton>
       </div>
     </div>
   );

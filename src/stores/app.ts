@@ -1,7 +1,7 @@
 import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
 import { api } from "../services/api";
-import type { Accent } from "../services/theme";
+import type { Accent, Background } from "../services/theme";
 import type { Channel, Server } from "../types";
 import { HOME, useData } from "./data";
 
@@ -15,6 +15,9 @@ interface AppState {
   ambientGlow: boolean;
   paletteOpen: boolean;
   accent: Accent;
+  background: Background | "image";
+  /** Immagine di sfondo (data URL). Salvata a parte: è grande e non va riscritta a ogni modifica. */
+  wallpaper: string;
   /** Intensità dell'effetto vetro, 0-100. */
   glass: number;
   voiceMode: "voice" | "ptt";
@@ -47,6 +50,8 @@ export const useApp = create<AppState>()(
       ambientGlow: true,
       paletteOpen: false,
       accent: "violet",
+      background: "none",
+      wallpaper: "",
       glass: 50,
       voiceMode: "voice",
       pttKey: "KeyV",
@@ -65,7 +70,7 @@ export const useApp = create<AppState>()(
     {
       name: "prism.settings",
       storage: createJSONStorage(() => ({ getItem: api.getKv, setItem: api.setKv, removeItem: async () => {} })),
-      partialize: ({ serverId, lastChannel, showMembers, muted, deafened, sounds, ambientGlow, micId, speakerId, volumes, voiceMode, pttKey, noiseSuppression, echoCancellation, overlay, accent, glass }) => ({
+      partialize: ({ serverId, lastChannel, showMembers, muted, deafened, sounds, ambientGlow, micId, speakerId, volumes, voiceMode, pttKey, noiseSuppression, echoCancellation, overlay, accent, background, glass }) => ({
         serverId,
         lastChannel,
         showMembers,
@@ -82,12 +87,20 @@ export const useApp = create<AppState>()(
         echoCancellation,
         overlay,
         accent,
+        background,
         glass,
       }),
       skipHydration: true,
     },
   ),
 );
+
+const WALLPAPER = "prism.wallpaper";
+export const loadWallpaper = async () => useApp.setState({ wallpaper: (await api.getKv(WALLPAPER)) ?? "" });
+export async function setWallpaper(wallpaper: string) {
+  await api.setKv(WALLPAPER, wallpaper);
+  useApp.setState({ wallpaper, background: "image" });
+}
 
 function pick(servers: Server[], serverId: string, lastChannel: Record<string, string>) {
   const server = servers.find((s) => s.id === serverId) ?? servers[0]!;

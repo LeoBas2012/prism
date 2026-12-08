@@ -77,6 +77,7 @@ export function App() {
   const glow = useApp((s) => s.ambientGlow);
   return (
     <MotionConfig reducedMotion="user">
+      <div className="wallpaper" aria-hidden />
       {glow && <div className="ambient" aria-hidden />}
       <div className="relative flex h-full flex-col">
         <Titlebar />
