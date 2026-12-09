@@ -6,6 +6,10 @@ on:
   push:
     tags: ["v*"]
   workflow_dispatch:
+    inputs:
+      tag:
+        description: Tag della release a cui allegare i file (es. v0.8.3)
+        required: true
 
 permissions:
   contents: write
@@ -18,9 +22,9 @@ jobs:
         include:
           - os: windows-latest
             args: ""
-          - os: macos-latest
+          - os: macos-14
             args: "--target aarch64-apple-darwin"
-          - os: macos-latest
+          - os: macos-15-intel
             args: "--target x86_64-apple-darwin"
           - os: ubuntu-22.04
             args: ""
@@ -33,7 +37,7 @@ jobs:
           cache: npm
       - uses: dtolnay/rust-toolchain@stable
         with:
-          targets: ${{ matrix.os == 'macos-latest' && 'aarch64-apple-darwin,x86_64-apple-darwin' || '' }}
+          targets: ${{ startsWith(matrix.os, 'macos') && 'aarch64-apple-darwin,x86_64-apple-darwin' || '' }}
       - uses: swatinem/rust-cache@v2
         with:
           workspaces: src-tauri
@@ -54,8 +58,8 @@ jobs:
           VITE_LIVEKIT_URL: ${{ vars.VITE_LIVEKIT_URL }}
           VITE_GIPHY_API_KEY: ${{ vars.VITE_GIPHY_API_KEY }}
         with:
-          tagName: ${{ github.ref_name }}
-          releaseName: Prism ${{ github.ref_name }}
+          tagName: ${{ inputs.tag || github.ref_name }}
+          releaseName: Prism ${{ inputs.tag || github.ref_name }}
           releaseBody: Installer per Windows, macOS (Apple Silicon e Intel) e Linux.
           releaseDraft: false
           includeUpdaterJson: true
