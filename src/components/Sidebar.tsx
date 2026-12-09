@@ -11,6 +11,7 @@ import { useUnread } from "../stores/unread";
 import { useVoice } from "../stores/voice";
 import type { Channel } from "../types";
 import { Avatar } from "./Avatar";
+import { WelcomeGate } from "./CommunityViews";
 import { AddChannelDialog, AddFriendDialog, ChannelAccessDialog, InviteDialog, ServerDialog } from "./Dialogs";
 import { Elapsed } from "./Elapsed";
 import { IconButton } from "./IconButton";
@@ -78,7 +79,7 @@ function ChannelRow({ channel, active, siblings }: { channel: Channel; active: b
         </span>
         {unread && <span role="img" aria-label="Non letti" className="relative ml-auto size-2 shrink-0 rounded-full bg-violet shadow-[0_0_10px_2px_rgb(from_var(--color-violet)_r_g_b/0.9)]" />}
       </button>
-      {server.ownerId === myId && channel.kind !== "dm" && (
+      {(server.ownerId === myId || can(server, myId, "canManageChannels")) && channel.kind !== "dm" && channel.kind !== "thread" && (
         <span className="absolute top-0.5 right-1 opacity-0 pointer-coarse:opacity-100 group-hover:opacity-100 focus-within:opacity-100">
           <IconButton label={`Permessi di ${channel.name}`} onClick={() => setAccess(true)}><Settings size={13} /></IconButton>
         </span>
@@ -182,6 +183,7 @@ export function Sidebar() {
       <VoiceStatus />
       <UserBar />
       {adding && <AddFriendDialog onClose={() => setAdding(false)} />}
+      <WelcomeGate server={server} />
       {dialog === "channel" && <AddChannelDialog server={server} onClose={() => setDialog(null)} />}
       {dialog === "invite" && <InviteDialog server={server} onClose={() => setDialog(null)} />}
       {dialog === "server" && <ServerDialog server={server} onClose={() => setDialog(null)} />}

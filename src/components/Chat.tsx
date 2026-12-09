@@ -1,5 +1,5 @@
-import { AtSign, Hash, MessagesSquare, Phone, Users } from "lucide-react";
-import { Fragment, useEffect, useLayoutEffect, useRef } from "react";
+import { AtSign, Bell, BellOff, Hash, Lock, MessagesSquare, Phone, Users } from "lucide-react";
+import { Fragment, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { canWrite } from "../services/community";
 import { useApp, useCurrent } from "../stores/app";
 import { startCall } from "../stores/calls";
@@ -12,11 +12,41 @@ import { FriendButton, RequestBar } from "./FriendBar";
 import { IconButton } from "./IconButton";
 import { MessageRow } from "./MessageRow";
 import { ThreadActions, ThreadsButton } from "./Threads";
+import { Recap } from "./AiTools";
+import { toggleMute, useMutes } from "../stores/notifications";
+import { canEncryptTo, e2eOn, setE2eOn } from "../stores/security";
 import { Pins } from "./Pins";
+import { Saved } from "./Saved";
 import { Search } from "./Search";
 
 const day = new Intl.DateTimeFormat("it-IT", { day: "numeric", month: "long", year: "numeric" });
 const GROUP_MS = 5 * 60_000;
+
+/** Cifratura del privato: si accende solo se anche l'altro ha attivato la sua chiave. */
+function LockButton({ peer }: { peer: string }) {
+  const [on, setOn] = useState(e2eOn(peer));
+  const [ok, setOk] = useState(false);
+  useEffect(() => {
+    setOn(e2eOn(peer));
+    void canEncryptTo(peer).then(setOk);
+  }, [peer]);
+  if (!ok) return null;
+  return (
+    <IconButton label={on ? "Togli la cifratura" : "Cifra i messaggi"} pressed={on} onClick={() => { setE2eOn(peer, !on); setOn(!on); }}>
+      <Lock size={16} />
+    </IconButton>
+  );
+}
+
+/** Silenzia o riattiva il canale (o la conversazione privata): né suoni né notifiche push. */
+function MuteButton({ channelId }: { channelId: string }) {
+  const muted = useMutes((s) => s.muted.includes(channelId));
+  return (
+    <IconButton label={muted ? "Riattiva le notifiche" : "Silenzia"} pressed={muted} onClick={() => void toggleMute(channelId).catch(() => {})}>
+      {muted ? <BellOff size={16} /> : <Bell size={16} />}
+    </IconButton>
+  );
+}
 
 export function Chat({ channel }: { channel: Channel }) {
   const messages = useMessages((s) => s.byChannel[channel.id]);
@@ -72,8 +102,12 @@ export function Chat({ channel }: { channel: Channel }) {
           )}
           {channel.kind === "thread" && <ThreadActions key={`a-${channel.id}`} thread={channel} />}
           {channel.kind === "text" && <ThreadsButton key={`t-${channel.id}`} channelId={channel.id} />}
+          {channel.kind === "dm" && <LockButton peer={channel.id.slice(3)} />}
+          <MuteButton channelId={channel.id} />
+          {channel.kind !== "dm" && <Recap key={`r-${channel.id}`} channelId={channel.id} />}
           <Search key={`s-${channel.id}`} channelId={channel.id} />
           <Pins key={channel.id} channelId={channel.id} />
+          <Saved />
           {channel.kind !== "dm" && (
             <IconButton label={showMembers ? "Nascondi membri" : "Mostra membri"} onClick={() => toggle("showMembers")}>
               <Users size={17} />

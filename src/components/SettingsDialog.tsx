@@ -1,5 +1,5 @@
 import { isTauri } from "@tauri-apps/api/core";
-import { Bell, Keyboard, LogOut, Mic, Palette, SlidersHorizontal, User, Users, X } from "lucide-react";
+import { Bell, Keyboard, LogOut, Mic, Palette, ShieldCheck, Store, SlidersHorizontal, User, Users, X } from "lucide-react";
 import { type ReactNode, useEffect, useState } from "react";
 import { supabase } from "../services/supabase";
 import { useApp } from "../stores/app";
@@ -8,6 +8,8 @@ import { InterfaceSettings, ShortcutSettings, SoundSettings } from "./Customize"
 import { DeviceSelect } from "./DeviceSelect";
 import { Modal } from "./Dialogs";
 import { IconButton } from "./IconButton";
+import { SecuritySettings } from "./Security";
+import { Shop } from "./Shop";
 import { ProfileSettings, ServerProfileSettings } from "./ProfileSettings";
 import { VoiceSettings } from "./VoiceSettings";
 
@@ -45,8 +47,10 @@ const SECTIONS: { name: string; icon: typeof User; content: () => ReactNode }[] 
     ),
   },
   { name: "Aspetto", icon: Palette, content: () => <Appearance /> },
+  { name: "Negozio", icon: Store, content: () => <Shop /> },
   { name: "Interfaccia", icon: SlidersHorizontal, content: () => <InterfaceSettings /> },
   { name: "Suoni e notifiche", icon: Bell, content: () => <SoundSettings /> },
+  { name: "Sicurezza", icon: ShieldCheck, content: () => <SecuritySettings /> },
   { name: "Scorciatoie", icon: Keyboard, content: () => <ShortcutSettings /> },
 ];
 

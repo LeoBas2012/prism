@@ -1,8 +1,9 @@
 import { motion } from "framer-motion";
-import { CornerUpRight, MessagesSquare, Pencil, Pin, PinOff, Reply, SmilePlus, Sparkles, Trash2 } from "lucide-react";
-import { type KeyboardEvent, memo, type ReactNode, useState } from "react";
+import { Bookmark, Clock, CornerUpRight, Flag, History, Languages, MailOpen, MessagesSquare, MoreHorizontal, Pencil, Pin, PinOff, Reply, SmilePlus, Sparkles, Trash2 } from "lucide-react";
+import { type KeyboardEvent, memo, type ReactNode, useEffect, useState } from "react";
 import Markdown from "react-markdown";
 import remarkGfm from "remark-gfm";
+import { isEncrypted, openFrom } from "../stores/security";
 import { NUMBERS } from "../services/commands";
 import { kindOf } from "../services/activity";
 import { parsePoll } from "../services/polls";
@@ -16,6 +17,10 @@ import { remarkSpoilers } from "../services/spoiler";
 import { useApp, useCurrent } from "../stores/app";
 import { useData } from "../stores/data";
 import { useMessages } from "../stores/messages";
+import { addBookmark, editHistory, markUnread, translateMessage } from "../stores/chatTools";
+import { reportMessage } from "../stores/manage";
+import { highlight, type TokenType } from "../services/highlight";
+import { resolveLang } from "../services/i18n";
 import { createThread } from "../stores/threads";
 import type { Message } from "../types";
 import { ActivityCard } from "./Activity";
@@ -54,6 +59,20 @@ function Spoiler({ children }: { children: ReactNode }) {
   );
 }
 
+const TOKEN: Record<Exclude<TokenType, "plain">, string> = { keyword: "text-sky-300", string: "text-emerald-300", comment: "text-zinc-500 italic", number: "text-amber-300" };
+
+/** Un privato cifrato si apre qui, col codice del dispositivo; gli altri passano com'erano. */
+function Opened({ message }: { message: Message }) {
+  const encrypted = isEncrypted(message.content);
+  const [text, setText] = useState<string | null>(null);
+  useEffect(() => {
+    if (encrypted) void openFrom(message.channelId.slice(3), message.content).then((t) => setText(t ?? ""));
+  }, [encrypted, message.channelId, message.content]);
+  if (!encrypted) return <Content text={message.content} />;
+  if (text === null) return <span className="text-zinc-500">🔒 …</span>;
+  return text ? <><span title="Messaggio cifrato" className="mr-1 text-xs">🔒</span><Content text={text} /></> : <span className="text-zinc-500 italic">🔒 Messaggio cifrato: non lo riesco a leggere con la chiave di questo dispositivo</span>;
+}
+
 function Content({ text }: { text: string }) {
   const users = useData((s) => s.users);
   const [zoom, setZoom] = useState<{ src: string; name: string } | null>(null);
@@ -64,6 +83,13 @@ function Content({ text }: { text: string }) {
         remarkPlugins={[remarkGfm, remarkSpoilers, remarkMentions([...Object.values(users).map((u) => u.name), "gemini"])]}
         // Si mostrano solo i file del nostro storage: i link non navigano e le immagini esterne non si caricano.
         components={{
+          code: ({ className, children }) => {
+            const code = String(children);
+            const lang = /language-([\w+-]+)/.exec(className ?? "")?.[1];
+            // Il codice nel testo (senza linguaggio e su una riga) resta com'è.
+            if (!lang && !code.includes("\n")) return <code className={className}>{children}</code>;
+            return <code className={className}>{highlight(code.replace(/\n$/, ""), lang).map((t, i) => (t.type === "plain" ? t.text : <span key={i} className={TOKEN[t.type]}>{t.text}</span>))}</code>;
+          },
           span: ({ className, children }) => (className === "spoiler" ? <Spoiler>{children}</Spoiler> : <span className={className}>{children}</span>),
           a: ({ children, href }) => {
             if (!isOurFile(href)) return <a title={href}>{children}</a>;
@@ -161,6 +187,13 @@ function Reactions({ message }: { message: Message }) {
 export const MessageRow = memo(function MessageRow({ message, grouped }: { message: Message; grouped: boolean }) {
   const [draft, setDraft] = useState<string | null>(null);
   const [confirming, setConfirming] = useState(false);
+  const [reporting, setReporting] = useState<"" | "asking" | "sent">("");
+  const [why, setWhy] = useState("");
+  const [menu, setMenu] = useState(false);
+  const [translation, setTranslation] = useState<string | null>(null);
+  const [history, setHistory] = useState<{ content: string; editedAt: string }[] | null>(null);
+  const lang = useApp((s) => s.look.lang);
+  const fail = (e: unknown) => useMessages.setState({ error: e instanceof Error ? e.message : String(e) });
   const me = useData((s) => s.me);
   const known = useData((s) => s.users[message.authorId]);
   const mine = me.id === message.authorId;
@@ -174,6 +207,8 @@ export const MessageRow = memo(function MessageRow({ message, grouped }: { messa
   const { channel } = useCurrent();
   const thread = server.threads.find((t) => t.fromMessage === message.id);
   const canPin = message.channelId.startsWith("dm-") || can(server, me.id, "canPin");
+  const canModerate = !message.channelId.startsWith("dm-") && can(server, me.id, "canDelete");
+  const canReport = !mine && !message.botName && !message.channelId.startsWith("dm-") && server.id !== "home";
   const mentionsMe = !mine && !!me.name && message.content.search(mentionPattern([me.name])!) >= 0;
 
   const save = () => {
@@ -216,8 +251,12 @@ export const MessageRow = memo(function MessageRow({ message, grouped }: { messa
         )}
         {draft === null ? (
           <div className="markdown text-[0.9375rem] leading-relaxed">
-            {parsePoll(message.content) ? <PollCard message={message} /> : kindOf(message.content) ? <ActivityCard message={message} /> : <Content text={message.content} />}
-            {message.editedAt !== null && <span className="text-[0.625rem] text-zinc-500">(modificato)</span>}
+            {parsePoll(message.content) ? <PollCard message={message} /> : kindOf(message.content) ? <ActivityCard message={message} /> : <Opened message={message} />}
+            {message.editedAt !== null && (mine || canModerate) ? (
+              <button className="text-[0.625rem] text-zinc-500 hover:text-zinc-200" onClick={() => (history ? setHistory(null) : editHistory(message).then(setHistory, fail))}>(modificato)</button>
+            ) : (
+              message.editedAt !== null && <span className="text-[0.625rem] text-zinc-500">(modificato)</span>
+            )}
           </div>
         ) : (
           <div>
@@ -238,6 +277,27 @@ export const MessageRow = memo(function MessageRow({ message, grouped }: { messa
             />
             <p className="text-[0.6875rem] text-zinc-500">Invio per salvare, Esc per annullare</p>
           </div>
+        )}
+        {translation !== null && (
+          <p className="mt-1 rounded-lg border-l-2 border-cyan/60 bg-white/5 px-2 py-1 text-sm break-words whitespace-pre-wrap text-zinc-200">
+            {translation}
+            <button className="ml-2 text-xs text-zinc-500 hover:text-white" onClick={() => setTranslation(null)}>Nascondi</button>
+          </p>
+        )}
+        {history && (
+          <div className="mt-1 rounded-lg border border-white/10 p-2 text-xs text-zinc-400">
+            <p className="mb-1 font-semibold text-zinc-300">Versioni precedenti</p>
+            {history.length === 0 ? <p>Nessuna.</p> : (
+              <ol className="space-y-1">
+                {history.map((h, i) => (
+                  <li key={i}><span className="text-zinc-500">{time.format(Date.parse(h.editedAt))}</span> <span className="break-words whitespace-pre-wrap">{h.content}</span></li>
+                ))}
+              </ol>
+            )}
+          </div>
+        )}
+        {message.expiresAt && (
+          <p className="mt-0.5 flex items-center gap-1 text-[0.6875rem] text-zinc-500"><Clock size={11} /> Si cancella alle {time.format(message.expiresAt)}</p>
         )}
         <Reactions message={message} />
         {thread && (
@@ -264,8 +324,62 @@ export const MessageRow = memo(function MessageRow({ message, grouped }: { messa
               {message.pinned ? <PinOff size={14} /> : <Pin size={14} />}
             </IconButton>
           )}
-          {mine && <IconButton label="Modifica" onClick={() => setDraft(message.content)}><Pencil size={14} /></IconButton>}
-          {(mine || (server.official && server.ownerId === me.id)) &&
+          {mine && !isEncrypted(message.content) && <IconButton label="Modifica" onClick={() => setDraft(message.content)}><Pencil size={14} /></IconButton>}
+          <span className="relative">
+            <IconButton label="Altro" onClick={() => setMenu((v) => !v)}><MoreHorizontal size={14} /></IconButton>
+            {menu && (
+              <>
+                <div className="fixed inset-0" onClick={() => setMenu(false)} />
+                <ul className="glass-raised absolute top-8 right-0 z-30 w-52 rounded-xl p-1 text-sm">
+                  {(
+                    [
+                      [Languages, "Traduci", () => (setTranslation("Traduco…"), translateMessage(message, resolveLang(lang)).then(setTranslation, (e) => (setTranslation(null), fail(e))))],
+                      [Bookmark, "Salva nei segnalibri", () => addBookmark(message).catch(fail)],
+                      [MailOpen, "Segna come non letto", () => markUnread(message).catch(fail)],
+                    ] as const
+                  ).map(([Icon, label, action]) => (
+                    <li key={label}>
+                      <button className="flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left hover:bg-white/10" onClick={() => (setMenu(false), void action())}>
+                        <Icon size={14} /> {label}
+                      </button>
+                    </li>
+                  ))}
+                  {message.editedAt !== null && (mine || canModerate) && (
+                    <li>
+                      <button className="flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left hover:bg-white/10" onClick={() => (setMenu(false), editHistory(message).then(setHistory, fail))}>
+                        <History size={14} /> Cronologia modifiche
+                      </button>
+                    </li>
+                  )}
+                </ul>
+              </>
+            )}
+          </span>
+          {canReport && (
+            reporting === "asking" ? (
+              <span className="flex items-center gap-1 px-1">
+                <input
+                  autoFocus
+                  value={why}
+                  maxLength={200}
+                  onChange={(e) => setWhy(e.target.value)}
+                  onKeyDown={(e) => e.key === "Escape" && setReporting("")}
+                  placeholder="Motivo (facoltativo)"
+                  aria-label="Motivo della segnalazione"
+                  className="w-36 rounded border border-white/10 bg-black/40 px-1.5 py-0.5 text-xs outline-none"
+                />
+                <button
+                  className="px-1 text-xs font-semibold text-amber-300"
+                  onClick={() => reportMessage(message.id, why.trim()).then(() => (setReporting("sent"), setWhy("")), (e) => (setReporting(""), useMessages.setState({ error: e instanceof Error ? e.message : String(e) })))}
+                >
+                  Segnala
+                </button>
+              </span>
+            ) : (
+              <IconButton label={reporting === "sent" ? "Segnalato ai moderatori" : "Segnala ai moderatori"} pressed={reporting === "sent"} onClick={() => reporting !== "sent" && setReporting("asking")}><Flag size={14} /></IconButton>
+            )
+          )}
+          {(mine || canModerate || (server.official && server.ownerId === me.id)) &&
             (confirming ? (
               <button className="px-2 text-xs font-semibold text-rose-400" onClick={() => void useMessages.getState().remove(message)}>
                 Elimina davvero

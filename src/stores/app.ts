@@ -121,8 +121,8 @@ export const setLook = (patch: Partial<Look>) => useApp.setState((s) => ({ look:
 /** Torna tutto com'era, tranne suoni e scorciatoie. */
 export const resetLook = () =>
   useApp.setState((s) => {
-    const { volume, wave, muted, muteKey, deafenKey, overlayKey } = s.look;
-    return { accent: "violet", glass: 50, background: "none", ambientGlow: true, look: { ...DEFAULT_LOOK, volume, wave, muted, muteKey, deafenKey, overlayKey } };
+    const { volume, wave, muted, muteKey, deafenKey, overlayKey, lang } = s.look;
+    return { accent: "violet", glass: 50, background: "none", ambientGlow: true, look: { ...DEFAULT_LOOK, volume, wave, muted, muteKey, deafenKey, overlayKey, lang } };
   });
 
 const soundKey = (name: "message" | "ring") => `prism.sound.${name}`;

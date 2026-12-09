@@ -4,7 +4,11 @@ import { createPortal } from "react-dom";
 import { useApp } from "../stores/app";
 import { createChannel, createServer, deleteServer, joinServer, regenerateInvite, removeMember, HOME, useData } from "../stores/data";
 import { addFriend } from "../stores/friends";
-import { createRole, deleteRole, setChannelAccess, setChannelWriters, setServerIcon, updateRole } from "../stores/manage";
+import { can } from "../services/roles";
+import { createRole, deleteChannel, deleteRole, setChannelAccess, setChannelWriters, setServerIcon, setSlowmode, setStage, updateRole } from "../stores/manage";
+import { ModerationDialog } from "./ModerationDialog";
+import { CommunityDialog, TemplateForm } from "./CommunityDialog";
+import { DiscoverDialog, EventsDialog, LeaderboardDialog } from "./CommunityViews";
 import type { Channel, Role, Server } from "../types";
 import { AssetsDialog } from "./AssetsDialog";
 import { field, fileInput, primary } from "./AuthScreen";
@@ -79,7 +83,9 @@ export function AddFriendDialog({ onClose }: { onClose: () => void }) {
 
 export function AddServerDialog({ onClose }: { onClose: () => void }) {
   const [importing, setImporting] = useState(false);
+  const [discover, setDiscover] = useState(false);
   if (importing) return <ImportDiscordDialog onClose={onClose} />;
+  if (discover) return <DiscoverDialog onClose={onClose} />;
   const enter = (id: string) => {
     useApp.getState().selectServer(id);
     onClose();
@@ -89,6 +95,10 @@ export function AddServerDialog({ onClose }: { onClose: () => void }) {
       <Form label="Nome del nuovo server" action="Crea server" autoFocus onSubmit={async (v) => enter(await createServer(v))} />
       <hr className="border-white/10" />
       <Form label="Codice invito" action="Entra con il codice" onSubmit={async (v) => enter(await joinServer(v))} />
+      <hr className="border-white/10" />
+      <button className={primary} onClick={() => setDiscover(true)}>Esplora server pubblici</button>
+      <hr className="border-white/10" />
+      <TemplateForm onDone={enter} />
       <hr className="border-white/10" />
       <button className={primary} onClick={() => setImporting(true)}>Importa da Discord</button>
     </Modal>
@@ -159,6 +169,13 @@ export function ServerDialog({ server, onClose }: { server: Server; onClose: () 
   const [assets, setAssets] = useState(false);
   const [hooks, setHooks] = useState(false);
   const [discord, setDiscord] = useState(false);
+  const [moderation, setModeration] = useState(false);
+  const [view, setView] = useState<"community" | "events" | "levels" | null>(null);
+  const moderates = owner || (["canDelete", "canViewLog", "canBan"] as const).some((p) => can(server, myId, p));
+  if (view === "community") return <CommunityDialog server={server} onClose={onClose} />;
+  if (view === "events") return <EventsDialog server={server} onClose={onClose} />;
+  if (view === "levels") return <LeaderboardDialog server={server} onClose={onClose} />;
+  if (moderation) return <ModerationDialog server={server} onClose={onClose} />;
   if (discord) return <ImportDiscordDialog server={server.id} onClose={onClose} />;
   if (hooks) return <WebhooksDialog server={server} onClose={onClose} />;
   if (roles) return <RolesDialog server={server} onClose={onClose} />;
@@ -167,7 +184,11 @@ export function ServerDialog({ server, onClose }: { server: Server; onClose: () 
     <Modal title={server.name} onClose={onClose}>
       {owner && <ServerIcon id={server.id} />}
       <button className={primary} onClick={() => setAssets(true)}>Emoji, sticker e suoni</button>
+      <button className={primary} onClick={() => setView("events")}>Eventi</button>
+      {server.levelsEnabled && <button className={primary} onClick={() => setView("levels")}>Classifica</button>}
+      {owner && <button className={primary} onClick={() => setView("community")}>Community</button>}
       {owner && <button className={primary} onClick={() => setRoles(true)}>Gestisci ruoli</button>}
+      {moderates && <button className={primary} onClick={() => setModeration(true)}>Moderazione</button>}
       {owner && <button className={primary} onClick={() => setHooks(true)}>Webhook (bot)</button>}
       {owner && <button className={primary} onClick={() => setDiscord(true)}>Aggiungi canali da Discord</button>}
       <p className="text-sm text-zinc-400">
@@ -221,7 +242,12 @@ function RoleRow({ server, role, run }: { server: Server; role: Role; run: (op: 
       {(
         [
           ["canPin", "Può fissare messaggi"],
-          ["canManageChannels", "Può creare e riordinare canali"],
+          ["canManageChannels", "Può creare e riordinare canali, e usare la modalità lenta"],
+          ["canDelete", "Può eliminare i messaggi degli altri e leggere le segnalazioni"],
+          ["canTimeout", "Può silenziare e approvare i membri"],
+          ["canKick", "Può espellere"],
+          ["canBan", "Può bandire e riammettere"],
+          ["canViewLog", "Può vedere il registro delle azioni"],
         ] as const
       ).map(([key, label]) => (
         <label key={key} className="flex items-center gap-2 text-xs">
@@ -262,29 +288,44 @@ function RolesDialog({ server: initial, onClose }: { server: Server; onClose: ()
   );
 }
 
+const SLOW: [number, string][] = [[0, "Spenta"], [5, "5 secondi"], [10, "10 secondi"], [30, "30 secondi"], [60, "1 minuto"], [300, "5 minuti"], [3600, "1 ora"]];
+
 export function ChannelAccessDialog({ server, channel, onClose }: { server: Server; channel: Channel; onClose: () => void }) {
   const users = useData((s) => s.users);
   const [isPrivate, setPrivate] = useState(!!channel.isPrivate);
   const [roles, setRoles] = useState(channel.allowedRoleIds ?? []);
   const [members, setMembers] = useState(channel.allowedUserIds ?? []);
   const [error, setError] = useState("");
+  const owner = server.ownerId === useData.getState().me.id;
   const community = !!channel.isCommunity; // si sceglie alla creazione del canale
   const [writers, setWriters] = useState(channel.writerIds ?? []);
+  const [writerRoles, setWriterRoles] = useState(channel.writerRoleIds ?? []);
+  const [slow, setSlow] = useState(channel.slowmode ?? 0);
+  const [stage, setStageOn] = useState(!!channel.isStage);
   const writable = channel.kind === "text" || channel.kind === "forum";
   const flip = (list: string[], id: string) => (list.includes(id) ? list.filter((x) => x !== id) : [...list, id]);
+  // Chi può solo gestire i canali (non il proprietario) cambia la modalità lenta e li elimina; visibilità e chi scrive restano al proprietario.
   const save = () =>
-    setChannelAccess(server.id, channel.id, isPrivate, roles, members)
+    (owner ? setChannelAccess(server.id, channel.id, isPrivate, roles, members) : Promise.resolve())
       .then(async () => {
-        if (writable) await setChannelWriters(server.id, channel.id, community, writers);
+        if (owner && writable) await setChannelWriters(server.id, channel.id, community, writers, writerRoles);
+        if (writable && slow !== (channel.slowmode ?? 0)) await setSlowmode(server.id, channel.id, slow);
+        if (channel.kind === "voice" && stage !== !!channel.isStage) await setStage(server.id, channel.id, stage);
       })
       .then(onClose, (e) => setError(String(e)));
   return (
     <Modal title={`Permessi di ${channel.name}`} onClose={onClose}>
-      <label className="flex items-center gap-2 text-sm">
+      {channel.kind === "voice" && (
+        <label className="flex items-center gap-2 text-sm">
+          <input type="checkbox" checked={stage} onChange={(e) => setStageOn(e.target.checked)} className="accent-violet" />
+          Palco: parlano solo gli speaker
+        </label>
+      )}
+      {owner && <label className="flex items-center gap-2 text-sm">
         <input type="checkbox" autoFocus checked={isPrivate} onChange={(e) => setPrivate(e.target.checked)} className="accent-violet" />
         Canale privato
-      </label>
-      {isPrivate && (
+      </label>}
+      {owner && isPrivate && (
         <div className="max-h-64 space-y-1.5 overflow-y-auto">
           <p className="text-xs text-zinc-400">Tu lo vedi sempre. Scegli ruoli o persone:</p>
           {server.roles.map((r) => (
@@ -301,9 +342,15 @@ export function ChannelAccessDialog({ server, channel, onClose }: { server: Serv
           ))}
         </div>
       )}
-      {writable && community && (
+      {owner && writable && community && (
         <div className="max-h-40 space-y-1.5 overflow-y-auto">
           <p className="text-xs text-zinc-400">Tu scrivi sempre. Chi altro può scrivere?</p>
+          {server.roles.map((r) => (
+            <label key={r.id} className="flex items-center gap-2 text-sm">
+              <input type="checkbox" checked={writerRoles.includes(r.id)} onChange={() => setWriterRoles(flip(writerRoles, r.id))} className="accent-violet" />
+              <span className="size-2 rounded-full" style={{ background: r.color }} /> {r.name}
+            </label>
+          ))}
           {server.memberIds.flatMap((id) => (id !== server.ownerId && users[id]) || []).map((u) => (
             <label key={u.id} className="flex items-center gap-2 text-sm">
               <input type="checkbox" checked={writers.includes(u.id)} onChange={() => setWriters(flip(writers, u.id))} className="accent-violet" />
@@ -312,8 +359,27 @@ export function ChannelAccessDialog({ server, channel, onClose }: { server: Serv
           ))}
         </div>
       )}
+      {writable && (
+        <label className="block text-sm">
+          Modalità lenta
+          <select value={slow} onChange={(e) => setSlow(Number(e.target.value))} className={`${field} mt-1`}>
+            {SLOW.map(([seconds, label]) => (
+              <option key={seconds} value={seconds} className="bg-slab">{label}</option>
+            ))}
+          </select>
+          <span className="block text-xs text-zinc-500">Chi scrive deve aspettare tra un messaggio e l’altro. Proprietario e moderatori no.</span>
+        </label>
+      )}
       {error && <p role="alert" className="text-xs text-rose-400">{error}</p>}
       <button className={primary} onClick={() => void save()}>Salva</button>
+      <DangerButton
+        label="Elimina canale"
+        confirm={`Confermi? Cancelli per tutti ${channel.name} e i suoi messaggi`}
+        action={async () => {
+          await deleteChannel(server.id, channel.id);
+          onClose();
+        }}
+      />
     </Modal>
   );
 }

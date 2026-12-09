@@ -1,3 +1,5 @@
+import { safeCss } from "./shop.ts";
+
 export const FONTS = {
   prism: { label: "Prism", sans: '"Figtree Variable", system-ui, sans-serif', display: '"Sora Variable", system-ui, sans-serif' },
   windows: { label: "Windows", sans: '"Segoe UI", system-ui, sans-serif', display: '"Segoe UI", system-ui, sans-serif' },
@@ -34,6 +36,10 @@ export const DEFAULT_LOOK = {
   muteKey: "Ctrl+Shift+KeyM",
   deafenKey: "Ctrl+Shift+KeyD",
   overlayKey: "Ctrl+Shift+KeyO",
+  /** CSS personalizzato (già filtrato da `safeCss`). */
+  css: "",
+  /** Lingua dell'interfaccia: "auto" segue il sistema. */
+  lang: "auto" as string,
 };
 export type Look = typeof DEFAULT_LOOK;
 
@@ -68,6 +74,14 @@ export function applyLook(look: Look) {
   const root = document.documentElement;
   for (const [name, value] of Object.entries(vars)) value ? root.style.setProperty(name, value) : root.style.removeProperty(name);
   for (const [name, value] of Object.entries(attrs)) value ? (root.dataset[name] = value) : delete root.dataset[name];
+  let style = document.getElementById("prism-user-css");
+  if (!style) {
+    style = document.createElement("style");
+    style.id = "prism-user-css";
+    document.head.append(style);
+  }
+  // Si filtra anche qui: un valore salvato a mano non deve saltare il controllo.
+  style.textContent = safeCss(look.css) ?? "";
 }
 
 /** Una scorciatoia globale deve avere Ctrl o Alt (o essere un tasto F), o ruberebbe una lettera al gioco. */

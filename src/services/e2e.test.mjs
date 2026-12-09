@@ -1,0 +1,14 @@
+import assert from "node:assert/strict";
+const { generateKeys, encrypt, decrypt, isEncrypted, toBackup, fromBackup } = await import("./e2e.ts");
+const [a, b, c] = [await generateKeys(), await generateKeys(), await generateKeys()];
+const text = "ciao 🔒 segreto";
+const cipher = await encrypt(a, b.pub, text);
+assert.ok(isEncrypted(cipher) && !cipher.includes("segreto"));
+assert.equal(await decrypt(b, a.pub, cipher), text, "il destinatario legge");
+assert.equal(await decrypt(a, b.pub, cipher), text, "il mittente rilegge");
+assert.equal(await decrypt(c, a.pub, cipher), null, "un terzo no");
+assert.equal(await decrypt(b, a.pub, cipher.slice(0, -4) + "AAAA"), null, "alterato");
+assert.notEqual(await encrypt(a, b.pub, text), cipher, "iv diverso a ogni messaggio");
+assert.deepEqual(fromBackup(toBackup(a)), a);
+assert.equal(fromBackup("rotto"), null);
+console.log("e2e: ok");

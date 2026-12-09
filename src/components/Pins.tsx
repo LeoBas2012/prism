@@ -2,8 +2,8 @@ import { Pin } from "lucide-react";
 import { type ReactNode, useEffect, useState } from "react";
 import { onScreen } from "../services/onScreen";
 import { asMember } from "../services/roles";
-import { useCurrent } from "../stores/app";
-import { useData } from "../stores/data";
+import { useApp, useCurrent } from "../stores/app";
+import { HOME, useData } from "../stores/data";
 import { jumpTo, loadPinned, useMessages } from "../stores/messages";
 import type { Message } from "../types";
 import { IconButton } from "./IconButton";
@@ -29,6 +29,8 @@ export function Results(props: { list: Message[] | null; empty: string; header?:
             className="block w-full rounded-lg px-3 py-2 text-left hover:bg-white/5"
             onClick={() => {
               props.onClose();
+              // Un risultato di un altro canale (filtro in:) apre prima quel canale.
+              useApp.getState().openChannel(m.channelId.startsWith("dm-") ? HOME : server.id, m.channelId);
               void jumpTo(m);
             }}
           >

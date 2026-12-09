@@ -2,6 +2,8 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { answerIn, conversation, type Line, lineOf, questionIn, turns } from "./parse.ts";
 import { PRISM_HELP } from "./prism.ts";
+import { ASK, MAX_BOTS, makerSchema, makerSystem, parseMaker, wantsBot } from "../_shared/bots/maker.ts";
+import { plain } from "../_shared/bots/time.ts";
 
 const cors = {
   "Access-Control-Allow-Origin": "*",
@@ -65,25 +67,46 @@ Oggi è ${new Date().toLocaleDateString("it-IT", { dateStyle: "full" })}.
 
 ${PRISM_HELP}`;
 
-  let answer: string | null = null;
   // Prima il leggero (1-5 s contro quasi 40 del flash), l'altro se ha finito la quota gratuita.
-  for (const model of [Deno.env.get("GEMINI_MODEL") ?? "gemini-flash-lite-latest", "gemini-flash-latest"]) {
-    const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json", "x-goog-api-key": key },
-      body: JSON.stringify({
-        systemInstruction: { parts: [{ text: system }] },
-        contents,
-      }),
-      signal: AbortSignal.timeout(60_000),
-    }).catch(() => null);
-    if (!response?.ok) {
-      console.error("gemini", model, response?.status, (await response?.text().catch(() => ""))?.slice(0, 300));
-      continue;
+  const generate = async (instruction: string, extra: object = {}): Promise<string | null> => {
+    for (const model of [Deno.env.get("GEMINI_MODEL") ?? "gemini-flash-lite-latest", "gemini-flash-latest"]) {
+      const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "x-goog-api-key": key },
+        body: JSON.stringify({ systemInstruction: { parts: [{ text: instruction }] }, contents, ...extra }),
+        signal: AbortSignal.timeout(60_000),
+      }).catch(() => null);
+      if (!response?.ok) {
+        console.error("gemini", model, response?.status, (await response?.text().catch(() => ""))?.slice(0, 300));
+        continue;
+      }
+      const text = answerIn(await response.json());
+      if (text) return text;
     }
-    answer = answerIn(await response.json());
-    break;
-  }
+    return null;
+  };
+
+  // "Crea un bot che…": Gemini raccoglie nome, compito e comando (chiedendo ciò che manca) e lo salva per tutto il server.
+  const makeBot = async (): Promise<string | null> => {
+    const { data: servers } = await mine.from("servers").select("id, name");
+    const list = (servers ?? []) as { id: string; name: string }[];
+    const where = dm ? null : (await mine.from("channels").select("server_id").eq("id", asked.channel_id).maybeSingle()).data?.server_id;
+    const maker = parseMaker(await generate(makerSystem(dm ? list.map((s) => s.name) : null), { generationConfig: { responseMimeType: "application/json", responseSchema: makerSchema } }));
+    if (!maker) return null;
+    if (!maker.ready) return ASK + maker.ask;
+    const server = dm ? list.find((s) => plain(s.name) === plain(maker.server)) ?? (list.length === 1 ? list[0] : undefined) : list.find((s) => s.id === where);
+    if (!server) return `${ASK}In quale server vuoi il bot? (${list.map((s) => s.name).join(", ")})`;
+    const { count } = await db.from("custom_bots").select("id", { count: "exact", head: true }).eq("server_id", server.id);
+    if ((count ?? 0) >= MAX_BOTS) return `Questo server ha già ${MAX_BOTS} bot: elimina un bot con /bot elimina comando.`;
+    const { error } = await db.from("custom_bots").insert({ server_id: server.id, name: maker.name, command: maker.command, instructions: maker.instructions, created_by: auth.user!.id });
+    if (error) return `${ASK}In **${server.name}** esiste già un bot con il comando /${maker.command}: scegline un altro.`;
+    return `✅ Ho creato il bot **${maker.name}** per **${server.name}**: da ora tutti i membri possono scrivere /${maker.command} (e quello che serve) in qualunque canale. Lo elimini con /bot elimina ${maker.command}.
+Fa questo: ${maker.instructions}`;
+  };
+
+  const lastGemini = [...history].reverse().find((m) => (bot ? m.author_id === bot.id : m.bot_name === "Gemini"));
+  let answer: string | null = wantsBot(question, !!lastGemini?.content.startsWith(ASK)) ? await makeBot() : null;
+  answer ??= await generate(system);
   if (!answer) return fail("Gemini non ha risposto (forse è finita la quota gratuita di oggi).");
 
   // Dal contatto Gemini la risposta arriva come messaggio suo; altrove come messaggio "bot" nel canale o nel privato.

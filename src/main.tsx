@@ -20,10 +20,11 @@ async function start() {
     const { Overlay } = await import("./components/Overlay");
     return root.render(<Overlay />);
   }
-  const [{ App }, { useApp, loadWallpaper, loadCustomSounds }, { applyTheme, applyBackground }, { applyLook }] = await Promise.all([import("./App"), import("./stores/app"), import("./services/theme"), import("./services/look"), import("./services/ingame"), import("./services/gameWatch")]);
+  const [{ App }, { useApp, loadWallpaper, loadCustomSounds }, { applyTheme, applyBackground }, { applyLook }, , , { resolveLang }, { applyLanguage }] = await Promise.all([import("./App"), import("./stores/app"), import("./services/theme"), import("./services/look"), import("./services/ingame"), import("./services/gameWatch"), import("./services/i18n"), import("./services/i18nDom")]);
   useApp.subscribe((s, prev) => {
     applyTheme(s.accent, s.glass, s.look.customAccent);
     if (s.look !== prev.look) applyLook(s.look);
+    if (s.look.lang !== prev.look.lang) void applyLanguage(resolveLang(s.look.lang));
     const { gradientFrom: from, gradientTo: to } = s.look;
     if (s.background !== prev.background || s.wallpaper !== prev.wallpaper || from !== prev.look.gradientFrom || to !== prev.look.gradientTo)
       applyBackground(s.background, s.wallpaper, from, to);
@@ -38,6 +39,8 @@ async function start() {
       <App />
     </StrictMode>,
   );
+  // Dopo il disegno: da qui in poi l'osservatore traduce anche ciò che compare dopo.
+  void applyLanguage(resolveLang(useApp.getState().look.lang));
 }
 
 start().catch((e) => root.render(<p role="alert">Prism non riesce ad avviarsi: {String(e)}</p>));

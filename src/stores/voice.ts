@@ -1,7 +1,9 @@
 import { isTauri } from "@tauri-apps/api/core";
 import type { LocalAudioTrack, Participant, RemoteParticipant, Room, Track, VideoTrack } from "livekit-client";
 import { create } from "zustand";
+import { blurProcessor } from "../services/blurBackground";
 import { isSoundId, playBoardSound, type SoundId } from "../services/boardSounds";
+import { resolveLang } from "../services/i18n";
 import { isOurFile } from "../services/files";
 import { play } from "../services/sounds";
 import { must, supabase } from "../services/supabase";
@@ -24,6 +26,21 @@ interface VoiceState {
   screens: { id: string; track: VideoTrack }[];
   cameras: { id: string; track: VideoTrack }[];
   toggleCamera(): Promise<void>;
+  /** Sfondo sfocato sulla mia webcam. */
+  blur: boolean;
+  toggleBlur(): Promise<void>;
+  /** Posso parlare? Falso solo ascoltando un palco. */
+  canPublish: boolean;
+  /** Palco: chi è sul palco e chi ha la mano alzata. */
+  stage: { speakers: string[]; hands: string[] };
+  raiseHand(up: boolean): Promise<void>;
+  /** Chi sta registrando la chiamata (mi comprende, se registro io). */
+  recording: string[];
+  toggleRecording(): Promise<void>;
+  /** Sottotitoli: trascrivo la mia voce e mostro quella degli altri. */
+  captions: boolean;
+  lines: { id: string; text: string; at: number }[];
+  toggleCaptions(): Promise<void>;
   /** Fa sentire un suono a tutti quelli nel canale. */
   playSound(url: string): Promise<void>;
   error: string | null;
@@ -57,6 +74,15 @@ function playBoard(url: unknown, from: string) {
   void (speakerId ? audio.setSinkId(speakerId).catch(() => {}) : Promise.resolve()).then(() => audio.play()).catch(() => {});
 }
 
+interface SpeechLike {
+  continuous: boolean; interimResults: boolean; lang: string;
+  onresult: ((e: { results: { length: number; [i: number]: { isFinal: boolean; [j: number]: { transcript: string } } } }) => void) | null;
+  onerror: ((e: { error: string }) => void) | null;
+  onend: (() => void) | null;
+  start(): void; stop(): void;
+}
+const LANG_TAG = { it: "it-IT", en: "en-US", es: "es-ES", fr: "fr-FR", de: "de-DE", pt: "pt-PT" } as const;
+
 let room: Room | null = null;
 // Caricata alla prima chiamata: pesa più di tutto il resto dell'app messo insieme.
 let lk: typeof import("livekit-client") | null = null;
@@ -71,7 +97,38 @@ const capture = () => {
 };
 const audioElements = () => document.querySelectorAll<HTMLAudioElement>("audio[data-voice]");
 
-const idle = { channelId: null, connected: false, since: null, people: [], speaking: [], silent: [], talking: false, screens: [], cameras: [] };
+const idle = { channelId: null, connected: false, since: null, people: [], speaking: [], silent: [], talking: false, screens: [], cameras: [], canPublish: true, stage: { speakers: [], hands: [] }, recording: [], blur: false, captions: false, lines: [] };
+
+let stagePoll = 0;
+let rec: { ctx: AudioContext; recorder: MediaRecorder; chunks: Blob[]; tracks: Set<string> } | null = null;
+let recognition: { stop(): void } | null = null;
+
+/** Collega alla registrazione ogni traccia audio della stanza non ancora presa. */
+function recSync() {
+  if (!rec || !room) return;
+  const dest = (rec as { dest?: MediaStreamAudioDestinationNode }).dest!;
+  for (const p of [room.localParticipant, ...room.remoteParticipants.values()])
+    for (const pub of p.audioTrackPublications.values()) {
+      const t = pub.track?.mediaStreamTrack;
+      if (t && !rec.tracks.has(t.id)) {
+        rec.tracks.add(t.id);
+        rec.ctx.createMediaStreamSource(new MediaStream([t])).connect(dest);
+      }
+    }
+}
+
+const send = (msg: object, reliable = true) => void room?.localParticipant.publishData(new TextEncoder().encode(JSON.stringify(msg)), { reliable }).catch(() => {});
+
+function stopRecording() {
+  if (rec?.recorder.state === "recording") rec.recorder.stop();
+  rec = null;
+  send({ rec: false });
+}
+
+function stopCaptions() {
+  recognition?.stop();
+  recognition = null;
+}
 
 /** Silenziare tutto passa dal volume: con webAudioMix gli elementi <audio> sono già muti. */
 function applyVolume(p: RemoteParticipant) {
@@ -114,14 +171,18 @@ export const useVoice = create<VoiceState>()((set, get) => ({
         screens: videos(TrackLib.Source.ScreenShare),
         cameras: videos(TrackLib.Source.Camera),
       });
+      recSync();
     };
     next
       .on(RoomEvent.ParticipantConnected, () => {
         play("join");
+        // Chi entra mentre registro deve saperlo.
+        if (rec) send({ rec: true });
         sync();
       })
-      .on(RoomEvent.ParticipantDisconnected, () => {
+      .on(RoomEvent.ParticipantDisconnected, (p) => {
         play("leave");
+        set((s) => ({ recording: s.recording.filter((id) => id !== p.identity) }));
         sync();
       })
       .on(RoomEvent.ActiveSpeakersChanged, (list: Participant[]) => set({ speaking: list.map((p) => p.identity) }))
@@ -144,7 +205,14 @@ export const useVoice = create<VoiceState>()((set, get) => ({
       .on(RoomEvent.TrackPublished, sync)
       .on(RoomEvent.DataReceived, (data, participant) => {
         try {
-          if (participant) playBoard(JSON.parse(new TextDecoder().decode(data)).sound, participant.identity);
+          if (!participant) return;
+          const msg = JSON.parse(new TextDecoder().decode(data)) as { sound?: unknown; rec?: unknown; cap?: unknown };
+          if (msg.sound) playBoard(msg.sound, participant.identity);
+          if (typeof msg.rec === "boolean") set((s) => ({ recording: msg.rec ? [...new Set([...s.recording, participant.identity])] : s.recording.filter((id) => id !== participant.identity) }));
+          if (typeof msg.cap === "string" && get().captions) {
+            const text = msg.cap.slice(0, 300);
+            set((s) => ({ lines: [...s.lines.filter((l) => l.id !== participant.identity && Date.now() - l.at < 8000), { id: participant.identity, text, at: Date.now() }] }));
+          }
         } catch {
           // Dati non nostri: si ignorano.
         }
@@ -155,13 +223,17 @@ export const useVoice = create<VoiceState>()((set, get) => ({
       .on(RoomEvent.Disconnected, () => {
         if (room !== next) return;
         room = null;
+        stopRecording();
+        stopCaptions();
+        clearInterval(stagePoll);
         audioElements().forEach((el) => el.remove());
         play("leave");
         set({ ...idle, error: "Connessione vocale persa" });
       });
     try {
       const body = channelId.startsWith("call-") ? { callId: channelId.slice(5) } : { channelId };
-      const { token } = await must(supabase.functions.invoke<{ token: string }>("livekit-token", { body }));
+      const { token, canPublish = true } = await must(supabase.functions.invoke<{ token: string; canPublish?: boolean }>("livekit-token", { body }));
+      set({ canPublish });
       // Nel frattempo si è usciti o cambiato canale: non connettere.
       if (room !== next) return;
       await next.connect(import.meta.env.VITE_LIVEKIT_URL, token);
@@ -175,6 +247,25 @@ export const useVoice = create<VoiceState>()((set, get) => ({
       set({ error: `Impossibile entrare: ${e instanceof Error ? e.message : e}` });
       return;
     }
+    // Palco: si segue chi sale o scende; se cambia il mio permesso si rientra col nuovo token.
+    if (useData.getState().servers.some((s) => channelsOf(s).some((c) => c.id === channelId && c.isStage))) {
+      const poll = async () => {
+        if (room !== next) return;
+        const [rows, can] = await Promise.all([
+          supabase.from("stage_speakers").select("user_id, speaker, hand").eq("channel_id", channelId),
+          supabase.rpc("can_speak", { cid: channelId }),
+        ]);
+        if (room !== next) return;
+        const list = (rows.data ?? []) as { user_id: string; speaker: boolean; hand: boolean }[];
+        set({ stage: { speakers: list.filter((r) => r.speaker).map((r) => r.user_id), hands: list.filter((r) => r.hand && !r.speaker).map((r) => r.user_id) } });
+        if (typeof can.data === "boolean" && can.data !== get().canPublish) {
+          await get().leave();
+          await get().join(channelId);
+        }
+      };
+      stagePoll = window.setInterval(() => void poll(), 4000);
+    }
+    if (!get().canPublish) return;
     try {
       // In push-to-talk il microfono si apre e si richiude subito: il primo tasto non perde parole.
       await next.localParticipant.setMicrophoneEnabled(true);
@@ -186,6 +277,9 @@ export const useVoice = create<VoiceState>()((set, get) => ({
   },
   leave: async () => {
     const old = room;
+    stopRecording();
+    stopCaptions();
+    clearInterval(stagePoll);
     if (get().connected) play("leave");
     room = null;
     audioElements().forEach((el) => el.remove());
@@ -216,9 +310,85 @@ export const useVoice = create<VoiceState>()((set, get) => ({
     set({ error: null });
     try {
       await me.setCameraEnabled(!me.isCameraEnabled);
+      // Lo sfondo sfocato resta acceso anche riaccendendo la webcam.
+      const track = me.getTrackPublication(lk!.Track.Source.Camera)?.videoTrack;
+      if (get().blur && me.isCameraEnabled && track) await track.setProcessor(blurProcessor());
     } catch {
       set({ error: "Webcam non disponibile: controlla i permessi di Windows." });
     }
+  },
+  toggleBlur: async () => {
+    const me = room?.localParticipant;
+    const track = me?.getTrackPublication(lk!.Track.Source.Camera)?.videoTrack;
+    const blur = !get().blur;
+    set({ blur });
+    try {
+      if (track) await (blur ? track.setProcessor(blurProcessor()) : track.stopProcessor());
+    } catch {
+      set({ blur: false, error: "Sfondo sfocato non disponibile su questo dispositivo." });
+    }
+  },
+  raiseHand: async (up) => {
+    const { channelId } = get();
+    if (channelId) await supabase.rpc("stage_hand", { cid: channelId, up });
+  },
+  toggleRecording: async () => {
+    if (rec) return void stopRecording();
+    if (!room || typeof MediaRecorder === "undefined") return void set({ error: "Registrazione non disponibile su questo dispositivo." });
+    const ctx = new AudioContext();
+    const dest = ctx.createMediaStreamDestination();
+    const recorder = new MediaRecorder(dest.stream);
+    const chunks: Blob[] = [];
+    recorder.ondataavailable = (e) => e.data.size && chunks.push(e.data);
+    recorder.onstop = () => {
+      void ctx.close();
+      if (chunks.length) {
+        const href = URL.createObjectURL(new Blob(chunks, { type: recorder.mimeType }));
+        Object.assign(document.createElement("a"), { href, download: `Prism-chiamata-${new Date().toISOString().slice(0, 16).replace(/[:T]/g, "-")}.webm` }).click();
+        setTimeout(() => URL.revokeObjectURL(href), 10_000);
+      }
+      set((s) => ({ recording: s.recording.filter((id) => id !== room?.localParticipant.identity) }));
+    };
+    rec = Object.assign({ ctx, recorder, chunks, tracks: new Set<string>() }, { dest });
+    recorder.start(1000);
+    send({ rec: true });
+    set((s) => ({ recording: [...new Set([...s.recording, room!.localParticipant.identity])] }));
+    recSync();
+  },
+  toggleCaptions: async () => {
+    if (get().captions) {
+      stopCaptions();
+      return void set({ captions: false, lines: [] });
+    }
+    const Recognition = (window as unknown as { SpeechRecognition?: new () => SpeechLike; webkitSpeechRecognition?: new () => SpeechLike }).SpeechRecognition
+      ?? (window as unknown as { webkitSpeechRecognition?: new () => SpeechLike }).webkitSpeechRecognition;
+    if (!Recognition) return void set({ error: "Sottotitoli non disponibili su questo dispositivo." });
+    const r = new Recognition();
+    r.continuous = true;
+    r.interimResults = true;
+    r.lang = LANG_TAG[resolveLang(useApp.getState().look.lang)];
+    let last = 0;
+    r.onresult = (e) => {
+      const result = e.results[e.results.length - 1]!;
+      const text = result[0]!.transcript.trim();
+      // Le frasi parziali partono al massimo due volte al secondo.
+      if (!text || (!result.isFinal && Date.now() - last < 500) || useApp.getState().muted) return;
+      last = Date.now();
+      const me = room?.localParticipant.identity;
+      if (me) set((s) => ({ lines: [...s.lines.filter((l) => l.id !== me), { id: me, text, at: Date.now() }] }));
+      send({ cap: text }, false);
+    };
+    r.onerror = (e) => {
+      if (e.error === "not-allowed" || e.error === "service-not-allowed" || e.error === "network") {
+        stopCaptions();
+        set({ captions: false, error: "Sottotitoli non disponibili: il servizio vocale del sistema non risponde." });
+      }
+    };
+    // Il riconoscimento si ferma da solo dopo un po' di silenzio: si riaccende finché i sottotitoli restano attivi.
+    r.onend = () => get().captions && recognition === r && void r.start();
+    recognition = r;
+    r.start();
+    set({ captions: true });
   },
   playSound: async (url) => {
     const me = room?.localParticipant;

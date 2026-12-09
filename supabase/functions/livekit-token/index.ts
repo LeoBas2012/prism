@@ -24,18 +24,22 @@ Deno.serve(async (req) => {
   if (!key || !secret || !url) return reply({ error: "LiveKit non configurato" }, 500);
 
   if (kick) {
-    // Solo il proprietario, e solo per chi non è (più) membro.
-    const { data: server } = await supabase.from("servers").select("channels(id, kind)")
-      .eq("id", kick.serverId).eq("owner_id", auth.user.id).maybeSingle();
+    // Solo chi può espellere o bandire, e solo per chi non è (più) membro.
+    const [{ data: canKick }, { data: canBan }] = await Promise.all([
+      supabase.rpc("has_permission", { sid: kick.serverId, permission: "kick" }),
+      supabase.rpc("has_permission", { sid: kick.serverId, permission: "ban" }),
+    ]);
+    const { data: server } = await supabase.from("servers").select("channels(id, kind)").eq("id", kick.serverId).maybeSingle();
     const { data: member } = await supabase.from("server_members").select("user_id")
       .eq("server_id", kick.serverId).eq("user_id", kick.userId).maybeSingle();
-    if (!server || member) return reply({ error: "Non consentito" }, 403);
+    if (!(canKick || canBan) || !server || member) return reply({ error: "Non consentito" }, 403);
     const rooms = new RoomServiceClient(url.replace(/^ws/, "http"), key, secret);
     // Errore atteso per le stanze in cui non si trova.
     await Promise.allSettled(server.channels.filter((c) => c.kind === "voice").map((c) => rooms.removeParticipant(c.id, kick.userId)));
     return reply({ ok: true });
   }
   let room: string;
+  let canPublish = true;
   // Le query passano dalle policy: una chiamata altrui non si trova.
   if (callId) {
     const { data: call } = await supabase.from("calls").select("id").eq("id", callId).maybeSingle();
@@ -46,10 +50,13 @@ Deno.serve(async (req) => {
   const { data: channel } = await supabase.from("channels").select("id").eq("id", channelId).eq("kind", "voice").maybeSingle();
   if (!channel) return reply({ error: "Canale non accessibile" }, 403);
     room = channel.id;
+    // Sul palco parlano solo gli speaker (e chi gestisce i canali); gli altri ascoltano.
+    const { data: speak } = await supabase.rpc("can_speak", { cid: channel.id });
+    canPublish = speak !== false;
   }
 
   // Serve solo per collegarsi: breve, così un espulso non può riusarlo.
   const token = new AccessToken(key, secret, { identity: auth.user.id, ttl: "1m" });
-  token.addGrant({ roomJoin: true, room, canPublish: true, canSubscribe: true, canPublishData: true });
-  return reply({ token: await token.toJwt() });
+  token.addGrant({ roomJoin: true, room, canPublish, canSubscribe: true, canPublishData: canPublish });
+  return reply({ token: await token.toJwt(), canPublish });
 });

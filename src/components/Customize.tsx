@@ -1,7 +1,10 @@
 import { filePick } from "./AuthScreen";
-import { type ReactNode, useState } from "react";
+import { type ReactNode, useEffect, useState } from "react";
+import { LANGS } from "../services/i18n";
 import { FONTS, type Look, SOUND_GROUPS, usableShortcut, WAVES } from "../services/look";
+import { disablePush, enablePush, pushEnabled, pushSupported } from "../services/push";
 import { play } from "../services/sounds";
+import { loadQuiet, type Quiet, saveQuiet } from "../stores/notifications";
 import { resetLook, setCustomSound, setLook, useApp } from "../stores/app";
 import { KeyCapture } from "./KeyCapture";
 
@@ -42,8 +45,19 @@ function Toggle({ label, option }: { label: string; option: "compact" | "squareA
 
 export function InterfaceSettings() {
   const font = useApp((s) => s.look.font);
+  const lang = useApp((s) => s.look.lang);
   return (
     <>
+      <Row label="Lingua">
+        <select value={lang} onChange={(e) => setLook({ lang: e.target.value })} className={select}>
+          <option value="auto">Automatica</option>
+          {Object.entries(LANGS).map(([key, name]) => (
+            <option key={key} value={key}>
+              {name}
+            </option>
+          ))}
+        </select>
+      </Row>
       <Row label="Carattere">
         <select value={font} onChange={(e) => setLook({ font: e.target.value as Look["font"] })} className={select}>
           {Object.entries(FONTS).map(([key, f]) => (
@@ -162,8 +176,55 @@ export function SoundSettings() {
           <OwnSound name="ring" label="Suoneria" />
         </>
       )}
+      <PushSettings />
       <p className="text-[0.6875rem] text-zinc-500">Con lo stato "Non disturbare" non arrivano né suoni né notifiche.</p>
     </>
+  );
+}
+
+const HOURS = Array.from({ length: 24 }, (_, h) => h);
+
+/** Notifiche push sul web (menzioni e messaggi privati) e ore di silenzio. */
+function PushSettings() {
+  const [on, setOn] = useState(false);
+  const [quiet, setQuiet] = useState<Quiet>({ from: null, to: null });
+  const [error, setError] = useState("");
+  const supported = pushSupported();
+  useEffect(() => {
+    if (!supported) return;
+    void pushEnabled().then(setOn);
+    void loadQuiet().then(setQuiet, () => {});
+  }, [supported]);
+  if (!supported) return null;
+  const run = (op: () => Promise<unknown>) => op().then(() => setError(""), (e) => setError(e instanceof Error ? e.message : String(e)));
+  const save = (next: Quiet) => {
+    setQuiet(next);
+    void run(() => saveQuiet(next));
+  };
+  return (
+    <div className="my-3 space-y-2 border-t border-white/10 pt-3">
+      <Row label="Notifiche push">
+        <input type="checkbox" checked={on} onChange={(e) => void run(async () => { await (e.target.checked ? enablePush() : disablePush()); setOn(e.target.checked); })} className="accent-violet" />
+      </Row>
+      <p className="text-[0.6875rem] text-zinc-500">Ti avvisano di menzioni e messaggi privati anche con l’app chiusa. Su iPhone serve l’app aggiunta alla Home.</p>
+      <Row label="Ore di silenzio">
+        <span className="flex items-center gap-1 text-xs">
+          <select aria-label="Dalle ore" value={quiet.from ?? ""} onChange={(e) => save(e.target.value === "" ? { from: null, to: null } : { from: Number(e.target.value), to: quiet.to ?? (Number(e.target.value) + 8) % 24 })} className={select}>
+            <option value="">Nessuna</option>
+            {HOURS.map((h) => <option key={h} value={h}>{String(h).padStart(2, "0")}:00</option>)}
+          </select>
+          {quiet.from !== null && (
+            <>
+              –
+              <select aria-label="Alle ore" value={quiet.to ?? 0} onChange={(e) => save({ from: quiet.from, to: Number(e.target.value) })} className={select}>
+                {HOURS.map((h) => <option key={h} value={h}>{String(h).padStart(2, "0")}:00</option>)}
+              </select>
+            </>
+          )}
+        </span>
+      </Row>
+      {error && <p role="alert" className="text-xs text-rose-400">{error}</p>}
+    </div>
   );
 }
 

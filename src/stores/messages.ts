@@ -1,7 +1,9 @@
 import { create } from "zustand";
 import { removeFiles } from "../services/files";
 import { incoming } from "../services/notify";
+import { type Filters, hasCondition } from "../services/searchQuery";
 import { must, supabase } from "../services/supabase";
+import { sealFor } from "./security";
 import type { Message } from "../types";
 import { useData } from "./data";
 import { stopTyping } from "./typing";
@@ -19,6 +21,7 @@ interface Row {
   content: string;
   created_at: string;
   edited_at: string | null;
+  expires_at?: string | null;
   reply_to_id: string | null;
   is_pinned: boolean;
   bot_name?: string | null;
@@ -32,6 +35,7 @@ const toMessage = (r: Row, channelId: string): Message => ({
   content: r.content,
   createdAt: Date.parse(r.created_at),
   editedAt: r.edited_at ? Date.parse(r.edited_at) : null,
+  expiresAt: r.expires_at ? Date.parse(r.expires_at) : null,
   replyToId: r.reply_to_id,
   pinned: r.is_pinned,
   botName: r.bot_name,
@@ -59,7 +63,8 @@ interface MessageState {
   /** Messaggio a cui si sta rispondendo, per conversazione. */
   replies: Record<string, Message | null>;
   replyTo(channelId: string, message: Message | null): void;
-  send(channelId: string, content: string, replyToId?: string, id?: string): Promise<boolean>;
+  /** `expiresAt`: il messaggio si cancella da solo a quell'ora. */
+  send(channelId: string, content: string, replyToId?: string, id?: string, expiresAt?: Date): Promise<boolean>;
   /** Mette la reazione, o la toglie se c'è già (con `addOnly` non la toglie). */
   react(message: Message, emoji: string, addOnly?: boolean, isSuper?: boolean): Promise<void>;
   edit(message: Message, content: string): Promise<void>;
@@ -98,10 +103,18 @@ export const useMessages = create<MessageState>()((set, get) => {
         set({ error: String(e) });
       }
     },
-    send: (channelId, content, replyToId, id) => {
+    send: async (channelId, plain, replyToId, id, expiresAt) => {
       const peer = peerOf(channelId);
+      // Conversazione cifrata: al server arriva solo il testo cifrato.
+      let content = plain;
+      try {
+        content = peer ? await sealFor(peer, plain) : plain;
+      } catch (e) {
+        set({ error: e instanceof Error ? e.message : String(e) });
+        return false;
+      }
       const target = peer ? { recipient_id: peer } : { channel_id: channelId };
-      return write(channelId, () => supabase.from(tableOf(channelId)).insert({ ...(id && { id }), content, reply_to_id: replyToId ?? null, ...target }).select());
+      return write(channelId, () => supabase.from(tableOf(channelId)).insert({ ...(id && { id }), content, reply_to_id: replyToId ?? null, ...(expiresAt && { expires_at: expiresAt.toISOString() }), ...target }).select());
     },
     edit: async (m, content) => {
       await write(m.channelId, () => supabase.from(tableOf(m.channelId)).update({ content }).eq("id", m.id).select());
@@ -135,9 +148,16 @@ export async function loadPinned(channelId: string): Promise<Message[]> {
   return (rows as unknown as Row[]).map((r) => toMessage(r, channelId));
 }
 
-export async function searchMessages(channelId: string, text: string): Promise<Message[]> {
+/** `authorId` e `channelId` arrivano già risolti dai nomi dei filtri. */
+export async function searchMessages(channelId: string, f: Filters, authorId?: string): Promise<Message[]> {
+  let query = conversation(channelId);
   // % e _ sono jolly di ilike: si cercano alla lettera.
-  const rows = await must(conversation(channelId).ilike("content", `%${text.replace(/[\\%_]/g, "\\$&")}%`).limit(50));
+  if (f.text) query = query.ilike("content", `%${f.text.replace(/[\\%_]/g, "\\$&")}%`);
+  if (authorId) query = query.eq("author_id", authorId);
+  if (f.has) query = query.or(hasCondition(f.has));
+  if (f.after) query = query.gte("created_at", new Date(`${f.after}T00:00:00`).toISOString());
+  if (f.before) query = query.lt("created_at", new Date(`${f.before}T00:00:00`).toISOString());
+  const rows = await must(query.limit(50));
   return (rows as unknown as Row[]).map((r) => toMessage(r, channelId));
 }
 

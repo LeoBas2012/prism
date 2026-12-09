@@ -1,10 +1,12 @@
 import { STATUS, statusOf } from "../services/roles";
+import { frameCss } from "../services/shop";
 import { useData } from "../stores/data";
 import type { User } from "../types";
 
 export function Avatar({ user, size = 36, status = false }: { user: User; size?: number; status?: boolean }) {
   const online = useData((s) => s.online.has(user.id));
   const state = STATUS[statusOf(user, online)];
+  const frame = frameCss(user.frame);
   return (
     <span className="avatar relative inline-block shrink-0" style={{ width: size, height: size }}>
       <span
@@ -13,7 +15,7 @@ export function Avatar({ user, size = 36, status = false }: { user: User; size?:
       >
         {user.avatar ? <img src={user.avatar} alt="" className="h-full w-full rounded-full object-cover" /> : user.name[0]}
       </span>
-      {user.decoration && <span aria-hidden className={`deco deco-${user.decoration}`} />}
+      {frame ? <span aria-hidden className="deco" style={frame} /> : user.decoration && <span aria-hidden className={`deco deco-${user.decoration}`} />}
       {status && (
         <span
           className="absolute -right-0.5 -bottom-0.5 size-3 rounded-full border-2 border-slab"

@@ -10,7 +10,7 @@ export function alertFor(m: { content: string; dm: boolean; open: boolean; focus
 
 /** Testo della notifica: degli allegati resta il nome, non l'URL. */
 export const preview = (content: string) =>
-  content
+  (content.startsWith("e2e1:") ? "🔒 Messaggio cifrato" : content)
     .replace(/\|\|[\s\S]+?\|\|/g, "▮▮▮")
     .replace(/!\[(:[a-z0-9_]+:)\]\([^)]*\)/g, "$1")
     .replace(/!\[sticker:([^\]]*)\]\([^)]*\)/g, "Sticker $1")

@@ -18,3 +18,31 @@ self.addEventListener("fetch", (event) => {
       .catch(async () => (await caches.match(request)) ?? Response.error()),
   );
 });
+
+// Notifiche push: arrivano dal server per menzioni e messaggi privati. Se guardi già l'app non serve mostrarle.
+self.addEventListener("push", (event) => {
+  let data = {};
+  try {
+    data = event.data.json();
+  } catch {
+    // Messaggio non nostro: si mostra la notifica generica.
+  }
+  event.waitUntil(
+    self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((windows) => {
+      if (windows.some((w) => w.visibilityState === "visible" && w.focused)) return;
+      return self.registration.showNotification(data.title || "Prism", {
+        body: data.body || "",
+        tag: data.tag,
+        icon: "icon-192.png",
+        badge: "icon-192.png",
+      });
+    }),
+  );
+});
+
+self.addEventListener("notificationclick", (event) => {
+  event.notification.close();
+  event.waitUntil(
+    self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((windows) => (windows[0] ? windows[0].focus() : self.clients.openWindow("./"))),
+  );
+});

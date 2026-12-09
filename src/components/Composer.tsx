@@ -6,6 +6,7 @@ import { supabase } from "../services/supabase";
 import { COMMANDS, runCommand } from "../services/commands";
 import { expandEmoji } from "../services/emoji";
 import { assetsFor } from "../stores/assets";
+import { scheduleMessage } from "../stores/chatTools";
 import { useData } from "../stores/data";
 import { useMessages } from "../stores/messages";
 import { sendActivity } from "./Activity";
@@ -17,9 +18,12 @@ import { MentionList, useMentionable } from "./MentionList";
 import { PollDialog, sendPoll } from "./Poll";
 import { isSubmit, MAX, preview } from "./MessageRow";
 import { Recorder } from "./Recorder";
+import { SendOptions } from "./SendOptions";
 import { TypingLine, useSendTyping } from "./Typing";
 
 const MAX_FILES = 5;
+// Comandi che l'app gestisce da sola: non vanno al server dei bot.
+const LOCAL = new Set(["dado", "moneta", "sondaggio", "lavagna", "tris", "scacchi", "youtube"]);
 const ACTIVITIES = { "/lavagna": "board", "/tris": "tris", "/scacchi": "chess", "/youtube": "watch" } as const;
 
 function Chip({ file, onRemove }: { file: File; onRemove: () => void }) {
@@ -48,7 +52,15 @@ function Chip({ file, onRemove }: { file: File; onRemove: () => void }) {
 }
 
 export function Composer({ channelId, label }: { channelId: string; label: string }) {
-  const [text, setText] = useState("");
+  // La bozza resta salvata per ogni conversazione, anche se chiudi l'app.
+  const draftKey = `prism.draft.${channelId}`;
+  const [text, setText] = useState(() => localStorage.getItem(draftKey) ?? "");
+  useEffect(() => {
+    if (text) localStorage.setItem(draftKey, text);
+    else localStorage.removeItem(draftKey);
+  }, [text, draftKey]);
+  /** Secondi dopo cui i messaggi inviati si cancellano da soli (0 = mai). */
+  const [ttl, setTtl] = useState(0);
   const [files, setFiles] = useState<File[]>([]);
   const [busy, setBusy] = useState(false);
   const picker = useRef<HTMLInputElement>(null);
@@ -57,7 +69,7 @@ export function Composer({ channelId, label }: { channelId: string; label: strin
   const reply = useMessages((s) => s.replies[channelId]);
   const replyAuthor = useData((s) => (reply ? s.users[reply.authorId]?.name : undefined));
   const [polling, setPolling] = useState(false);
-  const [thinking, setThinking] = useState(false);
+  const [thinking, setThinking] = useState<"" | "Gemini" | "Il bot">("");
   const [caret, setCaret] = useState(0);
   const [choice, setChoice] = useState(0);
   const [dismissed, setDismissed] = useState(-1);
@@ -106,7 +118,7 @@ export function Composer({ channelId, label }: { channelId: string; label: strin
       const full = [content, links.trim()].filter(Boolean).join("\n");
       if (full.length > MAX) throw new Error("Messaggio troppo lungo.");
       // Se l'invio fallisce i file caricati non restano orfani.
-      if (!(await useMessages.getState().send(channelId, full, reply?.id))) {
+      if (!(await useMessages.getState().send(channelId, full, reply?.id, undefined, ttl ? new Date(Date.now() + ttl * 1000) : undefined))) {
         await removeFiles(links);
         return false;
       }
@@ -137,14 +149,27 @@ export function Composer({ channelId, label }: { channelId: string; label: strin
       if (!(await useMessages.getState().send(channelId, content, reply?.id, id))) return;
       useMessages.getState().replyTo(channelId, null);
       setText("");
-      setThinking(true);
+      setThinking("Gemini");
       const { data, error } = await supabase.functions.invoke<{ error?: string }>("gemini", { body: { id, dm: channelId.startsWith("dm-") } });
-      setThinking(false);
+      setThinking("");
       if (error || data?.error) useMessages.setState({ error: data?.error ?? "Gemini non raggiungibile." });
       return;
     }
     const command = runCommand(content);
     if (command && "error" in command) return useMessages.setState({ error: command.error });
+    // "/meteo Roma", "/quiz"…: parte come messaggio, poi il server dei bot risponde (i comandi sconosciuti li ignora).
+    const botName = !command && files.length === 0 && !channelId.startsWith("dm-") ? /^\/([a-z0-9]{2,20})(?:\s|$)/i.exec(content)?.[1]?.toLowerCase() : undefined;
+    if (botName && !LOCAL.has(botName)) {
+      const id = crypto.randomUUID();
+      if (!(await useMessages.getState().send(channelId, content, reply?.id, id))) return;
+      useMessages.getState().replyTo(channelId, null);
+      setText("");
+      setThinking("Il bot");
+      const { data, error } = await supabase.functions.invoke<{ error?: string }>("bots", { body: { id } });
+      setThinking("");
+      if (error || data?.error) useMessages.setState({ error: data?.error ?? "Il bot non risponde." });
+      return;
+    }
     // Se l'invio fallisce testo e file restano nel campo.
     const sent = command?.reactions && files.length === 0
       ? await sendPoll(channelId, command.content, command.reactions, reply?.id)
@@ -156,6 +181,15 @@ export function Composer({ channelId, label }: { channelId: string; label: strin
     }
   };
 
+  const schedule = async (at: Date) => {
+    const content = expandEmoji(text.trim(), assetsFor("emoji"));
+    if (!content) throw new Error("Scrivi prima il messaggio da programmare.");
+    if (files.length > 0) throw new Error("Un messaggio programmato non può avere file.");
+    if (/^[/@]/.test(content)) throw new Error("Comandi e domande a Gemini non si possono programmare.");
+    await scheduleMessage(channelId, content, at);
+    setText("");
+  };
+
   // Un vocale non inviato torna tra gli allegati: non si perde.
   const sendVoice = async (file: File) => {
     if (file.size > MAX_FILE || !(await deliver("", [file]))) add([file]);
@@ -164,7 +198,7 @@ export function Composer({ channelId, label }: { channelId: string; label: strin
   return (
     <>
       <TypingLine channelId={channelId} />
-      {thinking && <p role="status" className="mx-5 mb-1 text-xs text-zinc-400">Gemini sta scrivendo…</p>}
+      {thinking && <p role="status" className="mx-5 mb-1 text-xs text-zinc-400">{thinking} sta scrivendo…</p>}
       <div className="glass-raised relative z-20 mx-4 mb-4 rounded-2xl px-3 py-2.5 transition-shadow focus-within:border-violet/60 focus-within:shadow-[0_0_28px_-6px_rgb(from_var(--color-violet)_r_g_b/0.8)]">
         {reply && (
           <div className="mb-1 flex items-center gap-2 text-xs text-zinc-400">
@@ -178,7 +212,7 @@ export function Composer({ channelId, label }: { channelId: string; label: strin
         {people.length > 0 && <MentionList people={people} active={active} onPick={mention} />}
         {polling && <PollDialog channelId={channelId} onClose={() => setPolling(false)} />}
         {/^\/[a-z]*$/.test(text) && (
-          <ul aria-label="Comandi" className="mb-2 space-y-0.5 text-xs">
+          <ul aria-label="Comandi" className="mb-2 max-h-48 space-y-0.5 overflow-y-auto text-xs">
             {COMMANDS.filter((x) => x.name.startsWith(text)).map((x) => (
               <li key={x.name}>
                 <button type="button" onClick={() => {
@@ -271,6 +305,7 @@ export function Composer({ channelId, label }: { channelId: string; label: strin
           />
           <GifPicker onPick={(markdown) => !busy && void deliver(markdown, [])} />
           <Recorder key={channelId} onSend={(file) => void sendVoice(file)} />
+          <SendOptions ttl={ttl} setTtl={setTtl} onSchedule={schedule} />
           <IconButton label="Invia" onClick={() => void send()}><SendHorizontal size={17} /></IconButton>
         </div>
       </div>

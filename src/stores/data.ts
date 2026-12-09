@@ -2,10 +2,13 @@ import type { RealtimeChannel } from "@supabase/supabase-js";
 import { create } from "zustand";
 import { removeFiles, uploadAvatar, uploadBanner } from "../services/files";
 import { gamesOf, voiceMembers } from "../services/presence";
+import { statusActive } from "../services/shop";
 import { must, supabase } from "../services/supabase";
 import type { Asset, Channel, ChannelKind, Server, User } from "../types";
+import { ensureMutes } from "./notifications";
 import { receiveTyping } from "./typing";
 
+let expiry = 0;
 export const HOME = "home";
 export const COLORS = ["#8b5cf6", "#6366f1", "#38bdf8", "#34d399", "#fbbf24", "#fb7185", "#f472b6"];
 
@@ -36,6 +39,13 @@ const home = (contacts: User[], friends: Record<string, FriendState> = {}): Serv
   profiles: {},
   assets: [],
   threads: [],
+  timeouts: {},
+  approved: [],
+  quarantineHours: 0,
+  isPublic: false,
+  description: "",
+  levelsEnabled: false,
+  unwelcomed: [],
 });
 
 interface DataState {
@@ -59,9 +69,13 @@ interface ServerRow {
   invite_code: string;
   icon_url: string | null;
   is_official: boolean;
-  channels: { id: string; name: string; kind: ChannelKind; is_private: boolean; allowed_role_ids: string[]; allowed_user_ids: string[]; is_community: boolean; writer_ids: string[]; parent_id: string | null; from_message: string | null; created_by: string | null; created_at: string }[];
-  server_members: { user_id: string }[];
-  server_roles: { id: string; name: string; color: string; can_pin: boolean; can_manage_channels: boolean }[];
+  channels: { id: string; name: string; kind: ChannelKind; is_private: boolean; allowed_role_ids: string[]; allowed_user_ids: string[]; is_community: boolean; writer_ids: string[]; writer_role_ids: string[]; slowmode_seconds: number; is_stage: boolean; parent_id: string | null; from_message: string | null; created_by: string | null; created_at: string }[];
+  quarantine_hours: number;
+  is_public: boolean;
+  description: string;
+  levels_enabled: boolean;
+  server_members: { user_id: string; timeout_until: string | null; approved: boolean; welcomed: boolean }[];
+  server_roles: { id: string; name: string; color: string; can_pin: boolean; can_manage_channels: boolean; can_kick: boolean; can_ban: boolean; can_timeout: boolean; can_delete: boolean; can_view_log: boolean }[];
   server_assets: Asset[];
 }
 
@@ -82,14 +96,15 @@ export const useData = create<DataState>()((set) => ({
     try {
       const { data } = await supabase.auth.getSession();
       const myId = data.session!.user.id;
+      ensureMutes(myId);
       const [profiles, rows, dms, assigned, local, relations] = await Promise.all([
         // Le policy restituiscono me, i compagni di server, chi mi ha scritto e gli autori che leggo.
-        must(supabase.from("profiles").select("id, username, color, avatar_url, status_type, custom_status, bio, banner_url, decoration, effect, badge, tag, is_bot").order("username")),
+        must(supabase.from("profiles").select("id, username, color, avatar_url, status_type, custom_status, bio, banner_url, decoration, effect, badge, tag, is_bot, frame, custom_status_until, github").order("username")),
         must(
           supabase
             .from("servers")
             .select(
-              "id, name, owner_id, invite_code, icon_url, is_official, channels(id, name, kind, is_private, allowed_role_ids, allowed_user_ids, is_community, writer_ids, parent_id, from_message, created_by, created_at), server_members(user_id), server_roles(id, name, color, can_pin, can_manage_channels), server_assets(id, kind, name, url)",
+              "id, name, owner_id, invite_code, icon_url, is_official, quarantine_hours, is_public, description, levels_enabled, channels(id, name, kind, is_private, allowed_role_ids, allowed_user_ids, is_community, writer_ids, writer_role_ids, slowmode_seconds, is_stage, parent_id, from_message, created_by, created_at), server_members(user_id, timeout_until, approved, welcomed), server_roles(id, name, color, can_pin, can_manage_channels, can_kick, can_ban, can_timeout, can_delete, can_view_log), server_assets(id, kind, name, url)",
             )
             .order("created_at")
             .order("position", { referencedTable: "channels" })
@@ -105,8 +120,8 @@ export const useData = create<DataState>()((set) => ({
       const users: Record<string, User> = Object.fromEntries(
         profiles.map((p) => [
           p.id,
-          { id: p.id, name: p.username, color: p.color, avatar: p.avatar_url, status: p.status_type, customStatus: p.custom_status, bio: p.bio,
-            banner: p.banner_url, decoration: p.decoration, effect: p.effect, badge: p.badge, tag: p.tag, isBot: p.is_bot },
+          { id: p.id, name: p.username, color: p.color, avatar: p.avatar_url, status: p.status_type, customStatus: statusActive(p.custom_status, p.custom_status_until), bio: p.bio,
+            banner: p.banner_url, decoration: p.decoration, effect: p.effect, badge: p.badge, tag: p.tag, isBot: p.is_bot, frame: p.frame, statusUntil: p.custom_status_until, github: p.github },
         ]),
       );
       const servers: Server[] = (rows as ServerRow[]).map((s) => ({
@@ -127,10 +142,17 @@ export const useData = create<DataState>()((set) => ({
           channels: s.channels
             // I forum stanno insieme ai canali testuali.
             .filter((c) => c.kind === kind || (kind === "text" && c.kind === "forum"))
-            .map((c): Channel => ({ id: c.id, name: c.name, kind: c.kind, isPrivate: c.is_private, allowedRoleIds: c.allowed_role_ids, allowedUserIds: c.allowed_user_ids, isCommunity: c.is_community, writerIds: c.writer_ids })),
+            .map((c): Channel => ({ id: c.id, name: c.name, kind: c.kind, isPrivate: c.is_private, allowedRoleIds: c.allowed_role_ids, allowedUserIds: c.allowed_user_ids, isCommunity: c.is_community, writerIds: c.writer_ids, writerRoleIds: c.writer_role_ids, slowmode: c.slowmode_seconds, isStage: c.is_stage })),
         })),
         memberIds: s.server_members.map((m) => m.user_id),
-        roles: s.server_roles.map((r) => ({ id: r.id, name: r.name, color: r.color, canPin: r.can_pin, canManageChannels: r.can_manage_channels })),
+        timeouts: Object.fromEntries(s.server_members.flatMap((m) => (m.timeout_until && new Date(m.timeout_until).getTime() > Date.now() ? [[m.user_id, m.timeout_until]] : []))),
+        approved: s.server_members.filter((m) => m.approved).map((m) => m.user_id),
+        quarantineHours: s.quarantine_hours,
+        isPublic: s.is_public,
+        description: s.description,
+        levelsEnabled: s.levels_enabled,
+        unwelcomed: s.server_members.filter((m) => !m.welcomed).map((m) => m.user_id),
+        roles: s.server_roles.map((r) => ({ id: r.id, name: r.name, color: r.color, canPin: r.can_pin, canManageChannels: r.can_manage_channels, canKick: r.can_kick, canBan: r.can_ban, canTimeout: r.can_timeout, canDelete: r.can_delete, canViewLog: r.can_view_log })),
         memberRoles: assigned
           .filter((a) => a.server_id === s.id)
           .reduce<Record<string, string[]>>((all, a) => ({ ...all, [a.user_id]: [...(all[a.user_id] ?? []), a.role_id] }), {}),
@@ -148,6 +170,10 @@ export const useData = create<DataState>()((set) => ({
       const known = new Set([...servers.flatMap((s) => s.memberIds), ...dms.flatMap((d) => [d.author_id, d.recipient_id]), ...Object.keys(friends)]);
       const contacts = Object.values(users).filter((u) => u.id !== myId && known.has(u.id));
       set({ me: users[myId]!, users, friends, servers: [home(contacts, friends), ...servers], error: null });
+      // Uno stato a scadenza sparisce da solo: si rilegge quando scade il primo.
+      clearTimeout(expiry);
+      const next = Math.min(...profiles.flatMap((p) => (p.custom_status_until ? [new Date(p.custom_status_until).getTime()] : [])).filter((t) => t > Date.now()));
+      if (next < Date.now() + 864e5) expiry = window.setTimeout(() => void useData.getState().load(), next - Date.now() + 1000);
       // Nel server ufficiale non si annuncia nessuno: ci sono sconosciuti.
       trackPresence(myId, servers.filter((s) => !s.official).map((s) => s.id));
       announceAll();

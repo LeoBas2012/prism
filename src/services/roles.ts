@@ -6,7 +6,7 @@ export const rolesOf = (server: Server, userId: string): Role[] => {
   return server.roles.filter((r) => mine.includes(r.id));
 };
 
-export const can = (server: Server, userId: string, permission: "canPin" | "canManageChannels") =>
+export const can = (server: Server, userId: string, permission: "canPin" | "canManageChannels" | "canKick" | "canBan" | "canTimeout" | "canDelete" | "canViewLog") =>
   server.ownerId === userId || rolesOf(server, userId).some((r) => r[permission]);
 
 /** L'utente con nickname, avatar e bio di quel server. */

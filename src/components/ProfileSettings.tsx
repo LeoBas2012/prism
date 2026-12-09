@@ -5,6 +5,8 @@ import { HOME, setPicture, useData } from "../stores/data";
 import { setServerProfile, updateProfile } from "../stores/manage";
 import type { StatusType, User } from "../types";
 import { DECORATIONS, EFFECTS } from "../services/cosmetics";
+import { STATUS_FOR, type StatusFor, untilFor } from "../services/shop";
+import { AvatarMaker } from "./AiTools";
 import { ProfileHeader } from "./ProfileHeader";
 
 const input = "w-full rounded-lg border border-white/10 bg-black/40 px-2 py-1.5 text-sm outline-none focus:border-violet";
@@ -59,6 +61,7 @@ function Preview({ user, username }: { user: User; username: string }) {
 export function ProfileSettings() {
   const me = useData((s) => s.me);
   const { busy, error, run } = useSave();
+  const [lasts, setLasts] = useState<StatusFor>("never");
   const save = (patch: Parameters<typeof updateProfile>[0]) => run(() => updateProfile(patch));
   const picture = (kind: "avatar" | "banner", label: string) => (
     <Picture label={label} busy={busy} onPick={(f) => run(() => setPicture(kind, f))} onRemove={me[kind] ? () => run(() => setPicture(kind, null)) : undefined} />
@@ -71,21 +74,39 @@ export function ProfileSettings() {
         {picture("banner", "Cambia banner")}
       </div>
       <p className="text-[0.6875rem] text-zinc-500">Le GIF restano animate (massimo 5 MB).</p>
+      <input defaultValue={me.github ?? ""} key={me.github ?? ""} maxLength={39} placeholder="Nome su GitHub (non verificato)" aria-label="Nome su GitHub" onBlur={(e) => { const v = e.target.value.trim(); if (v !== (me.github ?? "")) save({ github: v || null }); }} className={input} />
+      <AvatarMaker onUse={(f) => run(() => setPicture("avatar", f))} />
       {error && <p role="alert" className="text-xs text-rose-400">{error}</p>}
       <select value={me.status ?? "online"} aria-label="Stato" onChange={(e) => save({ status_type: e.target.value as StatusType })} className={input}>
         {(["online", "idle", "dnd", "invisible"] as const).map((k) => (
           <option key={k} value={k} className="bg-slab">{STATUS[k].label}</option>
         ))}
       </select>
-      <input
-        defaultValue={me.customStatus}
-        maxLength={100}
-        placeholder="Messaggio di stato"
-        aria-label="Messaggio di stato"
-        onBlur={(e) => e.target.value !== me.customStatus && save({ custom_status: e.target.value.trim() })}
-        onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()}
-        className={input}
-      />
+      <div className="flex gap-2">
+        <input
+          defaultValue={me.customStatus}
+          maxLength={100}
+          placeholder="Messaggio di stato"
+          aria-label="Messaggio di stato"
+          onBlur={(e) => e.target.value !== me.customStatus && save({ custom_status: e.target.value.trim(), custom_status_until: untilFor(lasts) })}
+          onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()}
+          className={input}
+        />
+        <select
+          value={lasts}
+          aria-label="Durata dello stato"
+          onChange={(e) => {
+            const choice = e.target.value as StatusFor;
+            setLasts(choice);
+            if (me.customStatus) save({ custom_status_until: untilFor(choice) });
+          }}
+          className={`${input} w-32 shrink-0`}
+        >
+          {Object.entries(STATUS_FOR).map(([k, label]) => (
+            <option key={k} value={k} className="bg-slab">{label}</option>
+          ))}
+        </select>
+      </div>
       <textarea
         defaultValue={me.bio}
         maxLength={300}
@@ -98,8 +119,9 @@ export function ProfileSettings() {
       <div className="grid grid-cols-2 gap-2">
         <label className="text-xs text-zinc-400">
           Cornice avatar
-          <select value={me.decoration ?? ""} onChange={(e) => save({ decoration: e.target.value })} className={input}>
+          <select value={me.frame ? "__frame" : (me.decoration ?? "")} onChange={(e) => e.target.value !== "__frame" && save({ decoration: e.target.value, frame: "" })} className={input}>
             <option value="" className="bg-slab">Nessuna</option>
+            {me.frame && <option value="__frame" className="bg-slab">Dal negozio</option>}
             {Object.entries(DECORATIONS).map(([k, label]) => (
               <option key={k} value={k} className="bg-slab">{label}</option>
             ))}

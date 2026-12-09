@@ -11,6 +11,11 @@ export interface User {
   effect?: string;
   badge?: string;
   tag?: string;
+  /** Cornice del negozio: colori separati da virgola, forse `spin`. */
+  frame?: string;
+  statusUntil?: string | null;
+  /** Nome su GitHub, non verificato. */
+  github?: string | null;
   /** Un contatto che risponde da solo (Gemini). */
   isBot?: boolean;
 }
@@ -30,6 +35,11 @@ export interface Role {
   color: string;
   canPin: boolean;
   canManageChannels: boolean;
+  canKick: boolean;
+  canBan: boolean;
+  canTimeout: boolean;
+  canDelete: boolean;
+  canViewLog: boolean;
 }
 
 export type ChannelKind = "text" | "voice" | "dm" | "forum" | "thread";
@@ -48,6 +58,11 @@ export interface Channel {
   /** Community: scrivono solo il proprietario e `writerIds`. */
   isCommunity?: boolean;
   writerIds?: string[];
+  writerRoleIds?: string[];
+  /** Modalità lenta: secondi tra un messaggio e l'altro (0 = spenta). */
+  slowmode?: number;
+  /** Canale vocale a palco: parlano solo gli speaker. */
+  isStage?: boolean;
 }
 
 export interface Category {
@@ -72,6 +87,18 @@ export interface Server {
   profiles: Record<string, ServerProfile>;
   assets: Asset[];
   threads: Channel[];
+  /** Silenziati: utente → fino a quando. Già scaduti non compaiono. */
+  timeouts: Record<string, string>;
+  /** Approvati da un moderatore, esenti dalla quarantena. */
+  approved: string[];
+  /** Ore dalla nascita dell'account in cui non si scrive (0 = nessuna quarantena). */
+  quarantineHours: number;
+  /** Nell'elenco pubblico dei server. */
+  isPublic: boolean;
+  description: string;
+  levelsEnabled: boolean;
+  /** Membri che non hanno ancora risposto alle domande di benvenuto. */
+  unwelcomed: string[];
 }
 
 export interface Message {
@@ -81,6 +108,8 @@ export interface Message {
   content: string;
   createdAt: number;
   editedAt: number | null;
+  /** Il messaggio si cancella da solo a quest'ora. */
+  expiresAt?: number | null;
   replyToId: string | null;
   reactions: Reaction[];
   pinned: boolean;

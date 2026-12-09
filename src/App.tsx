@@ -1,6 +1,7 @@
 import { AnimatePresence, MotionConfig } from "framer-motion";
 import { useEffect, useState } from "react";
 import { AuthScreen } from "./components/AuthScreen";
+import { MfaScreen } from "./components/Security";
 import { CallBanner } from "./components/CallBanner";
 import { Chat } from "./components/Chat";
 import { CommandPalette } from "./components/CommandPalette";
@@ -17,30 +18,38 @@ import { roomOf, subscribeCalls, useCalls } from "./stores/calls";
 import { useData } from "./stores/data";
 import { subscribeFriends } from "./stores/friends";
 import { subscribeRealtime } from "./stores/messages";
+import { needsMfa, registerDevice } from "./stores/security";
 
 let started = false;
 
 /** `null` finché non si sa se c'è una sessione salvata. */
 function useSignedIn() {
   const [signedIn, setSignedIn] = useState<boolean | null>(null);
+  // Con la 2FA attiva, dopo la password serve il codice: finché non c'è l'app resta chiusa.
+  const [locked, setLocked] = useState(false);
   useEffect(() => {
     const { data } = supabase.auth.onAuthStateChange((event, session) => {
       // Uscendo si riparte da zero: nessun dato dell'account precedente resta in memoria.
       if (event === "SIGNED_OUT") return location.reload();
       setSignedIn(!!session);
-      if (session && !started) {
-        started = true;
+      if (session) {
         // Fuori dal callback: chiamare Supabase qui dentro blocca l'autenticazione.
-        setTimeout(() => void useData.getState().load().then(() => {
-          subscribeRealtime();
-          subscribeCalls();
-          subscribeFriends();
+        setTimeout(() => void needsMfa().then((need) => {
+          setLocked(need);
+          if (need || started) return;
+          started = true;
+          registerDevice();
+          void useData.getState().load().then(() => {
+            subscribeRealtime();
+            subscribeCalls();
+            subscribeFriends();
+          });
         }));
       }
     });
     return () => data.subscription.unsubscribe();
   }, []);
-  return signedIn;
+  return { signedIn, locked };
 }
 
 function Workspace() {
@@ -83,7 +92,7 @@ function Workspace() {
 }
 
 export function App() {
-  const signedIn = useSignedIn();
+  const { signedIn, locked } = useSignedIn();
   const glow = useApp((s) => s.ambientGlow);
   const animations = useApp((s) => s.look.animations);
   return (
@@ -92,7 +101,8 @@ export function App() {
       {glow && <div className="ambient" aria-hidden />}
       <div className="relative flex h-full flex-col pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)]">
         <Titlebar />
-        {signedIn === true && <Workspace />}
+        {signedIn === true && locked && <MfaScreen />}
+        {signedIn === true && !locked && <Workspace />}
         {signedIn === false && <AuthScreen />}
       </div>
       {signedIn && <CommandPalette />}

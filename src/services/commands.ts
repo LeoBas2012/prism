@@ -1,3 +1,5 @@
+import { CATALOG } from "../../supabase/functions/_shared/bots/catalog.ts";
+
 export const COMMANDS = [
   { name: "/dado", help: "/dado oppure /dado 2d20" },
   { name: "/moneta", help: "testa o croce" },
@@ -6,6 +8,8 @@ export const COMMANDS = [
   { name: "/tris", help: "sfida a tris" },
   { name: "/scacchi", help: "partita a scacchi" },
   { name: "/youtube", help: "guardare o ascoltare insieme" },
+  // I bot: li esegue il server (funzione `bots`).
+  ...CATALOG.map((c) => ({ name: `/${c.name}`, help: c.help })),
 ];
 
 export const NUMBERS = ["1️⃣", "2️⃣", "3️⃣", "4️⃣", "5️⃣", "6️⃣", "7️⃣", "8️⃣", "9️⃣"];

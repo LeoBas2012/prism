@@ -17,6 +17,80 @@ con un aspetto che cambi come vuoi.
 
 </div>
 
+## Novità della 0.9.0
+
+La versione "rivale di Discord": moderazione, negozio, community, lingue, voce, Gemini, notifiche push e sicurezza. Android escluso (il telefono usa la versione web).
+
+### Bot utili
+
+- Oltre **30 bot** a comando, senza installare niente: giochi (`/quiz`, `/trivia`, `/impiccato`, `/indovina`, `/torneo`, `/classifica`), utilità (`/ricorda`, `/converti`, `/calcola`, `/fuso`, `/pomodoro`, `/traduci`, `/riassunto`), notizie (`/rss`, `/meteo`, `/prezzo`, `/github`, `/video`, `/oroscopo`, `/frase`), moderazione (`/benvenuto`, `/filtro`, `/log`, `/ruolo`, `/riepilogo`), media (`/coda`, `/preferiti`, `/film`, `/consigli`, `/ricetta`) e divertimento (`/battuta`, `/ricorrente`, `/compleanno`). `/bot` mostra l'elenco
+- **Crea il tuo bot con Gemini**: scrivi `@gemini crea un bot`, dagli nome, compito e comando, e tutti i membri del server lo usano subito
+
+### Sicurezza e sviluppatori
+
+- Verifica in due passaggi con un'app di autenticazione: chi l'attiva non legge né scrive messaggi senza il codice, nemmeno con la password rubata (lo impone il database).
+- Dispositivi: elenco e "esci da tutti gli altri".
+- Messaggi privati cifrati (facoltativi, un lucchetto per conversazione), con chiave di backup da conservare.
+- Chiavi API personali per bot e programmi tuoi: `POST /functions/v1/api` con `me`, `send`, `messages`; stessi permessi e limiti dell'utente.
+- Scarica i tuoi dati in un file; nome GitHub (non verificato) sul profilo.
+- Non fatti: Steam e Spotify (servono chiavi tue).
+
+### Notifiche
+
+- Notifiche push sul web e sul telefono (Impostazioni → Suoni e notifiche): menzioni e messaggi privati anche con l'app chiusa. Su iPhone serve l'app aggiunta alla Home.
+- Ore di silenzio (nessuna push in quell'intervallo) e "Non disturbare" sempre rispettato.
+- Silenzia un canale o una conversazione dalla campanella in alto: né suoni né notifiche.
+- La chiave privata delle push sta solo sul server (segreto della funzione `push`).
+
+### Gemini negli strumenti
+
+- "Cosa mi sono perso": riassunto dei messaggi non letti del canale (icona a stella in alto).
+- Ricerca per significato (spunta in Cerca, poi Invio): Gemini cerca tra gli ultimi 400 messaggi.
+- Controllo IA per i moderatori: suggerisce i messaggi che sembrano contro le regole, decide una persona.
+- Avatar disegnato da Gemini (in SVG, trasformato in PNG) dalle impostazioni del profilo.
+- Usano la chiave Gemini sul server e gli stessi limiti (5 al minuto, 40 al giorno).
+
+### Voce e video
+
+- Canali palco: parlano solo gli speaker, gli altri ascoltano e alzano la mano; chi gestisce i canali li fa salire.
+- Sfondo sfocato sulla webcam (resta nitido il centro dell'immagine, non riconosce la persona).
+- Registrazione dell'audio della chiamata sul tuo computer, con avviso a tutti nella stanza.
+- Sottotitoli in diretta (servono il servizio vocale del sistema e il consenso di chi parla: ognuno trascrive solo sé stesso).
+- Già c'erano: webcam, videochiamate private, tasto per parlare, soppressione rumore, YouTube insieme.
+
+### Community
+
+- Elenco dei server pubblici: il proprietario pubblica il server con una descrizione, gli altri lo trovano dal + e ci entrano con un clic.
+- Indirizzo d'invito scelto da te (come `prism-amici`).
+- Eventi con data e canale, con "Partecipo", raggruppati per giorno.
+- Canali annunci seguibili: i messaggi di un canale community di un server pubblico arrivano copiati nel canale di un altro server.
+- Domande di benvenuto, con ruoli senza permessi dati in base alle risposte.
+- Livelli e classifica (si attivano per server), modelli di server (canali e ruoli) da copiare con un codice.
+
+### Chat e lingue
+
+- Messaggi programmati, che si cancellano da soli dopo un tempo, bozze salvate per ogni canale.
+- Cronologia delle modifiche, segnalibri, "segna come non letto", traduzione di un messaggio con Gemini.
+- Ricerca con filtri: `da:nome in:canale ha:immagine prima:2026-12-31 dopo:2026-01-01`.
+- Codice colorato nei blocchi con i tre apici.
+- Prism in italiano, inglese, spagnolo, francese, tedesco e portoghese (Impostazioni → Interfaccia → Lingua). Messaggi e testi dei bot restano come sono scritti.
+- Chi può gestire i canali può eliminarli (resta sempre almeno un canale).
+
+### Moderazione
+
+- **Permessi dei ruoli**: espellere, bannare, silenziare, eliminare i messaggi degli altri, vedere il registro. Solo il proprietario crea e assegna i ruoli; un moderatore non può colpire il proprietario né un altro moderatore
+- **Ban** con motivo e riammissione, **silenzio (timeout)** da 10 minuti a 4 settimane, **modalità lenta** per canale (5 secondi – 1 ora)
+- **Segnalazioni**: ogni membro segnala un messaggio, i moderatori lo eliminano o chiudono la segnalazione
+- **Registro** delle azioni di moderazione (si cancella dopo 90 giorni) e **quarantena** per gli account nuovi (0–72 ore, con approvazione manuale)
+- Nei canali community possono scrivere anche **interi ruoli**
+
+### Negozio e profilo
+
+- **Negozio gratuito** in Impostazioni: temi e cornici dell’avatar, con **Installa e usa** in un clic. Ce ne sono già 21 di Prism e puoi pubblicare i tuoi; la libreria è la stessa su ogni dispositivo. Un oggetto contiene solo colori e numeri, mai codice
+- **Importa da BetterDiscord**: scegli un file `.theme.css` e Prism ne prende i colori (resta privato). Il resto del CSS parla di elementi di Discord che in Prism non esistono, quindi non viene usato
+- **CSS personalizzato** per chi lo sa scrivere (senza `url(` né `@import`, solo sul tuo PC)
+- **Profilo**: stato con scadenza (30 minuti, 1 ora, 4 ore, oggi) e distintivi che si guadagnano (Pioniere, Veterano, Costruttore, Chiacchierone, Creatore)
+
 ## Novità della 0.8.2
 
 - **24 cornici** per l'avatar (anelli colorati, corona, aureola, orecchie da gatto e da coniglio, corna, cuori, stelle in orbita…) e **18 effetti** per la scheda (pioggia, neve, lucciole, neon, glitch, bolle, petali…)
@@ -84,10 +158,10 @@ Il confronto è aggiornato a dicembre 2026: piani e prezzi di Discord cambiano, 
 Per scegliere bene serve sapere anche questo:
 
 - Discord ha app complete per telefono, Mac e Linux; Prism ha l'app per **Windows**, **Mac** e **Linux** (le ultime due sono nuove e in prova), e su telefono c'è solo una [versione web in prova](#sul-telefono-in-prova).
-- Discord ha migliaia di bot pronti da aggiungere; Prism ha webhook e pochi comandi.
+- Discord ha migliaia di bot pronti da aggiungere; Prism ha webhook, oltre 30 bot a comando e bot che crei con Gemini.
 - Con Nitro si caricano file molto più grandi: in Prism il limite è 25 MB a file.
 - Il progetto pubblico di Prism ha dei [limiti](#registrarsi) (100 account in tutto).
-- **Privacy:** Prism non ha la crittografia end-to-end. Chi gestisce il progetto Supabase può leggere i messaggi:
+- **Privacy:** la crittografia end-to-end c'è solo nei messaggi privati e solo se la attivi (il lucchetto); canali e server restano leggibili da chi gestisce il progetto Supabase:
   se è importante, usa un tuo progetto. Le chiamate passano dai server LiveKit.
 
 ## Tutte le funzionalità
@@ -116,6 +190,7 @@ Per scegliere bene serve sapere anche questo:
 - **Thread**: da un messaggio si apre una discussione a parte
 - Canali **forum**: ogni post è una discussione con il suo titolo
 - **Comandi**: `/dado 2d20`, `/moneta`, `/sondaggio Domanda | sì | no`
+- **Bot** a comando (giochi, promemoria, meteo, notizie, moderazione…): `/bot` ne mostra l'elenco. Con `@gemini crea un bot` ne crei uno tuo, valido per tutto il server
 - **Webhook**: il proprietario crea un indirizzo segreto con cui GitHub, un server di gioco o uno script scrivono in un canale
   (formato compatibile con i webhook di Discord)
 

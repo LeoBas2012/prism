@@ -2,6 +2,7 @@ import type { User } from "../types";
 import { Avatar } from "./Avatar";
 import { EFFECTS, PARTICLES } from "../services/cosmetics";
 import { Badge } from "./Badge";
+import { EarnedBadges } from "./EarnedBadges";
 
 /** Cima della scheda utente: banner, avatar, nome ed eventuale effetto. */
 export function ProfileHeader({ user, username }: { user: User; username: string }) {
@@ -19,6 +20,10 @@ export function ProfileHeader({ user, username }: { user: User; username: string
         <Badge user={user} />
       </p>
       {user.name !== username && <p className="text-xs text-zinc-500">@{username}</p>}
+      {user.github && (
+        <a href={`https://github.com/${user.github}`} target="_blank" rel="noreferrer noopener" className="mt-0.5 block truncate text-xs text-zinc-400 hover:text-zinc-100">GitHub: {user.github}</a>
+      )}
+      <EarnedBadges userId={user.id} />
       {effect && (
         <div aria-hidden className={`effect effect-${effect}`}>
           {/* Posizioni e ritardi fissi: sparsi senza numeri casuali. */}
