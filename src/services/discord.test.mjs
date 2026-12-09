@@ -1,6 +1,6 @@
 // Uso: node src/services/discord.test.mjs
 import assert from "node:assert/strict";
-import { BASIC, channelsIn, iconUrl, inviteCode } from "../../supabase/functions/discord/parse.ts";
+import { BASIC, channelsIn, iconUrl, inviteCode, publicChannels } from "../../supabase/functions/discord/parse.ts";
 
 const raw = [
   { name: "Testo", type: 4, position: 0 },
@@ -27,4 +27,8 @@ assert.equal(inviteCode("xyz12"), "xyz12");
 assert.equal(inviteCode("https://esempio.it/xyz"), null);
 assert.equal(inviteCode(""), null);
 assert.equal(BASIC.length, 2);
+// Senza bot: canale dell'invito + vocali del widget; mancando qualcosa si ripiega sui canali di partenza.
+assert.deepEqual(publicChannels({ name: "regole", type: 0 }, { channels: [{ name: "Gaming", position: 1 }, { name: "Musica", position: 0 }] }).map((c) => `${c.kind}:${c.name}`), ["text:regole", "voice:Musica", "voice:Gaming"]);
+assert.deepEqual(publicChannels(null, null), BASIC);
+assert.deepEqual(publicChannels({ name: "x", type: 0 }, null).map((c) => c.name), ["x", "Lounge"]);
 console.log("discord ok");

@@ -2,10 +2,11 @@
 import assert from "node:assert/strict";
 import { cssFor, DEFAULT_LOOK, usableShortcut } from "./look.ts";
 
-const base = cssFor(DEFAULT_LOOK);
+const base = cssFor({ ...DEFAULT_LOOK, tint: "" });
 assert.equal(base.vars["--radius-xl"], "0.75rem");
 assert.equal(base.vars["font-size"], "16px");
 assert.equal(base.vars["--color-slab"], "", "senza tinta resta il colore di Prism");
+assert.match(cssFor(DEFAULT_LOOK).vars["--color-slab"], /#262626/, "il tema di partenza ha la sua tinta");
 assert.deepEqual(base.attrs, { density: "", avatar: "", motion: "" });
 const custom = cssFor({ ...DEFAULT_LOOK, radius: 0, tint: "#ff0000", animations: false, font: "boh" });
 assert.equal(custom.vars["--radius-2xl"], "0rem");

@@ -17,11 +17,12 @@ Per aggiungere un amico: in Messaggi diretti (il primo pulsante della barra dei 
 
 # Server, canali e ruoli
 - Con + nella barra dei server si crea un server, si entra con un codice invito oppure si importa da Discord.
-- Importare da Discord: basta incollare il link d'invito del server per prendere nome e immagine (il server parte con due canali). Facoltativo: con un bot creato dall'utente su discord.com/developers si importano anche tutti i canali (testuali, vocali, forum, annunci). Non si importano messaggi né membri. Il token del bot serve una volta e non viene salvato.
+- Importare da Discord: basta incollare il link d'invito del server per prendere nome, immagine, il canale dell'invito e i vocali (se il server ha attivato il widget); gli altri canali di testo non si vedono senza bot. Facoltativo: con un bot creato dall'utente su discord.com/developers si importano anche tutti i canali (testuali, vocali, forum, annunci). Non si importano messaggi né membri. Il token del bot serve una volta e non viene salvato.
 - Un server ha canali testuali, vocali e forum (ogni post del forum è una discussione). Il proprietario crea i canali con il + vicino al nome del server e li riordina trascinandoli.
 - "Invita amici" (icona persona accanto al nome del server) mostra il codice invito, che il proprietario può rigenerare.
 - Il proprietario può cambiare l'immagine del server (anche una GIF) dal menu ⋯ del server.
-- L'ingranaggio che compare passando sul canale (solo il proprietario) apre i permessi: canale privato (visibile solo a ruoli o persone scelte) e canale community (leggono tutti, scrivono solo il proprietario e le persone scelte; gli altri possono solo reagire).
+- L'ingranaggio che compare passando sul canale (solo il proprietario) apre i permessi: canale privato (visibile solo a ruoli o persone scelte) e, per i canali community, chi può scrivere. Il canale community (leggono tutti, scrivono solo il proprietario e le persone scelte; gli altri possono solo reagire) si sceglie alla creazione, con il + accanto ai canali ("Crea canale": Testuale, Vocale, Forum o Community).
+- Tema: l'aspetto predefinito è un gradiente viola scuro con vetro; in Impostazioni > Aspetto si può tornare a "Prism classico" o cambiare colori, gradiente, vetro e tinta.
 - Ruoli colorati: si creano dal menu ⋯ del server ("Gestisci ruoli") e si assegnano cliccando un membro nella lista a destra. Possono fissare messaggi e gestire i canali.
 - Dal menu ⋯ del server anche: emoji, sticker e suoni personalizzati (fino a 50 per tipo), webhook per bot esterni (il proprietario crea un indirizzo segreto), eliminare il server o uscire. Il proprietario può espellere un membro dalla sua scheda.
 - Da un messaggio si può aprire un thread (discussione a parte).

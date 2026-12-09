@@ -14,9 +14,9 @@ export const DEFAULT_LOOK = {
   /** "" = si usa il colore predefinito scelto. */
   customAccent: "",
   /** Tinta dei pannelli; "" = grigio di Prism. */
-  tint: "",
-  gradientFrom: "#4c1d95",
-  gradientTo: "#0e7490",
+  tint: "#262626",
+  gradientFrom: "#7b24ff",
+  gradientTo: "#00080a",
   font: "prism" as keyof typeof FONTS,
   fontSize: 16,
   /** Arrotondamento degli angoli in percentuale. */

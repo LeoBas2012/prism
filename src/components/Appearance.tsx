@@ -64,6 +64,15 @@ export function Appearance() {
             {BACKGROUNDS[key].label}
           </button>
         ))}
+        <button
+          role="radio"
+          aria-checked={background === "custom"}
+          onClick={() => useApp.setState({ background: "custom" })}
+          className={`${choice(background === "custom")} h-14`}
+          style={{ background: `linear-gradient(135deg, ${look.gradientFrom}, ${look.gradientTo})` }}
+        >
+          Il mio gradiente
+        </button>
         {wallpaper && (
           <button
             role="radio"

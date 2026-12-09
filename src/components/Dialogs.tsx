@@ -95,7 +95,7 @@ export function AddServerDialog({ onClose }: { onClose: () => void }) {
 }
 
 export function AddChannelDialog({ server, onClose }: { server: Server; onClose: () => void }) {
-  const [kind, setKind] = useState<"text" | "voice" | "forum">("text");
+  const [kind, setKind] = useState<"text" | "voice" | "forum" | "community">("text");
   return (
     <Modal title="Nuovo canale" onClose={onClose}>
       <Form
@@ -103,16 +103,18 @@ export function AddChannelDialog({ server, onClose }: { server: Server; onClose:
         action="Crea canale"
         autoFocus
         onSubmit={async (name) => {
-          const id = await createChannel(server.id, name, kind);
+          const id = await createChannel(server.id, name, kind === "community" ? "text" : kind);
+          // Community: gli altri leggono e reagiscono; chi può scrivere si sceglie nei permessi del canale.
+          if (kind === "community") await setChannelWriters(server.id, id, true, []);
           useApp.getState().openChannel(server.id, id);
           onClose();
         }}
       >
-        <div className="flex gap-4 text-sm">
-          {(["text", "voice", "forum"] as const).map((k) => (
+        <div className="flex flex-wrap gap-x-4 gap-y-1 text-sm">
+          {(["text", "voice", "forum", "community"] as const).map((k) => (
             <label key={k} className="flex items-center gap-1.5">
               <input type="radio" checked={kind === k} onChange={() => setKind(k)} className="accent-violet" />
-              {k === "text" ? "Testuale" : k === "voice" ? "Vocale" : "Forum"}
+              {k === "text" ? "Testuale" : k === "voice" ? "Vocale" : k === "forum" ? "Forum" : "Community"}
             </label>
           ))}
         </div>
@@ -265,7 +267,7 @@ export function ChannelAccessDialog({ server, channel, onClose }: { server: Serv
   const [roles, setRoles] = useState(channel.allowedRoleIds ?? []);
   const [members, setMembers] = useState(channel.allowedUserIds ?? []);
   const [error, setError] = useState("");
-  const [community, setCommunity] = useState(!!channel.isCommunity);
+  const community = !!channel.isCommunity; // si sceglie alla creazione del canale
   const [writers, setWriters] = useState(channel.writerIds ?? []);
   const writable = channel.kind === "text" || channel.kind === "forum";
   const flip = (list: string[], id: string) => (list.includes(id) ? list.filter((x) => x !== id) : [...list, id]);
@@ -297,12 +299,6 @@ export function ChannelAccessDialog({ server, channel, onClose }: { server: Serv
             </label>
           ))}
         </div>
-      )}
-      {writable && (
-        <label className="flex items-center gap-2 text-sm">
-          <input type="checkbox" checked={community} onChange={(e) => setCommunity(e.target.checked)} className="accent-violet" />
-          Community: gli altri leggono e reagiscono
-        </label>
       )}
       {writable && community && (
         <div className="max-h-40 space-y-1.5 overflow-y-auto">

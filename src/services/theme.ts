@@ -22,7 +22,7 @@ const gradient = (a: string, b: string, c: string) => `linear-gradient(135deg, $
 
 /** Sfondi dell'intera finestra: scuri, perché il testo resti leggibile. */
 export const BACKGROUNDS = {
-  none: { label: "Prism", css: "" },
+  none: { label: "Prism classico", css: "" },
   aurora: { label: "Aurora", css: gradient("#312e81", "#0f172a", "#065f46") },
   sunset: { label: "Tramonto", css: gradient("#7c2d12", "#4a044e", "#1e1b4b") },
   ocean: { label: "Oceano", css: gradient("#0c4a6e", "#172554", "#042f2e") },

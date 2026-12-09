@@ -11,9 +11,17 @@ con un aspetto che cambi come vuoi.
 
 [**Scarica per Windows**](../../releases/latest) · [**Provalo nel browser**](https://leobas2012.github.io/prism/) · Tauri v2 · React · TypeScript · Supabase · LiveKit
 
+<img src="docs/images/demo.gif" width="800" alt="Prism in azione: chat di un server, nuovo canale, aspetto e Gemini che risponde">
+
 <img src="docs/images/chat.png" width="900" alt="Un canale testuale con ruoli, reazioni, codice, spoiler e menzioni">
 
 </div>
+
+## Novità della 0.8.1
+
+- L'importazione da Discord con il solo link d'invito porta anche il canale dell'invito e i **vocali** (se il server ha attivato il widget)
+- **Community** si sceglie alla creazione del canale, con il **+**
+- Il tema di partenza è il **gradiente viola** con vetro e tinta dei pannelli; il vecchio aspetto resta come "Prism classico"
 
 ## Novità della 0.8.0
 
@@ -89,9 +97,9 @@ Per scegliere bene serve sapere anche questo:
 - **Canali privati**, visibili solo ai ruoli o alle persone scelte
 - Riordino dei canali trascinandoli, ed espulsione dei membri
 - **Immagine del server**, anche GIF animata
-- **Importa da Discord** (con **+**): basta il link d'invito per prendere nome e immagine del server. Con un bot creato da te
+- **Importa da Discord** (con **+**): basta il link d'invito per prendere nome, immagine, canale dell'invito e vocali. Con un bot creato da te
   (facoltativo) si importano anche tutti i canali, vocali, forum e annunci; non i messaggi né i membri. Il token serve una volta e non viene salvato
-- Canali **community**: scrivono solo il proprietario e le persone scelte, gli altri leggono e reagiscono
+- Canali **community** (si scelgono quando crei il canale): scrivono solo il proprietario e le persone scelte, gli altri leggono e reagiscono
 - **Prism Official**: il server a cui ogni account è iscritto, con aggiornamenti, aiuto e feedback.
   Lì non si vede l'elenco degli altri iscritti; chi scrive nel feedback è visibile a tutti
 

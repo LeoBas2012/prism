@@ -1,6 +1,6 @@
 // Importa canali e immagine di un server Discord, con un bot dell'utente. Il token si usa qui, una volta, e non si salva né si registra.
 import { createClient } from "npm:@supabase/supabase-js@2";
-import { BASIC, channelsIn, iconUrl, inviteCode, type Item } from "./parse.ts";
+import { channelsIn, iconUrl, inviteCode, type Item, publicChannels } from "./parse.ts";
 
 const cors = {
   "Access-Control-Allow-Origin": "*",
@@ -39,11 +39,14 @@ Deno.serve(async (req) => {
     const code = inviteCode(invite);
     if (!code) return fail("Incolla il link d'invito del server, oppure ID e token del bot.");
     const found = await fetch(`https://discord.com/api/v10/invites/${code}`, { signal: AbortSignal.timeout(10_000) }).catch(() => null);
-    const guildInfo = found?.ok ? (await found.json()).guild : null;
+    const invitation = found?.ok ? await found.json() : null;
+    const guildInfo = invitation?.guild;
     if (!guildInfo || !/^\d{15,25}$/.test(String(guildInfo.id))) return fail("Link d'invito non valido o scaduto.");
     ({ name, icon } = guildInfo);
     gid = String(guildInfo.id);
-    items = server ? [] : BASIC;
+    // Il widget pubblico elenca i vocali, ma solo se il server l'ha attivato: un errore qui non ferma l'importazione.
+    const widget = await fetch(`https://discord.com/api/guilds/${gid}/widget.json`, { signal: AbortSignal.timeout(10_000) }).then((r) => (r.ok ? r.json() : null), () => null);
+    items = publicChannels(invitation.channel, widget);
   }
 
   const made = server

@@ -37,3 +37,12 @@ export const BASIC: Item[] = [
   { name: "generale", kind: "text", community: false },
   { name: "Lounge", kind: "voice", community: false },
 ];
+
+/** Senza bot: il canale dell'invito (testo) e i vocali del widget pubblico, se il server lo ha attivo. Per il resto si parte da un testuale e un vocale. */
+export function publicChannels(invited: unknown, widget: unknown): Item[] {
+  const voice = Array.isArray((widget as { channels?: unknown })?.channels)
+    ? channelsIn((widget as { channels: object[] }).channels.map((c) => ({ ...c, type: 2 })))
+    : [];
+  const items = [...channelsIn([invited]), ...voice].filter((c, i, all) => all.findIndex((o) => o.name === c.name && o.kind === c.kind) === i);
+  return [...(items.some((c) => c.kind === "text") ? [] : [BASIC[0]!]), ...items, ...(items.some((c) => c.kind === "voice") ? [] : [BASIC[1]!])];
+}
