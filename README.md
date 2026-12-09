@@ -9,7 +9,7 @@
 Amici, server, thread, forum, chiamate, vocale, webcam e condivisione schermo, in stile "Dark Liquid Glass",
 con un aspetto che cambi come vuoi.
 
-[**Scarica per Windows**](../../releases/latest) · Tauri v2 · React · TypeScript · Supabase · LiveKit
+[**Scarica per Windows**](../../releases/latest) · [**Provalo nel browser**](https://leobas2012.github.io/prism/) · Tauri v2 · React · TypeScript · Supabase · LiveKit
 
 <img src="docs/images/chat.png" width="900" alt="Un canale testuale con ruoli, reazioni, codice, spoiler e menzioni">
 

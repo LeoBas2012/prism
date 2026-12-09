@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://leobas2012.github.io/prism/sitemap.xml
