@@ -18,11 +18,13 @@ jobs:
   build:
     strategy:
       fail-fast: false
+      # Una alla volta: ogni job aggiorna lo stesso latest.json e due insieme si sovrascriverebbero.
+      max-parallel: 1
       matrix:
         include:
           - os: windows-latest
             args: ""
-          - os: macos-14
+          - os: macos-15-intel
             args: "--target aarch64-apple-darwin"
           - os: macos-15-intel
             args: "--target x86_64-apple-darwin"
