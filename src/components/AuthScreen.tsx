@@ -7,7 +7,11 @@ import { PrismLogo } from "./PrismLogo";
 import { Recovery } from "./Recovery";
 
 export const field = "w-full rounded-lg border border-white/10 bg-black/30 px-3 py-2 text-sm outline-none focus:border-violet";
-export const primary = "w-full rounded-lg bg-indigo py-2 text-sm font-semibold hover:bg-violet disabled:opacity-50";
+export const primary = "w-full rounded-xl glass-button-accent py-2 text-sm font-semibold";
+/** Bottone di vetro per un `<label>` che contiene un campo file nascosto. */
+export const filePick = "inline-flex cursor-pointer items-center rounded-xl glass-button px-3 py-1.5 text-xs font-medium focus-within:outline-2 focus-within:outline-violet";
+/** Per un `<input type="file">` visibile: il suo pulsante diventa di vetro. */
+export const fileInput = "block w-full text-xs text-zinc-400 file:mr-3 file:cursor-pointer file:rounded-xl file:border file:border-white/15 file:px-3 file:py-1.5 file:text-xs file:font-medium file:text-white file:glass-button";
 
 const messages: Record<string, string> = {
   invalid_credentials: "Email o password non corretti.",

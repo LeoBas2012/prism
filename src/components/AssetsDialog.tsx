@@ -4,7 +4,7 @@ import { can } from "../services/roles";
 import { addAsset, removeAsset } from "../stores/assets";
 import { useData } from "../stores/data";
 import type { AssetKind, Server } from "../types";
-import { field, primary } from "./AuthScreen";
+import { field, fileInput, primary } from "./AuthScreen";
 import { Modal } from "./Dialogs";
 import { IconButton } from "./IconButton";
 
@@ -67,7 +67,7 @@ export function AssetsDialog({ server, onClose }: { server: Server; onClose: () 
       </ul>
       {manage && (
         <form onSubmit={submit} className="space-y-2">
-          <input key={kind} name="file" type="file" required accept={KINDS[kind].accept} aria-label="File" className="w-full text-xs" />
+          <input key={kind} name="file" type="file" required accept={KINDS[kind].accept} aria-label="File" className={fileInput} />
           <input name="name" maxLength={32} placeholder="Nome (vuoto: quello del file)" aria-label="Nome" className={field} />
           <button disabled={state.busy} className={primary}>{state.busy ? "Caricamento…" : "Aggiungi"}</button>
         </form>

@@ -41,6 +41,34 @@ html[data-native] body { background: color-mix(in srgb, var(--color-void) calc(1
   box-shadow: 0 12px 32px -12px rgb(0 0 0 / 0.7);
 }
 
+/* Bottoni di vetro: riflesso in alto, ombra morbida sotto, un po' di rilievo al passaggio e al clic. */
+@utility glass-button {
+  background: linear-gradient(180deg, rgb(255 255 255 / 0.17), rgb(255 255 255 / 0.05));
+  backdrop-filter: blur(calc(12px * var(--glass, 1))) saturate(170%);
+  border: 1px solid rgb(255 255 255 / 0.12);
+  border-top-color: rgb(255 255 255 / 0.34);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.2), inset 0 -10px 16px -12px rgb(0 0 0 / 0.6), 0 6px 14px -8px rgb(0 0 0 / 0.7);
+  transition: filter 0.15s, transform 0.1s;
+  cursor: pointer;
+  &:hover:not(:disabled) { filter: brightness(1.28); }
+  &:active:not(:disabled) { transform: translateY(1px) scale(0.985); filter: brightness(0.95); }
+  &:disabled { opacity: 0.5; cursor: not-allowed; }
+}
+
+@utility glass-button-accent {
+  @apply glass-button;
+  background: linear-gradient(180deg, rgb(from var(--color-violet) r g b / 0.85), rgb(from var(--color-indigo) r g b / 0.6));
+  border-color: rgb(from var(--color-violet) r g b / 0.55);
+  border-top-color: rgb(255 255 255 / 0.4);
+}
+
+@utility glass-button-danger {
+  @apply glass-button;
+  background: linear-gradient(180deg, rgb(225 29 72 / 0.85), rgb(159 18 57 / 0.65));
+  border-color: rgb(244 63 94 / 0.5);
+  border-top-color: rgb(255 255 255 / 0.38);
+}
+
 .wallpaper { position: fixed; inset: 0; pointer-events: none; background: var(--wallpaper, none); }
 
 .ambient {

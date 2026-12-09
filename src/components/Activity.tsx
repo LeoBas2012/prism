@@ -1,4 +1,4 @@
-import { Eraser, Pencil, Type } from "lucide-react";
+import { Circle, Eraser, Pencil, Type, X } from "lucide-react";
 import { type PointerEvent, useEffect, useRef, useState } from "react";
 import { boardItems, chessGame, type Event, type Kind, kindOf, TITLES, trisGame } from "../services/activity";
 import { supabase } from "../services/supabase";
@@ -7,6 +7,8 @@ import { useMessages } from "../stores/messages";
 import { useWatch } from "../stores/watch";
 import type { Message } from "../types";
 import { primary } from "./AuthScreen";
+import { ChessPiece } from "./ChessPiece";
+import { FeatureTile } from "./FeatureIcon";
 import { Modal } from "./Dialogs";
 
 const NAMES: Record<Kind, string> = { board: "Lavagna", tris: "Tris", chess: "Scacchi", watch: "YouTube insieme" };
@@ -199,8 +201,6 @@ function Board({ row, events, act, share, channelId }: Live & { channelId: strin
   );
 }
 
-const PIECES: Record<string, string> = { p: "♟", n: "♞", b: "♝", r: "♜", q: "♛", k: "♚" };
-
 function Game({ row, events, act }: Live) {
   const me = useData((s) => s.me.id);
   const users = useData((s) => s.users);
@@ -230,7 +230,7 @@ function Game({ row, events, act }: Live) {
         <div className="grid w-56 grid-cols-3 gap-1.5">
           {tris.cells.map((cell, i) => (
             <button key={i} aria-label={`Casella ${i + 1}`} disabled={!guest || seat !== tris.turn || tris.over || cell !== null} onClick={() => void act({ t: "move", cell: i })} className="grid aspect-square place-items-center rounded-lg bg-white/10 text-4xl enabled:hover:bg-violet/30">
-              {cell === 0 ? "✕" : cell === 1 ? "◯" : ""}
+              {cell === 0 ? <X aria-hidden size={30} strokeWidth={2.4} className="text-violet" /> : cell === 1 ? <Circle aria-hidden size={26} strokeWidth={2.6} className="text-cyan" /> : null}
             </button>
           ))}
         </div>
@@ -255,10 +255,9 @@ function Game({ row, events, act }: Live) {
                   }
                   setFrom(piece?.color === myColor ? square : null);
                 }}
-                className={`grid aspect-square place-items-center text-3xl leading-none ${dark ? "bg-[#7c6aa8]" : "bg-[#d9d2e9]"} ${from === square ? "ring-4 ring-amber-400 ring-inset" : targets.includes(square) ? "ring-4 ring-emerald-500 ring-inset" : ""}`}
+                className={`grid aspect-square place-items-center leading-none ${dark ? "bg-[#7c6aa8]" : "bg-[#d9d2e9]"} ${from === square ? "ring-4 ring-amber-400 ring-inset" : targets.includes(square) ? "ring-4 ring-emerald-500 ring-inset" : ""}`}
               >
-                {/* Glifi pieni per entrambi (︎: non come emoji), il colore lo dà il testo. */}
-                {piece && <span aria-hidden className={piece.color === "w" ? "text-white [text-shadow:0_0_2px_#000,0_0_2px_#000]" : "text-black"}>{`${PIECES[piece.type]}︎`}</span>}
+                {piece && <ChessPiece type={piece.type} white={piece.color === "w"} />}
               </button>
             );
           })}
@@ -290,12 +289,12 @@ export function ActivityCard({ message }: { message: Message }) {
   const author = useData((s) => s.users[message.authorId]?.name);
   return (
     <div className="glass-raised my-1 flex w-full max-w-sm items-center gap-3 rounded-xl p-3">
-      <span aria-hidden className="text-2xl">{TITLES[kind].split(" ")[0]}</span>
+      <FeatureTile kind={kind} size={40} />
       <span className="min-w-0 flex-1">
         <span className="block font-semibold">{NAMES[kind]}</span>
         <span className="block truncate text-xs text-zinc-500">di {author ?? "Utente"}</span>
       </span>
-      <button onClick={() => (kind === "watch" ? useWatch.setState({ message }) : setOpen(true))} className="rounded-lg bg-indigo px-3 py-1 text-sm hover:bg-violet">Apri</button>
+      <button onClick={() => (kind === "watch" ? useWatch.setState({ message }) : setOpen(true))} className="rounded-xl glass-button-accent px-3 py-1 text-sm">Apri</button>
       {open && <ActivityWindow message={message} kind={kind} onClose={() => setOpen(false)} />}
     </div>
   );

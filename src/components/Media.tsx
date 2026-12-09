@@ -60,7 +60,7 @@ export function AudioPlayer({ url, name }: { url: string; name: string }) {
       <button
         aria-label={playing ? "Pausa" : "Ascolta"}
         onClick={() => (playing ? audio.current!.pause() : void audio.current!.play().catch(() => {}))}
-        className="grid size-9 shrink-0 place-items-center rounded-full bg-indigo hover:bg-violet"
+        className="grid size-9 shrink-0 place-items-center rounded-full glass-button-accent"
       >
         {playing ? <Pause size={16} /> : <Play size={16} />}
       </button>

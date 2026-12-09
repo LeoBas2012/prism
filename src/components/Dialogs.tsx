@@ -7,7 +7,7 @@ import { addFriend } from "../stores/friends";
 import { createRole, deleteRole, setChannelAccess, setChannelWriters, setServerIcon, updateRole } from "../stores/manage";
 import type { Channel, Role, Server } from "../types";
 import { AssetsDialog } from "./AssetsDialog";
-import { field, primary } from "./AuthScreen";
+import { field, fileInput, primary } from "./AuthScreen";
 import { Avatar } from "./Avatar";
 import { DangerButton } from "./DangerButton";
 import { ImportDiscordDialog } from "./ImportDiscord";
@@ -181,7 +181,7 @@ function ServerIcon({ id }: { id: string }) {
     <div className="space-y-1.5">
       <label className="block text-sm">
         Immagine del server (anche GIF)
-        <input type="file" accept="image/png,image/jpeg,image/webp,image/gif" onChange={(e) => e.target.files?.[0] && change(e.target.files[0])} className="mt-1 w-full text-xs" />
+        <input type="file" accept="image/png,image/jpeg,image/webp,image/gif" onChange={(e) => e.target.files?.[0] && change(e.target.files[0])} className={`${fileInput} mt-1`} />
       </label>
       {icon && <button className="text-xs text-zinc-400 underline" onClick={() => change(null)}>Togli immagine</button>}
       {state && <p role="status" className="text-xs text-zinc-400">{state}</p>}

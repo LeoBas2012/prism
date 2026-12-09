@@ -97,7 +97,7 @@ export function ForumPanel({ channel }: { channel: Channel }) {
         <MessagesSquare size={18} className="text-zinc-500" />
         <h2 className="font-display text-sm font-semibold">{channel.name}</h2>
         {writer && (
-          <button onClick={() => setWriting((v) => !v)} className="ml-auto rounded-lg bg-indigo px-3 py-1 text-sm hover:bg-violet">
+          <button onClick={() => setWriting((v) => !v)} className="ml-auto rounded-xl glass-button-accent px-3 py-1 text-sm">
             {writing ? "Annulla" : "Nuovo post"}
           </button>
         )}

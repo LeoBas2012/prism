@@ -1,3 +1,4 @@
+import { filePick } from "./AuthScreen";
 import { useState } from "react";
 import { ACCENTS, type Accent, BACKGROUNDS, type Background, shrinkImage } from "../services/theme";
 import { setLook, setWallpaper, useApp } from "../stores/app";
@@ -93,8 +94,8 @@ export function Appearance() {
           ))}
         </span>
       </div>
-      <label className="mb-3 block cursor-pointer text-xs text-zinc-400 focus-within:text-white hover:text-white">
-        Scegli un’immagine dal PC…
+      <label className={`${filePick} mb-3`}>
+        Scegli un’immagine dal PC
         <input
           type="file"
           accept="image/png,image/jpeg,image/webp"

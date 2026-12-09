@@ -185,7 +185,7 @@ function Queue({ state, act }: { state: ReturnType<typeof watchState>; act: Retu
     <div className="flex min-h-0 flex-col gap-1.5 overflow-y-auto">
       <form onSubmit={(e) => void submit(e)} className="flex gap-1.5">
         <input aria-label="Link o titolo" placeholder="Link di YouTube o titolo" maxLength={200} value={text} onChange={(e) => setText(e.target.value)} className="min-w-0 flex-1 rounded-lg border border-white/10 bg-black/40 px-2 py-1 text-sm" />
-        <button disabled={busy} className="rounded-lg bg-indigo px-3 text-sm hover:bg-violet disabled:opacity-50">Aggiungi</button>
+        <button disabled={busy} className="rounded-xl glass-button-accent px-3 text-sm">Aggiungi</button>
       </form>
       {note && <p role="status" className="text-xs text-zinc-400">{note}</p>}
       {results.map((r) => (

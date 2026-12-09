@@ -99,25 +99,25 @@ export function VoicePanel({ channel }: { channel: Channel }) {
       <div className="glass-raised mx-auto mb-5 flex shrink-0 flex-wrap justify-center gap-2 rounded-3xl p-2">
         {joined ? (
           <>
-            <button onClick={() => toggle("muted")} className="flex items-center gap-2 rounded-full bg-white/10 px-4 py-2 text-sm hover:bg-white/20">
+            <button onClick={() => toggle("muted")} className="flex items-center gap-2 rounded-full glass-button px-4 py-2 text-sm">
               {muted ? <MicOff size={16} /> : <Mic size={16} />}
               {muted ? "Attiva microfono" : "Disattiva microfono"}
             </button>
             {connected && (
-              <button onClick={() => void toggleCamera()} className="flex items-center gap-2 rounded-full bg-white/10 px-4 py-2 text-sm hover:bg-white/20">
+              <button onClick={() => void toggleCamera()} className="flex items-center gap-2 rounded-full glass-button px-4 py-2 text-sm">
                 {filming ? <VideoOff size={16} /> : <Video size={16} />}
                 {filming ? "Spegni webcam" : "Webcam"}
               </button>
             )}
             {connected && (
               <span className="relative flex" onKeyDown={(e) => e.key === "Escape" && setBoard(false)}>
-                <button aria-expanded={board} onClick={() => setBoard((v) => !v)} className="flex items-center gap-2 rounded-full bg-white/10 px-4 py-2 text-sm hover:bg-white/20">
+                <button aria-expanded={board} onClick={() => setBoard((v) => !v)} className="flex items-center gap-2 rounded-full glass-button px-4 py-2 text-sm">
                   <Music size={16} /> Suoni
                 </button>
                 {board && (
                   <span ref={onScreen} className="glass-raised absolute bottom-full left-0 z-30 mb-2 grid max-h-48 w-64 grid-cols-2 gap-1 overflow-y-auto rounded-xl bg-slab/95! p-2">
                     {assetsFor("sound").map((s) => (
-                      <button key={s.id} onClick={() => void playSound(s.url)} className="truncate rounded-lg bg-white/5 px-2 py-1.5 text-xs hover:bg-violet/30">{s.name}</button>
+                      <button key={s.id} onClick={() => void playSound(s.url)} className="truncate rounded-lg glass-button px-2 py-1.5 text-xs">{s.name}</button>
                     ))}
                     {assetsFor("sound").length === 0 && <span className="col-span-2 text-xs text-zinc-400">Nessun suono: si aggiungono dalle opzioni del server.</span>}
                   </span>
@@ -137,17 +137,17 @@ export function VoicePanel({ channel }: { channel: Channel }) {
               </select>
             )}
             {connected && canShare && (
-              <button onClick={() => void toggleShare()} className="flex items-center gap-2 rounded-full bg-white/10 px-4 py-2 text-sm hover:bg-white/20">
+              <button onClick={() => void toggleShare()} className="flex items-center gap-2 rounded-full glass-button px-4 py-2 text-sm">
                 {sharing ? <MonitorOff size={16} /> : <MonitorUp size={16} />}
                 {sharing ? "Interrompi" : "Condividi schermo"}
               </button>
             )}
-            <button onClick={() => void leave()} className="flex items-center gap-2 rounded-full bg-rose-600 px-4 py-2 text-sm hover:bg-rose-500">
+            <button onClick={() => void leave()} className="flex items-center gap-2 rounded-full glass-button-danger px-4 py-2 text-sm">
               <PhoneOff size={16} /> Disconnetti
             </button>
           </>
         ) : (
-          <button onClick={() => void join(channel.id)} className="rounded-full bg-indigo px-5 py-2 text-sm hover:bg-violet">
+          <button onClick={() => void join(channel.id)} className="rounded-full glass-button-accent px-5 py-2 text-sm">
             Entra nel canale
           </button>
         )}

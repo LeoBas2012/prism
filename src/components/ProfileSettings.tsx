@@ -1,3 +1,4 @@
+import { filePick } from "./AuthScreen";
 import { useState } from "react";
 import { asMember, STATUS } from "../services/roles";
 import { HOME, setPicture, useData } from "../stores/data";
@@ -25,7 +26,7 @@ function useSave() {
 function Picture({ label, busy, onPick, onRemove }: { label: string; busy?: boolean; onPick: (file: File) => void; onRemove?: () => void }) {
   return (
     <span className="flex items-center gap-2">
-      <label className="cursor-pointer rounded-lg border border-white/10 px-2.5 py-1.5 text-xs focus-within:border-violet hover:border-violet">
+      <label className={filePick}>
         {busy ? "Caricamento…" : label}
         <input
           type="file"

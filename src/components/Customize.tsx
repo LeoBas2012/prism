@@ -1,3 +1,4 @@
+import { filePick } from "./AuthScreen";
 import { type ReactNode, useState } from "react";
 import { FONTS, type Look, SOUND_GROUPS, usableShortcut, WAVES } from "../services/look";
 import { play } from "../services/sounds";
@@ -85,7 +86,7 @@ function OwnSound({ name, label }: { name: "message" | "ring"; label: string }) 
       <div className="flex items-center justify-between gap-2 text-sm">
         {label}
         <span className="flex items-center gap-2">
-          <label className="cursor-pointer rounded-lg border border-white/10 px-2 py-1 text-xs focus-within:border-violet hover:border-violet">
+          <label className={filePick}>
             {own ? "Cambia file" : "Usa un tuo file"}
             <input
               type="file"
