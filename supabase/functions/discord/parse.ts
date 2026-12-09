@@ -26,3 +26,14 @@ export function channelsIn(raw: unknown): Item[] {
 
 /** L'immagine del server sul CDN di Discord; le GIF animate hanno l'hash che comincia per "a_". */
 export const iconUrl = (id: string, hash: string) => `https://cdn.discordapp.com/icons/${id}/${hash}.${hash.startsWith("a_") ? "gif" : "png"}?size=256`;
+
+/** Il codice di un link d'invito (discord.gg/xxx, discord.com/invite/xxx) o il codice da solo. */
+export function inviteCode(text: unknown): string | null {
+  return /^(?:https?:\/\/)?(?:www\.)?(?:discord\.gg\/|discord(?:app)?\.com\/invite\/)?([\w-]{2,32})\/?$/.exec(String(text ?? "").trim())?.[1] ?? null;
+}
+
+/** Senza il bot non si sa quali canali ci siano: un server di partenza come quello normale. */
+export const BASIC: Item[] = [
+  { name: "generale", kind: "text", community: false },
+  { name: "Lounge", kind: "voice", community: false },
+];

@@ -236,8 +236,8 @@ export async function createServer(name: string): Promise<string> {
 }
 
 /** Passa dalla funzione `discord`: il token del bot non resta né qui né sul server. */
-export async function importDiscord(guild: string, token: string, server?: string) {
-  const { data, error } = await supabase.functions.invoke<{ id: string; channels: number; icon: boolean; error?: string }>("discord", { body: { guild, token, server } });
+export async function importDiscord(source: { invite: string; guild: string; token: string }, server?: string) {
+  const { data, error } = await supabase.functions.invoke<{ id: string; channels: number; icon: boolean; basic: boolean; error?: string }>("discord", { body: { ...source, server } });
   if (error || !data || data.error) throw new Error(data?.error ?? "Importazione non riuscita");
   await useData.getState().load();
   return data;
