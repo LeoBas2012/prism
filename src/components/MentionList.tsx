@@ -10,7 +10,8 @@ export function useMentionable(channelId: string, query: string | undefined) {
   const users = useData((s) => s.users);
   if (query === undefined) return [];
   const ids = channelId.startsWith("dm-") ? [channelId.slice(3)] : server.memberIds;
-  const gemini = { user: { id: "gemini", name: "gemini", color: "#38bdf8" }, username: "gemini" };
+  const bot = Object.values(users).find((u) => u.isBot);
+  const gemini = { user: bot ?? { id: "gemini", name: "gemini", color: "#38bdf8" }, username: "gemini" };
   const people = ids
     .flatMap((id) => (users[id] ? [{ user: asMember(server, users[id]), username: users[id].name }] : []))
     .filter((p) => p.username.toLowerCase().includes(query) || p.user.name.toLowerCase().includes(query));

@@ -349,6 +349,16 @@ try {
   await rows(anna.c.from("servers").delete().eq("id", sid).select());
   await rows(anna.c.from("servers").delete().like("name", "Extra%").select());
 
+  // Gemini come contatto (se esiste): tutti lo vedono e gli scrivono, nessuno può farsi bot né dargli risposte false.
+  const [gemini] = await rows(estraneo.c.from("profiles").select("id").eq("is_bot", true));
+  if (gemini) {
+    await rows(estraneo.c.from("direct_messages").insert({ recipient_id: gemini.id, content: "ciao" }).select());
+    await rows(estraneo.c.rpc("friend_add", { target: "gemini" }));
+    assert.deepEqual((await rows(estraneo.c.rpc("my_friends"))).filter((f) => f.peer === gemini.id).map((f) => f.state), ["friend"]);
+    await denied(estraneo.c.from("profiles").update({ is_bot: true }).eq("id", estraneo.id).select(), "si fa bot da solo");
+    await denied(estraneo.c.from("direct_messages").insert({ recipient_id: anna.id, author_id: gemini.id, content: "falso" }).select(), "scrive come Gemini");
+  }
+
   // Importazione: server e canali in un colpo solo, community per gli annunci, niente tipi strani.
   await denied(anna.c.rpc("import_server", { server_name: "Vuoto", items: [] }), "importa senza canali");
   await denied(anna.c.rpc("import_server", { server_name: "Strano", items: [{ name: "x", kind: "dm" }] }), "tipo di canale non valido");

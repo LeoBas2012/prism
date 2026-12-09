@@ -11,6 +11,8 @@ export interface User {
   effect?: string;
   badge?: string;
   tag?: string;
+  /** Un contatto che risponde da solo (Gemini). */
+  isBot?: boolean;
 }
 
 /** Come un utente si presenta in un server; i campi vuoti usano il profilo globale. */

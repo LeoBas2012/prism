@@ -84,7 +84,7 @@ export const useData = create<DataState>()((set) => ({
       const myId = data.session!.user.id;
       const [profiles, rows, dms, assigned, local, relations] = await Promise.all([
         // Le policy restituiscono me, i compagni di server, chi mi ha scritto e gli autori che leggo.
-        must(supabase.from("profiles").select("id, username, color, avatar_url, status_type, custom_status, bio, banner_url, decoration, effect, badge, tag").order("username")),
+        must(supabase.from("profiles").select("id, username, color, avatar_url, status_type, custom_status, bio, banner_url, decoration, effect, badge, tag, is_bot").order("username")),
         must(
           supabase
             .from("servers")
@@ -106,7 +106,7 @@ export const useData = create<DataState>()((set) => ({
         profiles.map((p) => [
           p.id,
           { id: p.id, name: p.username, color: p.color, avatar: p.avatar_url, status: p.status_type, customStatus: p.custom_status, bio: p.bio,
-            banner: p.banner_url, decoration: p.decoration, effect: p.effect, badge: p.badge, tag: p.tag },
+            banner: p.banner_url, decoration: p.decoration, effect: p.effect, badge: p.badge, tag: p.tag, isBot: p.is_bot },
         ]),
       );
       const servers: Server[] = (rows as ServerRow[]).map((s) => ({

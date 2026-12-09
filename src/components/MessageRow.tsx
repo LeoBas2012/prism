@@ -166,8 +166,10 @@ export const MessageRow = memo(function MessageRow({ message, grouped }: { messa
   const mine = me.id === message.authorId;
   const { server } = useCurrent();
   // Un bot non è il proprietario del webhook: nome suo e niente profilo.
+  // Gemini ha un profilo vero (con la sua immagine): lo usa anche quando risponde in un canale.
+  const botUser = useData((s) => (message.botName ? Object.values(s.users).find((u) => u.isBot && u.name === message.botName) : undefined));
   const author = message.botName
-    ? { id: "bot", name: message.botName, color: "#a1a1aa" }
+    ? botUser ?? { id: "bot", name: message.botName, color: "#a1a1aa" }
     : asMember(server, known ?? { id: message.authorId, name: "Utente", color: "#71717a" });
   const { channel } = useCurrent();
   const thread = server.threads.find((t) => t.fromMessage === message.id);

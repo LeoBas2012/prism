@@ -58,7 +58,7 @@ export function Chat({ channel }: { channel: Channel }) {
 
   const { server } = useCurrent();
   const myId = useData((s) => s.me.id);
-  const friend = useData((s) => channel.kind === "dm" && s.friends[channel.id.slice(3)] === "friend");
+  const friend = useData((s) => channel.kind === "dm" && s.friends[channel.id.slice(3)] === "friend" && !s.users[channel.id.slice(3)]?.isBot);
 
   return (
     <main className="flex min-h-0 min-w-0 flex-1 flex-col bg-black/30">

@@ -22,10 +22,11 @@ Deno.serve(async (req) => {
   const { id, dm } = await req.json().catch(() => ({}));
   const table = dm ? "direct_messages" : "messages";
   const { data: asked } = await mine.from(table).select("*").eq("id", String(id)).maybeSingle();
-  const question = asked && asked.author_id === auth.user.id && !asked.bot_name ? questionIn(asked.content) : null;
-  if (!question || Date.now() - Date.parse(asked.created_at) > 5 * 60_000) return reply({ error: "Domanda non valida" }, 400);
-
   const db = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
+  // Nella conversazione privata con il contatto Gemini ogni messaggio è una domanda, senza "@gemini".
+  const { data: bot } = dm && asked ? await db.from("profiles").select("id").eq("id", asked.recipient_id).eq("is_bot", true).maybeSingle() : { data: null };
+  const question = asked && asked.author_id === auth.user.id && !asked.bot_name ? (bot ? String(asked.content).trim().slice(0, 4000) || null : questionIn(asked.content)) : null;
+  if (!question || Date.now() - Date.parse(asked.created_at) > 5 * 60_000) return reply({ error: "Domanda non valida" }, 400);
   // La chiave primaria fa sì che a ogni messaggio si risponda una volta sola.
   if ((await db.from("ai_requests").insert({ message_id: asked.id, user_id: auth.user.id })).error) return fail("A questa domanda è già stata data risposta.");
   const since = (ms: number) =>
@@ -53,9 +54,11 @@ Deno.serve(async (req) => {
   }
   if (!answer) return fail("Gemini non ha risposto (forse è finita la quota gratuita di oggi).");
 
-  const where = dm
-    ? { recipient_id: asked.recipient_id }
-    : { channel_id: asked.channel_id };
-  const { error } = await db.from(table).insert({ ...where, author_id: auth.user.id, content: answer, bot_name: "Gemini", reply_to_id: asked.id });
+  // Dal contatto Gemini la risposta arriva come messaggio suo; altrove come messaggio "bot" nel canale o nel privato.
+  const { error } = await db.from(table).insert(
+    bot
+      ? { author_id: bot.id, recipient_id: auth.user.id, content: answer, reply_to_id: asked.id }
+      : { ...(dm ? { recipient_id: asked.recipient_id } : { channel_id: asked.channel_id }), author_id: auth.user.id, content: answer, bot_name: "Gemini", reply_to_id: asked.id },
+  );
   return error ? fail("Risposta non pubblicata.") : reply({ ok: true });
 });

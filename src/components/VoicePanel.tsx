@@ -1,6 +1,7 @@
 import { motion } from "framer-motion";
 import { useState } from "react";
 import { Mic, MicOff, MonitorOff, MonitorUp, PhoneOff, Music, Video, VideoOff, Volume2 } from "lucide-react";
+import { BOARD_SOUNDS } from "../services/boardSounds";
 import { onScreen } from "../services/onScreen";
 import { asMember } from "../services/roles";
 import { useApp, useCurrent } from "../stores/app";
@@ -11,6 +12,7 @@ import type { Channel } from "../types";
 import { Avatar } from "./Avatar";
 import { Badge } from "./Badge";
 import { Elapsed } from "./Elapsed";
+import { SoundIcon } from "./SoundIcon";
 import { ScreenTile } from "./ScreenTile";
 import { VoiceExtras } from "./VoiceExtras";
 
@@ -115,11 +117,16 @@ export function VoicePanel({ channel }: { channel: Channel }) {
                   <Music size={16} /> Suoni
                 </button>
                 {board && (
-                  <span ref={onScreen} className="anim-pop glass-raised absolute bottom-full left-0 z-30 mb-2 grid max-h-48 w-64 grid-cols-2 gap-1 overflow-y-auto rounded-xl bg-slab/95! p-2">
-                    {assetsFor("sound").map((s) => (
-                      <button key={s.id} onClick={() => void playSound(s.url)} className="truncate rounded-lg glass-button px-2 py-1.5 text-xs">{s.name}</button>
+                  <span ref={onScreen} className="anim-pop glass-raised absolute bottom-full left-0 z-30 mb-2 grid max-h-64 w-72 grid-cols-2 gap-1 overflow-y-auto rounded-xl bg-slab/95! p-2">
+                    {BOARD_SOUNDS.map((s) => (
+                      <button key={s.id} onClick={() => void playSound(`builtin:${s.id}`)} className="flex items-center gap-2 truncate rounded-lg glass-button px-2 py-1.5 text-xs">
+                        <span className="text-cyan"><SoundIcon id={s.id} size={16} /></span> {s.name}
+                      </button>
                     ))}
-                    {assetsFor("sound").length === 0 && <span className="col-span-2 text-xs text-zinc-400">Nessun suono: si aggiungono dalle opzioni del server.</span>}
+                    {assetsFor("sound").length > 0 && <span className="col-span-2 mt-1 text-[0.6875rem] text-zinc-400">Di questo server</span>}
+                    {assetsFor("sound").map((s) => (
+                      <button key={s.id} onClick={() => void playSound(s.url)} className="flex items-center gap-2 truncate rounded-lg glass-button px-2 py-1.5 text-xs"><Music size={14} className="shrink-0 text-violet" /> {s.name}</button>
+                    ))}
                   </span>
                 )}
               </span>

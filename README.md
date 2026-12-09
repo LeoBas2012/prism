@@ -80,8 +80,8 @@ Per scegliere bene serve sapere anche questo:
 - **Canali privati**, visibili solo ai ruoli o alle persone scelte
 - Riordino dei canali trascinandoli, ed espulsione dei membri
 - **Immagine del server**, anche GIF animata
-- **Importa da Discord** (con **+**): canali, vocali, forum, annunci e immagine di un tuo server, tramite un bot creato da te
-  (non i messaggi né i membri). Il token serve una volta e non viene salvato
+- **Importa da Discord** (con **+**): basta il link d'invito per prendere nome e immagine del server. Con un bot creato da te
+  (facoltativo) si importano anche tutti i canali, vocali, forum e annunci; non i messaggi né i membri. Il token serve una volta e non viene salvato
 - Canali **community**: scrivono solo il proprietario e le persone scelte, gli altri leggono e reagiscono
 - **Prism Official**: il server a cui ogni account è iscritto, con aggiornamenti, aiuto e feedback.
   Lì non si vede l'elenco degli altri iscritti; chi scrive nel feedback è visibile a tutti
@@ -105,7 +105,8 @@ Per scegliere bene serve sapere anche questo:
 - **Super reazioni** che esplodono e restano illuminate
 - **Non letti** e menzioni segnalati, "sta scrivendo", **ricerca** nei messaggi con salto al punto giusto
 - Scrivendo `@` compare la **finestrella dei membri**
-- **`@gemini` seguito dalla domanda**: risponde l'intelligenza artificiale di Google, nel canale o nel privato.
+- **Gemini**: cercalo tra gli amici (`gemini`) e scrivigli nei messaggi diretti, oppure scrivi `@gemini` e la domanda in un canale.
+  Risponde l'intelligenza artificiale di Google.
   A Google arriva solo la domanda; con il piano gratuito può usarla per migliorare i suoi modelli: niente dati personali
 - **Sondaggi** con pulsanti e percentuali, a voto singolo, anche nei canali vocali
 - **Ctrl K** per saltare a server, canali e persone
@@ -128,6 +129,7 @@ Con `/` o con il pulsante **Aggiungi funzionalità**, nelle chat e nei canali vo
 - Canali vocali con **webcam** e **condivisione schermo** a 720p, 1080p o 1080p 60 fps
 - **Soundboard**: i suoni di tutti i tuoi server, sentiti da chi è in chiamata
 - **Durata** della chiamata sempre in vista
+- **Suoni già pronti** nella soundboard (air horn, quack, applauso, grilli, sad horn, ba dum tss), in ogni server
 - Volume regolabile per ogni persona (fino al 200%), scelta di microfono e uscita
 - Soppressione del rumore e cancellazione dell'eco
 - **Push-to-talk**, scorciatoie globali a tua scelta (Ctrl+Shift+M per mutarsi, Ctrl+Shift+D per l'audio) e **overlay** sopra i giochi in finestra

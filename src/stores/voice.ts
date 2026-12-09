@@ -1,6 +1,7 @@
 import { isTauri } from "@tauri-apps/api/core";
 import type { LocalAudioTrack, Participant, RemoteParticipant, Room, Track, VideoTrack } from "livekit-client";
 import { create } from "zustand";
+import { isSoundId, playBoardSound, type SoundId } from "../services/boardSounds";
 import { isOurFile } from "../services/files";
 import { play } from "../services/sounds";
 import { must, supabase } from "../services/supabase";
@@ -42,9 +43,12 @@ export const SHARE = {
 const lastSound = new Map<string, number>();
 function playBoard(url: unknown, from: string) {
   const { deafened, speakerId } = useApp.getState();
-  if (deafened || typeof url !== "string" || !isOurFile(url) || !url.includes("/attachments/assets/")) return;
+  // "builtin:<nome>": uno dei suoni già pronti, che ogni app genera da sé (si invia solo il nome).
+  const builtin = typeof url === "string" && url.startsWith("builtin:") ? url.slice(8) : null;
+  if (deafened || typeof url !== "string" || (builtin ? !isSoundId(builtin) : !isOurFile(url) || !url.includes("/attachments/assets/"))) return;
   if (Date.now() - (lastSound.get(from) ?? 0) < 2000) return;
   lastSound.set(from, Date.now());
+  if (builtin) return void playBoardSound(builtin as SoundId, 0.7, speakerId);
   const audio = new Audio(url);
   audio.volume = 0.7;
   void (speakerId ? audio.setSinkId(speakerId).catch(() => {}) : Promise.resolve()).then(() => audio.play()).catch(() => {});

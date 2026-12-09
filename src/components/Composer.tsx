@@ -129,8 +129,10 @@ export function Composer({ channelId, label }: { channelId: string; label: strin
       setText("");
       return void sendActivity(channelId, activity);
     }
-    // "@gemini domanda": il messaggio parte come gli altri, poi il server pubblica la risposta.
-    if (/^@gemini\b[\s,:]*\S/i.test(content) && files.length === 0) {
+    // "@gemini domanda", oppure qualunque messaggio nella conversazione con il contatto Gemini:
+    // il messaggio parte come gli altri, poi il server pubblica la risposta.
+    const toBot = channelId.startsWith("dm-") && !!useData.getState().users[channelId.slice(3)]?.isBot && !content.startsWith("/");
+    if ((toBot || /^@gemini\b[\s,:]*\S/i.test(content)) && files.length === 0) {
       const id = crypto.randomUUID();
       if (!(await useMessages.getState().send(channelId, content, reply?.id, id))) return;
       useMessages.getState().replyTo(channelId, null);
