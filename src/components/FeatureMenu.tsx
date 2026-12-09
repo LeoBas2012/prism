@@ -23,7 +23,7 @@ export function FeatureMenu({ channelId, trigger }: { channelId: string; trigger
     <span className="relative flex" onKeyDown={(e) => e.key === "Escape" && setOpen(false)} onMouseLeave={() => setOpen(false)}>
       {trigger ? trigger(toggle) : <IconButton label="Aggiungi funzionalità" pressed={open} onClick={toggle}><Shapes size={17} /></IconButton>}
       {open && (
-        <span ref={onScreen} className="absolute right-0 bottom-full z-30 pb-1">
+        <span ref={onScreen} className="anim-pop absolute right-0 bottom-full z-30 pb-1">
           <span className="glass-raised flex w-56 flex-col rounded-xl bg-slab/95! p-1">
             {FEATURES.map((f) => (
               <button

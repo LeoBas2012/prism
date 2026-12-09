@@ -115,7 +115,7 @@ export function VoicePanel({ channel }: { channel: Channel }) {
                   <Music size={16} /> Suoni
                 </button>
                 {board && (
-                  <span ref={onScreen} className="glass-raised absolute bottom-full left-0 z-30 mb-2 grid max-h-48 w-64 grid-cols-2 gap-1 overflow-y-auto rounded-xl bg-slab/95! p-2">
+                  <span ref={onScreen} className="anim-pop glass-raised absolute bottom-full left-0 z-30 mb-2 grid max-h-48 w-64 grid-cols-2 gap-1 overflow-y-auto rounded-xl bg-slab/95! p-2">
                     {assetsFor("sound").map((s) => (
                       <button key={s.id} onClick={() => void playSound(s.url)} className="truncate rounded-lg glass-button px-2 py-1.5 text-xs">{s.name}</button>
                     ))}

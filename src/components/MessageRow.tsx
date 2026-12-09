@@ -1,6 +1,6 @@
 import { motion } from "framer-motion";
 import { CornerUpRight, MessagesSquare, Pencil, Pin, PinOff, Reply, SmilePlus, Sparkles, Trash2 } from "lucide-react";
-import { type KeyboardEvent, type ReactNode, useState } from "react";
+import { type KeyboardEvent, memo, type ReactNode, useState } from "react";
 import Markdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import { NUMBERS } from "../services/commands";
@@ -158,7 +158,7 @@ function Reactions({ message }: { message: Message }) {
   );
 }
 
-export function MessageRow({ message, grouped }: { message: Message; grouped: boolean }) {
+export const MessageRow = memo(function MessageRow({ message, grouped }: { message: Message; grouped: boolean }) {
   const [draft, setDraft] = useState<string | null>(null);
   const [confirming, setConfirming] = useState(false);
   const me = useData((s) => s.me);
@@ -275,4 +275,4 @@ export function MessageRow({ message, grouped }: { message: Message; grouped: bo
       )}
     </motion.li>
   );
-}
+});

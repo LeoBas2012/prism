@@ -1,6 +1,7 @@
 // Uso: node src/services/activity.test.mjs
 import assert from "node:assert/strict";
-import { boardItems, chessGame, kindOf, TITLES, trisGame } from "./activity.ts";
+import { boardItems, kindOf, TITLES, trisGame } from "./activity.ts";
+import { chessGame } from "./chessGame.ts";
 
 let n = 0;
 const e = (user, data) => ({ id: ++n, user, data });

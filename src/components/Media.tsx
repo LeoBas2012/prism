@@ -1,6 +1,6 @@
 import { Check, Download, Pause, Play } from "lucide-react";
-import { useRef, useState } from "react";
-import { clock, voiceSeconds } from "../services/alerts";
+import { useMemo, useRef, useState } from "react";
+import { clock, voiceSeconds, wave } from "../services/alerts";
 import { download } from "../services/files";
 import { useMessages } from "../stores/messages";
 
@@ -33,15 +33,20 @@ export function SaveButton({ url, name, label }: { url: string; name: string; la
   );
 }
 
+const SPEEDS = [1, 1.5, 2];
+
 export function AudioPlayer({ url, name }: { url: string; name: string }) {
   const audio = useRef<HTMLAudioElement>(null);
   const [playing, setPlaying] = useState(false);
   const [at, setAt] = useState(0);
+  const [speed, setSpeed] = useState(1);
   const recorded = voiceSeconds(name);
   // Le registrazioni webm non dichiarano la durata: per i vocali sta nel nome del file.
   const [length, setLength] = useState(recorded ?? 0);
+  const bars = useMemo(() => wave(name), [name]);
+  const progress = length ? at / length : 0;
   return (
-    <span className="glass-raised my-1 flex w-80 max-w-full items-center gap-2 rounded-2xl px-2 py-1.5">
+    <span className="glass-raised my-1 flex w-80 max-w-full items-center gap-3 rounded-2xl px-3 py-2">
       <audio
         ref={audio}
         src={url}
@@ -60,27 +65,47 @@ export function AudioPlayer({ url, name }: { url: string; name: string }) {
       <button
         aria-label={playing ? "Pausa" : "Ascolta"}
         onClick={() => (playing ? audio.current!.pause() : void audio.current!.play().catch(() => {}))}
-        className="grid size-9 shrink-0 place-items-center rounded-full glass-button-accent"
+        className="grid size-10 shrink-0 place-items-center rounded-full glass-button-accent"
       >
-        {playing ? <Pause size={16} /> : <Play size={16} />}
+        {playing ? <Pause size={17} /> : <Play size={17} />}
       </button>
       <span className="min-w-0 flex-1">
-        <span className="block truncate text-xs text-zinc-400">{recorded === null ? name : "Messaggio vocale"}</span>
-        <input
-          type="range"
-          min={0}
-          max={length || 1}
-          step={0.1}
-          value={Math.min(at, length || 1)}
-          aria-label="Posizione"
-          onChange={(e) => {
-            audio.current!.currentTime = Number(e.target.value);
-            setAt(Number(e.target.value));
-          }}
-          className="w-full accent-violet"
-        />
+        {recorded === null && <span className="block truncate text-xs text-zinc-400">{name}</span>}
+        <span className="relative block h-8">
+          <span aria-hidden className="absolute inset-0 flex items-center gap-[2px]">
+            {bars.map((h, i) => (
+              <span key={i} style={{ height: `${h * 100}%` }} className={`flex-1 rounded-full transition-colors ${i / bars.length < progress ? "bg-violet" : "bg-white/25"}`} />
+            ))}
+          </span>
+          {/* Il cursore vero sta sopra le barre, invisibile: tastiera e dito funzionano come prima. */}
+          <input
+            type="range"
+            min={0}
+            max={length || 1}
+            step={0.1}
+            value={Math.min(at, length || 1)}
+            aria-label="Posizione"
+            onChange={(e) => {
+              audio.current!.currentTime = Number(e.target.value);
+              setAt(Number(e.target.value));
+            }}
+            className="absolute inset-0 size-full cursor-pointer opacity-0"
+          />
+        </span>
+        <span className="text-[0.6875rem] text-zinc-400 tabular-nums">{clock(playing || at > 0 ? at : length)} / {clock(length)}</span>
       </span>
-      <span className="text-xs text-zinc-400 tabular-nums">{clock(playing || at > 0 ? at : length)}</span>
+      <button
+        aria-label={`Velocità ${speed}×`}
+        title="Velocità"
+        onClick={() => {
+          const next = SPEEDS[(SPEEDS.indexOf(speed) + 1) % SPEEDS.length]!;
+          audio.current!.playbackRate = next;
+          setSpeed(next);
+        }}
+        className="rounded-full glass-button px-2 py-0.5 text-xs tabular-nums"
+      >
+        {speed}×
+      </button>
       <SaveButton url={url} name={name} />
     </span>
   );

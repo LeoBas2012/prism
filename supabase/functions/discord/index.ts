@@ -17,7 +17,9 @@ Deno.serve(async (req) => {
   const { data: auth } = await mine.auth.getUser(authorization.replace("Bearer ", ""));
   if (!auth.user) return reply({ error: "Non autenticato" }, 401);
 
-  const { guild, token } = await req.json().catch(() => ({}));
+  const { guild, token, server } = await req.json().catch(() => ({}));
+  // Con `server` i canali vanno in un server tuo già esistente; senza, se ne crea uno nuovo.
+  if (server !== undefined && !/^[0-9a-f-]{36}$/.test(String(server))) return fail("Server non valido.");
   // Solo cifre e caratteri del token: niente che possa cambiare l'indirizzo contattato.
   if (!/^\d{15,25}$/.test(String(guild)) || !/^[\w.-]{30,120}$/.test(String(token))) return fail("ID del server o token non validi.");
 
@@ -30,12 +32,17 @@ Deno.serve(async (req) => {
   const items = channelsIn(await list.json());
   if (items.length === 0) return fail("Nel server non ci sono canali da importare.");
 
-  const { data: id, error } = await mine.rpc("import_server", { server_name: String(name).slice(0, 50), items });
-  if (error) return fail(error.message);
+  const made = server
+    ? await mine.rpc("import_channels", { sid: server, items })
+    : await mine.rpc("import_server", { server_name: String(name).slice(0, 50), items });
+  if (made.error) return fail(made.error.message);
+  const id = server ?? made.data;
+  // In un server esistente l'immagine si prende solo se non ne ha già una.
+  const { data: current } = server ? await mine.from("servers").select("icon_url").eq("id", id).maybeSingle() : { data: null };
 
   // L'immagine è un di più: se non riesce il server resta importato.
   let withIcon = false;
-  if (typeof icon === "string" && /^[\w]+$/.test(icon)) {
+  if (typeof icon === "string" && /^[\w]+$/.test(icon) && !current?.icon_url) {
     const image = await fetch(iconUrl(guild, icon), { signal: AbortSignal.timeout(10_000) }).catch(() => null);
     const bytes = image?.ok ? new Uint8Array(await image.arrayBuffer()) : null;
     if (bytes && bytes.length <= 5 * 1024 * 1024) {

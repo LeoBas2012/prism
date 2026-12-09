@@ -1,6 +1,6 @@
 import { Mic, SendHorizontal, Trash2 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
-import { clock, voiceName } from "../services/alerts";
+import { clock, voiceName, waveOf } from "../services/alerts";
 import { useApp } from "../stores/app";
 import { useMessages } from "../stores/messages";
 import { IconButton } from "./IconButton";
@@ -44,9 +44,25 @@ export function Recorder({ onSend }: { onSend: (file: File) => void }) {
       const r = new MediaRecorder(stream, { mimeType: "audio/webm", audioBitsPerSecond: 32_000 });
       const chunks: Blob[] = [];
       const began = Date.now();
+      // Si misura il volume ogni 0,1 s: ne esce la forma d'onda mostrata nel lettore.
+      const levels: number[] = [];
+      const context = new AudioContext();
+      const analyser = context.createAnalyser();
+      analyser.fftSize = 512;
+      context.createMediaStreamSource(stream).connect(analyser);
+      const samples = new Uint8Array(analyser.fftSize);
+      const meter = setInterval(() => {
+        analyser.getByteTimeDomainData(samples);
+        levels.push(Math.max(...samples.map((v) => Math.abs(v - 128))) / 128);
+      }, 100);
+      // Anche se il vocale viene annullato (onstop azzerato) lo strumento si spegne.
+      r.addEventListener("stop", () => {
+        clearInterval(meter);
+        void context.close();
+      });
       r.ondataavailable = (e) => chunks.push(e.data);
       r.onstop = () => {
-        const name = voiceName((Date.now() - began) / 1000);
+        const name = voiceName((Date.now() - began) / 1000, waveOf(levels));
         latest.current(new File(chunks, name, { type: "audio/webm" }));
       };
       r.start();

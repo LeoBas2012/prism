@@ -1,5 +1,3 @@
-import { Chess } from "chess.js";
-
 export type Kind = "board" | "tris" | "chess" | "watch";
 /** Il messaggio che porta l'attività: si riconosce da questo testo. */
 export const TITLES: Record<Kind, string> = { board: "🎨 **Lavagna**", tris: "⭕ **Tris**", chess: "♟️ **Scacchi**", watch: "📺 **YouTube insieme**" };
@@ -34,7 +32,7 @@ export function boardItems(events: Event[], creator: string) {
 }
 
 // Chi non è il creatore e preme "Gioco io" per primo diventa il secondo giocatore.
-function seats<S>(events: Event[], creator: string, start: () => S, move: (state: S, player: 0 | 1, data: Event["data"]) => void) {
+export function seats<S>(events: Event[], creator: string, start: () => S, move: (state: S, player: 0 | 1, data: Event["data"]) => void) {
   let guest: string | null = null;
   let state = start();
   for (const { user, data } of events) {
@@ -59,17 +57,4 @@ export function trisGame(events: Event[], creator: string) {
     s.turn = player === 0 ? 1 : 0;
   });
   return { guest, ...state, over: state.winner !== null || state.cells.every((c) => c !== null) };
-}
-
-/** Il creatore ha i bianchi. Le mosse non valide si ignorano allo stesso modo per tutti. */
-export function chessGame(events: Event[], creator: string) {
-  const { guest, state } = seats(events, creator, () => new Chess(), (game, player, d) => {
-    if ((game.turn() === "w" ? 0 : 1) !== player) return;
-    try {
-      game.move({ from: String(d.from), to: String(d.to), promotion: "q" });
-    } catch {
-      // mossa illegale
-    }
-  });
-  return { guest, game: state };
 }

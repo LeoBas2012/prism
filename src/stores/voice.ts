@@ -1,5 +1,5 @@
 import { isTauri } from "@tauri-apps/api/core";
-import { type LocalAudioTrack, type Participant, type RemoteParticipant, Room, RoomEvent, Track, VideoPresets, type VideoTrack } from "livekit-client";
+import type { LocalAudioTrack, Participant, RemoteParticipant, Room, Track, VideoTrack } from "livekit-client";
 import { create } from "zustand";
 import { isOurFile } from "../services/files";
 import { play } from "../services/sounds";
@@ -51,6 +51,8 @@ function playBoard(url: unknown, from: string) {
 }
 
 let room: Room | null = null;
+// Caricata alla prima chiamata: pesa più di tutto il resto dell'app messo insieme.
+let lk: typeof import("livekit-client") | null = null;
 const micOn = () => {
   const { muted, deafened, voiceMode } = useApp.getState();
   // Nel browser non ci sono tasti globali: si resta in attivazione vocale.
@@ -77,9 +79,11 @@ export const useVoice = create<VoiceState>()((set, get) => ({
     if (get().channelId === channelId) return;
     await get().leave();
     set({ channelId, error: null });
+    lk = await import("livekit-client");
+    const { Room: RoomClass, RoomEvent, Track: TrackLib, VideoPresets } = lk;
     const { speakerId } = useApp.getState();
     // webAudioMix permette volumi oltre il 100%.
-    const next = new Room({
+    const next = new RoomClass({
       webAudioMix: true,
       audioCaptureDefaults: capture(),
       // 540p: basta per un riquadro e consuma poca banda.
@@ -100,8 +104,8 @@ export const useVoice = create<VoiceState>()((set, get) => ({
       set({
         people: all.map((p) => p.identity),
         silent: all.filter((p) => !p.isMicrophoneEnabled).map((p) => p.identity),
-        screens: videos(Track.Source.ScreenShare),
-        cameras: videos(Track.Source.Camera),
+        screens: videos(TrackLib.Source.ScreenShare),
+        cameras: videos(TrackLib.Source.Camera),
       });
     };
     next
@@ -115,7 +119,7 @@ export const useVoice = create<VoiceState>()((set, get) => ({
       })
       .on(RoomEvent.ActiveSpeakersChanged, (list: Participant[]) => set({ speaking: list.map((p) => p.identity) }))
       .on(RoomEvent.TrackSubscribed, (track, _publication, participant) => {
-        if (track.kind !== Track.Kind.Audio) return sync();
+        if (track.kind !== TrackLib.Kind.Audio) return sync();
         const el = track.attach();
         el.dataset.voice = "";
         document.body.append(el);
@@ -123,7 +127,7 @@ export const useVoice = create<VoiceState>()((set, get) => ({
       })
       .on(RoomEvent.TrackUnsubscribed, (track) => {
         // I <video> sono di React: qui si tolgono solo gli <audio> creati sopra.
-        if (track.kind === Track.Kind.Audio) track.detach().forEach((el) => el.remove());
+        if (track.kind === TrackLib.Kind.Audio) track.detach().forEach((el) => el.remove());
         sync();
       })
       // TrackUnsubscribed arriva prima che la traccia sia rimossa: si rilegge anche qui.
@@ -247,7 +251,7 @@ useApp.subscribe((s, prev) => {
   if (s.muted !== prev.muted || s.deafened !== prev.deafened || s.voiceMode !== prev.voiceMode) applyMic();
   if (room && (s.noiseSuppression !== prev.noiseSuppression || s.echoCancellation !== prev.echoCancellation)) {
     room.options.audioCaptureDefaults = capture();
-    const track = room.localParticipant.getTrackPublication(Track.Source.Microphone)?.track as LocalAudioTrack | undefined;
+    const track = room.localParticipant.getTrackPublication(lk!.Track.Source.Microphone)?.track as LocalAudioTrack | undefined;
     void track?.restartTrack(capture()).then(applyMic, () => useVoice.setState({ error: "Microfono non disponibile" }));
   }
 });

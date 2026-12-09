@@ -355,6 +355,9 @@ try {
   const imported = await rows(anna.c.rpc("import_server", { server_name: "Da Discord", items: [{ name: "generale", kind: "text" }, { name: "annunci", kind: "text", community: true }, { name: "vocale", kind: "voice", community: true }] }));
   const made = await rows(anna.c.from("channels").select().eq("server_id", imported).order("position"));
   assert.deepEqual(made.map((c) => [c.name, c.kind, c.is_community]), [["generale", "text", false], ["annunci", "text", true], ["vocale", "voice", false]]);
+  await rows(anna.c.rpc("import_channels", { sid: imported, items: [{ name: "extra", kind: "text" }] }));
+  assert.equal((await rows(anna.c.from("channels").select().eq("server_id", imported))).length, 4);
+  await denied(bruno.c.rpc("import_channels", { sid: imported, items: [{ name: "intruso", kind: "text" }] }), "un estraneo importa canali");
   await rows(anna.c.from("servers").delete().eq("id", imported).select());
   assert.equal((await rows(anna.c.from("channels").select().neq("server_id", official?.id ?? sid))).length, 0);
 

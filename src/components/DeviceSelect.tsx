@@ -1,4 +1,3 @@
-import { Room } from "livekit-client";
 import { useEffect, useState } from "react";
 import { useApp } from "../stores/app";
 import { useVoice } from "../stores/voice";
@@ -9,7 +8,7 @@ export function DeviceSelect({ kind, label }: { kind: "audioinput" | "audiooutpu
   useEffect(() => {
     const load = () =>
       // "default" e "communications" sono doppioni: c'è già la voce predefinita.
-      Room.getLocalDevices(kind).then(
+      import("livekit-client").then(({ Room }) => Room.getLocalDevices(kind)).then(
         (list) => setDevices(list.filter((d) => d.deviceId && d.deviceId !== "default" && d.deviceId !== "communications")),
         () => setDevices([]),
       );

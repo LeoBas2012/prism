@@ -89,7 +89,7 @@ export function Chat({ channel }: { channel: Channel }) {
         }}
         className="flex-1 overflow-y-auto pt-4 pb-4"
       >
-        <ul ref={list} key={channel.id}>
+        <ul ref={list} key={channel.id} className="anim-fade">
           {messages?.length === 0 && (
             <li className="px-4 pt-6 text-sm text-zinc-500">Ancora nessun messaggio. Scrivi il primo qui sotto.</li>
           )}

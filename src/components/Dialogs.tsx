@@ -23,10 +23,19 @@ export function Modal({ title, onClose, children, className = "w-80 space-y-3 p-
       // preventDefault: Esc già usato dentro (es. scelta del tasto push-to-talk).
       onKeyDown={(e) => e.key === "Escape" && !e.defaultPrevented && onClose()}
     >
-      <div role="dialog" aria-modal="true" aria-label={title} onMouseDown={(e) => e.stopPropagation()} className={`glass-raised relative rounded-2xl ${className}`}>
+      <motion.div
+        role="dialog"
+        aria-modal="true"
+        aria-label={title}
+        initial={{ opacity: 0, scale: 0.96, y: 10 }}
+        animate={{ opacity: 1, scale: 1, y: 0 }}
+        transition={{ type: "spring", stiffness: 420, damping: 32 }}
+        onMouseDown={(e) => e.stopPropagation()}
+        className={`glass-raised relative rounded-2xl ${className}`}
+      >
         <h2 className="font-display font-semibold">{title}</h2>
         {children}
-      </div>
+      </motion.div>
     </motion.div>,
     document.body,
   );
@@ -146,6 +155,8 @@ export function ServerDialog({ server, onClose }: { server: Server; onClose: () 
   };
   const [assets, setAssets] = useState(false);
   const [hooks, setHooks] = useState(false);
+  const [discord, setDiscord] = useState(false);
+  if (discord) return <ImportDiscordDialog server={server.id} onClose={onClose} />;
   if (hooks) return <WebhooksDialog server={server} onClose={onClose} />;
   if (roles) return <RolesDialog server={server} onClose={onClose} />;
   if (assets) return <AssetsDialog server={server} onClose={onClose} />;
@@ -155,6 +166,7 @@ export function ServerDialog({ server, onClose }: { server: Server; onClose: () 
       <button className={primary} onClick={() => setAssets(true)}>Emoji, sticker e suoni</button>
       {owner && <button className={primary} onClick={() => setRoles(true)}>Gestisci ruoli</button>}
       {owner && <button className={primary} onClick={() => setHooks(true)}>Webhook (bot)</button>}
+      {owner && <button className={primary} onClick={() => setDiscord(true)}>Aggiungi canali da Discord</button>}
       <p className="text-sm text-zinc-400">
         {owner ? "Eliminando il server cancelli per tutti canali e messaggi. Non si può annullare." : "Per rientrare ti servirà un codice invito."}
       </p>
