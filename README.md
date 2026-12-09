@@ -4,7 +4,7 @@
 
 # Prism
 
-**La chat desktop per il tuo gruppo di amici: gratis, open source, senza abbonamenti.**
+**La chat desktop per il tuo gruppo di amici: gratis, open source, senza abbonamenti,customizabile.**
 
 Amici, server, thread, forum, chiamate, vocale, webcam e condivisione schermo, in stile "Dark Liquid Glass",
 con un aspetto che cambi come vuoi.
