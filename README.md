@@ -15,6 +15,15 @@ con un aspetto che cambi come vuoi.
 
 </div>
 
+## Novità della 0.8.0
+
+- **Importa un server Discord**: basta il link d'invito per nome e immagine, il bot (facoltativo) porta anche i canali
+- **Gemini** è un contatto, conosce la discussione e sa spiegare Prism
+- **Finestra di aggiornamento** all'avvio, quando c'è una versione nuova
+- **Suoni predefiniti** (air horn, quack, applausi, grilli, sad horn, ba dum tss) e icone vettoriali al posto delle emoji
+- **Anteprime in chat** di lavagna, tris, scacchi e YouTube, vocali con forma d'onda, canali più grandi, avvio più leggero
+- Bottoni di vetro liquido, bottoni "Scegli file" riconoscibili, interfaccia più pulita
+
 ## Novità della 0.7.2
 
 - **Prism Official**: aggiornamenti, aiuto e feedback, per tutti gli account
@@ -106,8 +115,11 @@ Per scegliere bene serve sapere anche questo:
 - **Non letti** e menzioni segnalati, "sta scrivendo", **ricerca** nei messaggi con salto al punto giusto
 - Scrivendo `@` compare la **finestrella dei membri**
 - **Gemini**: cercalo tra gli amici (`gemini`) e scrivigli nei messaggi diretti, oppure scrivi `@gemini` e la domanda in un canale.
-  Risponde l'intelligenza artificiale di Google.
-  A Google arriva solo la domanda; con il piano gratuito può usarla per migliorare i suoi modelli: niente dati personali
+  Risponde l'intelligenza artificiale di Google. Conosce la discussione: se rispondi a un messaggio e scrivi
+  "@gemini è vero?" sa cosa ha detto la persona. Conosce anche Prism, quindi puoi chiedergli come funziona l'app.
+  A Google arrivano la domanda, il messaggio a cui rispondi e gli ultimi messaggi della conversazione (solo quelli che vedi tu);
+  con il piano gratuito può usarli per migliorare i suoi modelli: niente dati personali né segreti nelle domande.
+  Limite: 5 domande al minuto e 40 al giorno a testa
 - **Sondaggi** con pulsanti e percentuali, a voto singolo, anche nei canali vocali
 - **Ctrl K** per saltare a server, canali e persone
 
