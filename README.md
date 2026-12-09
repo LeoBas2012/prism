@@ -9,7 +9,7 @@
 Amici, server, thread, forum, chiamate, vocale, webcam e condivisione schermo, in stile "Dark Liquid Glass",
 con un aspetto che cambi come vuoi.
 
-[**Scarica per Windows**](../../releases/latest) · [**Provalo nel browser**](https://leobas2012.github.io/prism/) · Tauri v2 · React · TypeScript · Supabase · LiveKit
+[**Scarica per Windows, Mac e Linux**](../../releases/latest) · [**Provalo nel browser**](https://leobas2012.github.io/prism/) · Tauri v2 · React · TypeScript · Supabase · LiveKit
 
 <img src="docs/images/demo.gif" width="800" alt="Prism in azione: chat di un server, nuovo canale, aspetto e Gemini che risponde">
 
@@ -83,7 +83,7 @@ Il confronto è aggiornato a dicembre 2026: piani e prezzi di Discord cambiano, 
 
 Per scegliere bene serve sapere anche questo:
 
-- Discord ha app complete per telefono, Mac e Linux; Prism è fatto per **Windows**, e su telefono c'è solo una [versione web in prova](#sul-telefono-in-prova).
+- Discord ha app complete per telefono, Mac e Linux; Prism ha l'app per **Windows**, **Mac** e **Linux** (le ultime due sono nuove e in prova), e su telefono c'è solo una [versione web in prova](#sul-telefono-in-prova).
 - Discord ha migliaia di bot pronti da aggiungere; Prism ha webhook e pochi comandi.
 - Con Nitro si caricano file molto più grandi: in Prism il limite è 25 MB a file.
 - Il progetto pubblico di Prism ha dei [limiti](#registrarsi) (100 account in tutto).
@@ -206,10 +206,18 @@ Con `/` o con il pulsante **Aggiungi funzionalità**, nelle chat e nei canali vo
 
 <img src="docs/images/accesso.png" width="900" alt="Schermata di accesso">
 
-## Installazione (Windows)
+## Installazione
 
-Scarica `Prism_x.y.z_x64-setup.exe` dall'ultima [release](../../releases/latest).
-L'installer non è firmato con un certificato: se compare SmartScreen, "Ulteriori informazioni" → "Esegui comunque".
+Scarica il file giusto dall'ultima [release](../../releases/latest):
+
+| Sistema | File | Note |
+| --- | --- | --- |
+| **Windows** | `Prism_x.y.z_x64-setup.exe` | L'installer non è firmato con un certificato: se compare SmartScreen, "Ulteriori informazioni" → "Esegui comunque" |
+| **Mac** (M1, M2…) | `Prism_x.y.z_aarch64.dmg` | Non è firmata né "notarizzata" da Apple: al primo avvio clic destro su Prism → Apri. Se dice che è "danneggiata", da Terminale: `xattr -cr /Applications/Prism.app` |
+| **Mac** (Intel) | `Prism_x.y.z_x64.dmg` | Come sopra |
+| **Linux** | `Prism_x.y.z_amd64.AppImage` o `.deb` | AppImage: `chmod +x` e doppio clic. Gli aggiornamenti automatici funzionano con l'AppImage |
+
+Il riconoscimento del gioco e l'overlay sopra i giochi funzionano solo su Windows. Le versioni per Mac e Linux sono nuove e poco provate: segnala i problemi nel canale feedback di Prism Official.
 
 ## Registrarsi
 

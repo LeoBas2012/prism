@@ -23,6 +23,14 @@ pub fn set_kv(db: State<Db>, key: String, value: String) -> Reply<()> {
 }
 
 /// Elenco dei programmi aperti (CSV di `tasklist`), per riconoscere il gioco. Resta nell'app.
+#[cfg(not(windows))]
+#[tauri::command(async)]
+pub fn processes() -> Reply<String> {
+    // Il riconoscimento del gioco c'è solo su Windows: altrove l'elenco è vuoto.
+    Ok(String::new())
+}
+
+#[cfg(windows)]
 #[tauri::command(async)]
 pub fn processes() -> Reply<String> {
     let tasklist = |extra: &[&str]| -> Reply<String> {

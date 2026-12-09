@@ -1,7 +1,7 @@
 // Cosa Gemini sa di Prism. Va tenuto d'accordo con il README: quando cambia una funzione, cambia anche qui.
 export const PRISM_HELP = `
 # Cos'è Prism
-Prism è un'app di chat per gruppi di amici, gratuita e open source (licenza MIT), in stile "Dark Liquid Glass". Ha amici, server con canali, thread, forum, chiamate, canali vocali, webcam e condivisione schermo. Si usa su Windows (app da installare) e, in prova, dal telefono aprendo https://leobas2012.github.io/prism/ e aggiungendola alla schermata Home. Sul telefono non arrivano notifiche ad app chiusa e non ci sono scorciatoie globali, overlay e push-to-talk.
+Prism è un'app di chat per gruppi di amici, gratuita e open source (licenza MIT), in stile "Dark Liquid Glass". Ha amici, server con canali, thread, forum, chiamate, canali vocali, webcam e condivisione schermo. Si usa su Windows, Mac e Linux (app da installare; Mac e Linux sono nuove e in prova) e, in prova, dal telefono aprendo https://leobas2012.github.io/prism/ e aggiungendola alla schermata Home. Sul telefono non arrivano notifiche ad app chiusa e non ci sono scorciatoie globali, overlay e push-to-talk.
 Account, server e messaggi stanno su Supabase; le chiamate passano da LiveKit. Prism non ha la crittografia end-to-end: chi gestisce il progetto può leggere i messaggi, quindi non vanno scritte password o dati riservati.
 Limiti del progetto pubblico: 100 account in tutto, 3 server per account, 200 MB di allegati per account, 25 MB a file, 4.000 caratteri a messaggio.
 
