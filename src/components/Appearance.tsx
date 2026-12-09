@@ -1,6 +1,6 @@
 import { filePick } from "./AuthScreen";
 import { useState } from "react";
-import { ACCENTS, type Accent, BACKGROUNDS, type Background, shrinkImage } from "../services/theme";
+import { ACCENTS, type Accent, BACKGROUNDS, type Background, shrinkImage, THEMES } from "../services/theme";
 import { setLook, setWallpaper, useApp } from "../stores/app";
 
 export function Appearance() {
@@ -57,7 +57,11 @@ export function Appearance() {
             key={key}
             role="radio"
             aria-checked={key === background}
-            onClick={() => useApp.setState({ background: key })}
+            onClick={() => {
+              const theme = THEMES[key];
+              useApp.setState({ background: key, ...(theme && { glass: theme.glass }) });
+              if (theme) setLook({ tint: theme.tint });
+            }}
             className={`${choice(key === background)} h-14`}
             style={{ background: BACKGROUNDS[key].css || "#09090b" }}
           >

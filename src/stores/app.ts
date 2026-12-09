@@ -66,7 +66,7 @@ export const useApp = create<AppState>()(
       look: DEFAULT_LOOK,
       customSounds: {},
       shareQuality: "720",
-      background: "custom",
+      background: "prism",
       wallpaper: "",
       glass: 45,
       voiceMode: "voice",

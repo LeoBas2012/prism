@@ -16,7 +16,7 @@ function Row({ label, children }: { label: string; children: ReactNode }) {
   );
 }
 
-function Slider({ label, option, min, max, step, unit }: { label: string; option: "fontSize" | "radius" | "sidebarWidth" | "volume"; min: number; max: number; step: number; unit: string }) {
+function Slider({ label, option, min, max, step, unit }: { label: string; option: "fontSize" | "radius" | "sidebarWidth" | "volume" | "boardVolume"; min: number; max: number; step: number; unit: string }) {
   const value = useApp((s) => s.look[option]);
   return (
     <Row label={label}>
@@ -128,6 +128,7 @@ export function SoundSettings() {
       <Row label="Suoni">
         <input type="checkbox" checked={sounds} onChange={() => toggle("sounds")} className="accent-violet" />
       </Row>
+      <Slider label="Volume della soundboard" option="boardVolume" min={0} max={100} step={5} unit="%" />
       {sounds && (
         <>
           <Slider label="Volume" option="volume" min={0} max={100} step={5} unit="%" />

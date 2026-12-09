@@ -1,14 +1,7 @@
 import type { User } from "../types";
 import { Avatar } from "./Avatar";
+import { EFFECTS, PARTICLES } from "../services/cosmetics";
 import { Badge } from "./Badge";
-
-/** Le chiavi sono quelle salvate nel database dalla 0.5.0. */
-export const EFFECTS: Record<string, string> = {
-  sparkles: "Costellazione",
-  hearts: "Aurora",
-  snow: "Ologramma",
-  confetti: "Onda d’energia",
-};
 
 /** Cima della scheda utente: banner, avatar, nome ed eventuale effetto. */
 export function ProfileHeader({ user, username }: { user: User; username: string }) {
@@ -29,7 +22,7 @@ export function ProfileHeader({ user, username }: { user: User; username: string
       {effect && (
         <div aria-hidden className={`effect effect-${effect}`}>
           {/* Posizioni e ritardi fissi: sparsi senza numeri casuali. */}
-          {Array.from({ length: effect === "sparkles" ? 18 : 3 }, (_, i) => (
+          {Array.from({ length: PARTICLES[effect] ?? 3 }, (_, i) => (
             <span key={i} style={{ left: `${(i * 37) % 96}%`, top: `${(i * 53) % 92}%`, animationDelay: `${(i % 6) * 0.35}s` }} />
           ))}
         </div>

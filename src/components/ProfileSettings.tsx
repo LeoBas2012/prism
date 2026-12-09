@@ -4,10 +4,10 @@ import { asMember, STATUS } from "../services/roles";
 import { HOME, setPicture, useData } from "../stores/data";
 import { setServerProfile, updateProfile } from "../stores/manage";
 import type { StatusType, User } from "../types";
-import { EFFECTS, ProfileHeader } from "./ProfileHeader";
+import { DECORATIONS, EFFECTS } from "../services/cosmetics";
+import { ProfileHeader } from "./ProfileHeader";
 
 const input = "w-full rounded-lg border border-white/10 bg-black/40 px-2 py-1.5 text-sm outline-none focus:border-violet";
-const DECORATIONS = { gold: "Oro", rainbow: "Arcobaleno", neon: "Neon", fire: "Fuoco", ice: "Ghiaccio" };
 const BADGES = ["⭐", "🔥", "💎", "👑", "🎮", "🎵", "🐱", "🌙", "⚡", "🍀"];
 
 /** Esegue un salvataggio mostrando attesa ed errore. */

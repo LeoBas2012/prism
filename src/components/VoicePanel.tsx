@@ -1,7 +1,7 @@
 import { motion } from "framer-motion";
 import { useState } from "react";
 import { Mic, MicOff, MonitorOff, MonitorUp, PhoneOff, Music, Video, VideoOff, Volume2 } from "lucide-react";
-import { BOARD_SOUNDS } from "../services/boardSounds";
+import { BOARD_SOUNDS, preloadBoardSounds } from "../services/boardSounds";
 import { onScreen } from "../services/onScreen";
 import { asMember } from "../services/roles";
 import { useApp, useCurrent } from "../stores/app";
@@ -113,7 +113,7 @@ export function VoicePanel({ channel }: { channel: Channel }) {
             )}
             {connected && (
               <span className="relative flex" onKeyDown={(e) => e.key === "Escape" && setBoard(false)}>
-                <button aria-expanded={board} onClick={() => setBoard((v) => !v)} className="flex items-center gap-2 rounded-full glass-button px-4 py-2 text-sm">
+                <button aria-expanded={board} onClick={() => (preloadBoardSounds(), setBoard((v) => !v))} className="flex items-center gap-2 rounded-full glass-button px-4 py-2 text-sm">
                   <Music size={16} /> Suoni
                 </button>
                 {board && (

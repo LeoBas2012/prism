@@ -15,8 +15,8 @@ export const DEFAULT_LOOK = {
   customAccent: "",
   /** Tinta dei pannelli; "" = grigio di Prism. */
   tint: "#262626",
-  gradientFrom: "#7b24ff",
-  gradientTo: "#00080a",
+  gradientFrom: "#4c1d95",
+  gradientTo: "#0e7490",
   font: "prism" as keyof typeof FONTS,
   fontSize: 16,
   /** Arrotondamento degli angoli in percentuale. */
@@ -27,6 +27,8 @@ export const DEFAULT_LOOK = {
   sidebarWidth: 16,
   animations: true,
   volume: 50,
+  /** Volume dei suoni della soundboard che senti, in percentuale. */
+  boardVolume: 70,
   wave: "sine" as keyof typeof WAVES,
   muted: [] as (keyof typeof SOUND_GROUPS)[],
   muteKey: "Ctrl+Shift+KeyM",

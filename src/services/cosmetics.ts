@@ -1,0 +1,51 @@
+/** Cornici dell'avatar e effetti della scheda: le chiavi sono quelle salvate nel database e hanno uno stile in index.css. */
+export const DECORATIONS: Record<string, string> = {
+  gold: "Oro",
+  rainbow: "Arcobaleno",
+  neon: "Neon",
+  fire: "Fuoco",
+  ice: "Ghiaccio",
+  sunset: "Tramonto",
+  ocean: "Oceano",
+  emerald: "Smeraldo",
+  galaxy: "Galassia",
+  candy: "Caramella",
+  flowers: "Fiori",
+  leaves: "Foglie",
+  glitch: "Glitch",
+  dashed: "Tratteggio",
+  double: "Doppio anello",
+  shadow: "Ombra viola",
+  pulse: "Battito",
+  crown: "Corona",
+  halo: "Aureola",
+  catears: "Orecchie da gatto",
+  bunny: "Orecchie da coniglio",
+  horns: "Corna",
+  stars: "Stelle in orbita",
+  hearts: "Cuori",
+};
+
+export const EFFECTS: Record<string, string> = {
+  sparkles: "Costellazione",
+  hearts: "Aurora",
+  snow: "Ologramma",
+  confetti: "Onda d’energia",
+  rain: "Pioggia",
+  snowfall: "Neve",
+  fireflies: "Lucciole",
+  matrix: "Codice verde",
+  love: "Cuoricini",
+  party: "Coriandoli",
+  embers: "Braci",
+  glitch: "Glitch",
+  bubbles: "Bolle",
+  petals: "Petali",
+  neon: "Bordo neon",
+  scanner: "Scanner",
+  lightning: "Lampi",
+  shimmer: "Riflesso",
+};
+
+/** Gli effetti fatti di tante particelle; gli altri usano pochi strati. */
+export const PARTICLES: Record<string, number> = { sparkles: 18, rain: 14, snowfall: 16, fireflies: 10, matrix: 12, love: 9, party: 18, embers: 14, bubbles: 10, petals: 10 };

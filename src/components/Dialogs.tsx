@@ -13,12 +13,13 @@ import { DangerButton } from "./DangerButton";
 import { ImportDiscordDialog } from "./ImportDiscord";
 import { WebhooksDialog } from "./WebhooksDialog";
 
-export function Modal({ title, onClose, children, className = "w-80 space-y-3 p-5" }: { title: string; onClose: () => void; children: ReactNode; className?: string }) {
+/** `fade`: la finestra si fa quasi trasparente, per vedere i cambiamenti dietro mentre si muove uno slider. */
+export function Modal({ title, onClose, children, className = "w-80 space-y-3 p-5", fade = false }: { title: string; onClose: () => void; children: ReactNode; className?: string; fade?: boolean }) {
   return createPortal(
     <motion.div
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
-      className="fixed inset-0 z-40 grid place-items-center bg-black/50 backdrop-blur-md"
+      className={`fixed inset-0 z-40 grid place-items-center transition-[background-color,backdrop-filter] duration-200 ${fade ? "bg-transparent backdrop-blur-none" : "bg-black/50 backdrop-blur-md"}`}
       onMouseDown={onClose}
       // preventDefault: Esc già usato dentro (es. scelta del tasto push-to-talk).
       onKeyDown={(e) => e.key === "Escape" && !e.defaultPrevented && onClose()}
@@ -28,7 +29,7 @@ export function Modal({ title, onClose, children, className = "w-80 space-y-3 p-
         aria-modal="true"
         aria-label={title}
         initial={{ opacity: 0, scale: 0.96, y: 10 }}
-        animate={{ opacity: 1, scale: 1, y: 0 }}
+        animate={{ opacity: fade ? 0.4 : 1, scale: 1, y: 0 }}
         transition={{ type: "spring", stiffness: 420, damping: 32 }}
         onMouseDown={(e) => e.stopPropagation()}
         className={`glass-raised relative rounded-2xl ${className}`}

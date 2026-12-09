@@ -22,7 +22,8 @@ Per aggiungere un amico: in Messaggi diretti (il primo pulsante della barra dei 
 - "Invita amici" (icona persona accanto al nome del server) mostra il codice invito, che il proprietario può rigenerare.
 - Il proprietario può cambiare l'immagine del server (anche una GIF) dal menu ⋯ del server.
 - L'ingranaggio che compare passando sul canale (solo il proprietario) apre i permessi: canale privato (visibile solo a ruoli o persone scelte) e, per i canali community, chi può scrivere. Il canale community (leggono tutti, scrivono solo il proprietario e le persone scelte; gli altri possono solo reagire) si sceglie alla creazione, con il + accanto ai canali ("Crea canale": Testuale, Vocale, Forum o Community).
-- Tema: l'aspetto predefinito è un gradiente viola scuro con vetro; in Impostazioni > Aspetto si può tornare a "Prism classico" o cambiare colori, gradiente, vetro e tinta.
+- Temi: in Impostazioni > Aspetto ci sono "Prism" (gradiente viola scuro con vetro, quello di partenza) e "Dark" (il vecchio aspetto), più Aurora, Tramonto, Oceano, Foresta, Neon e "Il mio gradiente" con due colori a scelta; si cambiano anche colore, vetro e tinta dei pannelli. Muovendo uno slider la finestra delle impostazioni diventa semi-trasparente, così si vede il cambiamento.
+- Cornici dell'avatar (24, tra cui anelli colorati, corona, aureola, orecchie, corna, cuori) ed effetti della scheda (18, come pioggia, neve, lucciole, neon, glitch, bolle) si scelgono in Impostazioni > Profilo.
 - Ruoli colorati: si creano dal menu ⋯ del server ("Gestisci ruoli") e si assegnano cliccando un membro nella lista a destra. Possono fissare messaggi e gestire i canali.
 - Dal menu ⋯ del server anche: emoji, sticker e suoni personalizzati (fino a 50 per tipo), webhook per bot esterni (il proprietario crea un indirizzo segreto), eliminare il server o uscire. Il proprietario può espellere un membro dalla sua scheda.
 - Da un messaggio si può aprire un thread (discussione a parte).
@@ -45,7 +46,7 @@ In chat ognuna ha un'anteprima; "Apri" serve per entrare, ingrandire, giocare o 
 
 # Chiamate e vocale
 Canali vocali con webcam e condivisione dello schermo (720p, 1080p o 1080p 60 fps), durata della chiamata sempre in vista, volume regolabile per ogni persona (fino al 200%), scelta di microfono e uscita, soppressione del rumore e dell'eco.
-Soundboard (pulsante "Suoni" in un canale vocale): suoni già pronti (air horn, quack, applauso, grilli, sad horn, ba dum tss) più quelli aggiunti nel server.
+Soundboard (pulsante "Suoni" in un canale vocale): suoni già pronti (air horn, quack, applauso, grilli, sad horn, ba dum tss) più quelli aggiunti nel server. Si può premere più volte di seguito: i suoni si sovrappongono senza aspettare la fine del precedente. Il volume dei suoni che si sentono si regola in Impostazioni > Suoni e notifiche ("Volume della soundboard").
 Scorciatoie su Windows: Ctrl+Shift+M muta il microfono, Ctrl+Shift+D l'audio, Ctrl+Shift+O sposta l'overlay mostrato sopra i giochi in finestra. C'è anche il push-to-talk. Le scorciatoie si cambiano in Impostazioni.
 
 # Profilo e personalizzazione

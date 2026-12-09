@@ -17,11 +17,19 @@ con un aspetto che cambi come vuoi.
 
 </div>
 
+## Novità della 0.8.2
+
+- **24 cornici** per l'avatar (anelli colorati, corona, aureola, orecchie da gatto e da coniglio, corna, cuori, stelle in orbita…) e **18 effetti** per la scheda (pioggia, neve, lucciole, neon, glitch, bolle, petali…)
+- Due temi: **Prism** (gradiente viola con vetro, quello di partenza) e **Dark** (il vecchio aspetto), più "Il mio gradiente"
+- Muovendo uno slider o un colore nelle impostazioni, la finestra diventa **semi-trasparente**: vedi subito l'effetto su Prism
+- **Soundboard** con i suoni veri (air horn, quack, applauso, grilli da 3 secondi, sad trombone, ba dum tss): puoi premere più volte di seguito, si sovrappongono
+- Impostazione **Volume della soundboard**, per abbassare i suoni degli altri
+
 ## Novità della 0.8.1
 
 - L'importazione da Discord con il solo link d'invito porta anche il canale dell'invito e i **vocali** (se il server ha attivato il widget)
 - **Community** si sceglie alla creazione del canale, con il **+**
-- Il tema di partenza è il **gradiente viola** con vetro e tinta dei pannelli; il vecchio aspetto resta come "Prism classico"
+- Il tema di partenza è il **gradiente viola** con vetro e tinta dei pannelli; il vecchio aspetto resta come tema "Dark"
 
 ## Novità della 0.8.0
 
@@ -149,7 +157,7 @@ Con `/` o con il pulsante **Aggiungi funzionalità**, nelle chat e nei canali vo
 - Canali vocali con **webcam** e **condivisione schermo** a 720p, 1080p o 1080p 60 fps
 - **Soundboard**: i suoni di tutti i tuoi server, sentiti da chi è in chiamata
 - **Durata** della chiamata sempre in vista
-- **Suoni già pronti** nella soundboard (air horn, quack, applauso, grilli, sad horn, ba dum tss), in ogni server
+- **Suoni già pronti** nella soundboard (air horn, quack, applauso, grilli, sad horn, ba dum tss), in ogni server: si può spammare, e il volume si regola nelle impostazioni
 - Volume regolabile per ogni persona (fino al 200%), scelta di microfono e uscita
 - Soppressione del rumore e cancellazione dell'eco
 - **Push-to-talk**, scorciatoie globali a tua scelta (Ctrl+Shift+M per mutarsi, Ctrl+Shift+D per l'audio) e **overlay** sopra i giochi in finestra
@@ -163,13 +171,17 @@ Con `/` o con il pulsante **Aggiungi funzionalità**, nelle chat e nei canali vo
 
 - **Avatar e banner**, anche GIF animate
 - **Profilo diverso per ogni server**: nickname, avatar e bio
-- Cornici attorno all'avatar, effetti animati sulla scheda (costellazione, aurora, ologramma, onda d'energia), **badge** ed etichetta accanto al nome
+- 24 cornici attorno all'avatar, 18 effetti animati sulla scheda (costellazione, pioggia, neve, lucciole, neon, glitch…), **badge** ed etichetta accanto al nome
 - Stato (online, assente, non disturbare, invisibile), messaggio di stato e bio
 - **A cosa stai giocando**, se lo accendi nel profilo (app Windows, elenco di giochi noti)
 
 | Scheda di un membro | Il tuo profilo |
 | --- | --- |
 | <img src="docs/images/profilo.png" alt="Scheda utente con banner, cornice ed etichetta"> | <img src="docs/images/impostazioni-profilo.png" alt="Impostazioni del profilo con anteprima"> |
+
+<img src="docs/images/cornici.png" width="900" alt="Le 24 cornici dell'avatar">
+
+<img src="docs/images/effetti.png" width="900" alt="I 18 effetti della scheda">
 
 ### Aspetto
 

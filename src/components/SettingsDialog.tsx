@@ -1,6 +1,6 @@
 import { isTauri } from "@tauri-apps/api/core";
 import { Bell, Keyboard, LogOut, Mic, Palette, SlidersHorizontal, User, Users, X } from "lucide-react";
-import { type ReactNode, useState } from "react";
+import { type ReactNode, useEffect, useState } from "react";
 import { supabase } from "../services/supabase";
 import { useApp } from "../stores/app";
 import { Appearance } from "./Appearance";
@@ -52,11 +52,43 @@ const SECTIONS: { name: string; icon: typeof User; content: () => ReactNode }[] 
 
 export function SettingsDialog({ onClose }: { onClose: () => void }) {
   const [current, setCurrent] = useState(SECTIONS[0]!);
+  // Muovendo uno slider o un colore la finestra diventa quasi trasparente: si vede subito l'effetto su Prism.
+  const [fade, setFade] = useState(false);
+  useEffect(() => {
+    let held = false;
+    let timer = 0;
+    const control = (e: Event) => (e.target instanceof Element ? e.target.closest('input[type="range"], input[type="color"]') : null);
+    const settle = () => {
+      clearTimeout(timer);
+      timer = window.setTimeout(() => !held && setFade(false), 700);
+    };
+    const down = (e: Event) => {
+      if (control(e)) (held = true), setFade(true);
+    };
+    const up = () => {
+      held = false;
+      settle();
+    };
+    const change = (e: Event) => {
+      if (control(e)) setFade(true), settle();
+    };
+    document.addEventListener("pointerdown", down);
+    document.addEventListener("pointerup", up);
+    document.addEventListener("pointercancel", up);
+    document.addEventListener("input", change);
+    return () => {
+      clearTimeout(timer);
+      document.removeEventListener("pointerdown", down);
+      document.removeEventListener("pointerup", up);
+      document.removeEventListener("pointercancel", up);
+      document.removeEventListener("input", change);
+    };
+  }, []);
   // Le scorciatoie globali esistono solo nell'app installata.
   const sections = SECTIONS.filter((s) => isTauri() || s.name !== "Scorciatoie");
   const tab = "flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-sm max-md:w-auto max-md:shrink-0 max-md:whitespace-nowrap";
   return (
-    <Modal title="Impostazioni" onClose={onClose} className="flex h-[min(34rem,calc(100vh-5rem))] w-[min(42rem,calc(100vw-3rem))] max-md:h-[calc(100dvh-2rem)] max-md:w-[calc(100vw-1rem)] flex-col gap-3 bg-slab/95! p-5">
+    <Modal title="Impostazioni" onClose={onClose} fade={fade} className="flex h-[min(34rem,calc(100vh-5rem))] w-[min(42rem,calc(100vw-3rem))] max-md:h-[calc(100dvh-2rem)] max-md:w-[calc(100vw-1rem)] flex-col gap-3 bg-slab/95! p-5">
       <span className="absolute top-3 right-3">
         <IconButton label="Chiudi impostazioni" onClick={onClose}><X size={17} /></IconButton>
       </span>

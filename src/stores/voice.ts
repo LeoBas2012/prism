@@ -39,18 +39,21 @@ export const SHARE = {
   "1080p60": { label: "1080p 60 fps", width: 1920, height: 1080, frameRate: 60, bitrate: 8_000_000 },
 };
 
-/** Suoni della soundboard: solo file del nostro archivio, uno ogni 2 secondi per persona. */
-const lastSound = new Map<string, number>();
+/** Suoni della soundboard: solo file del nostro archivio. Si può spammare: il limite (8 ogni 3 secondi per persona) serve solo contro chi inonda la stanza. */
+const recentSounds = new Map<string, number[]>();
 function playBoard(url: unknown, from: string) {
-  const { deafened, speakerId } = useApp.getState();
+  const { deafened, speakerId, look } = useApp.getState();
+  const volume = look.boardVolume / 100;
   // "builtin:<nome>": uno dei suoni già pronti, che ogni app genera da sé (si invia solo il nome).
   const builtin = typeof url === "string" && url.startsWith("builtin:") ? url.slice(8) : null;
   if (deafened || typeof url !== "string" || (builtin ? !isSoundId(builtin) : !isOurFile(url) || !url.includes("/attachments/assets/"))) return;
-  if (Date.now() - (lastSound.get(from) ?? 0) < 2000) return;
-  lastSound.set(from, Date.now());
-  if (builtin) return void playBoardSound(builtin as SoundId, 0.7, speakerId);
+  const now = Date.now();
+  const recent = (recentSounds.get(from) ?? []).filter((t) => now - t < 3000);
+  if (recent.length >= 8) return;
+  recentSounds.set(from, [...recent, now]);
+  if (builtin) return void playBoardSound(builtin as SoundId, volume, speakerId);
   const audio = new Audio(url);
-  audio.volume = 0.7;
+  audio.volume = volume;
   void (speakerId ? audio.setSinkId(speakerId).catch(() => {}) : Promise.resolve()).then(() => audio.play()).catch(() => {});
 }
 

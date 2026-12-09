@@ -120,6 +120,80 @@ html[data-native] body { background: color-mix(in srgb, var(--color-void) calc(1
 .effect-confetti span:nth-child(3) { animation-delay: 1.6s !important; }
 @keyframes wave { from { transform: scale(0.8); opacity: 1; } to { transform: scale(6); opacity: 0; } }
 
+/* Altre cornici: anelli colorati... */
+.deco-sunset { background: conic-gradient(#fb923c, #ec4899, #8b5cf6, #fb923c); animation: spin 5s linear infinite; }
+.deco-ocean { background: conic-gradient(#0ea5e9, #67e8f9, #1e3a8a, #0ea5e9); animation: spin 5s linear infinite; }
+.deco-emerald { background: conic-gradient(#34d399, #064e3b, #6ee7b7, #34d399); animation: spin 5s linear infinite; }
+.deco-galaxy { background: conic-gradient(#1e1b4b, #7c3aed, #0f172a, #c084fc, #1e1b4b); animation: spin 7s linear infinite; }
+.deco-candy { background: repeating-conic-gradient(#f43f5e 0 15deg, #fff 15deg 30deg); animation: spin 8s linear infinite; }
+.deco-flowers { background: repeating-conic-gradient(#f9a8d4 0 18deg, #fde68a 18deg 26deg, #86efac 26deg 44deg); animation: spin 14s linear infinite; }
+.deco-leaves { background: repeating-conic-gradient(#16a34a 0 20deg, #86efac 20deg 32deg, #166534 32deg 40deg); animation: spin 14s linear infinite; }
+.deco-glitch { background: conic-gradient(#ff0050 0 25%, #00e5ff 25% 50%, #ff0050 50% 75%, #00e5ff 75%); animation: spin 1s steps(6) infinite; }
+/* ...e forme che non sono anelli: niente maschera, lo stile sta in sé e nei due pseudo-elementi. */
+.deco-dashed, .deco-double, .deco-shadow, .deco-pulse, .deco-crown, .deco-halo, .deco-catears, .deco-bunny, .deco-horns, .deco-stars, .deco-hearts { mask: none; background: none; }
+.deco-dashed { border: 2px dashed #fff; inset: -5px; animation: spin 9s linear infinite; }
+.deco-double { box-shadow: 0 0 0 2px #38bdf8, 0 0 0 5px #0b0b10, 0 0 0 7px #a78bfa; }
+.deco-shadow { box-shadow: 0 0 0 2px #1f1b2e, 0 0 10px 3px rgb(124 58 237 / 0.7); animation: breathe 3s ease-in-out infinite; }
+.deco-pulse { box-shadow: 0 0 0 2px #22d3ee, 0 0 8px 2px #22d3ee; animation: beat 1.2s ease-in-out infinite; }
+@keyframes breathe { 50% { box-shadow: 0 0 0 2px #1f1b2e, 0 0 18px 6px rgb(124 58 237 / 0.9); } }
+@keyframes beat { 0%, 100% { transform: scale(1); } 15% { transform: scale(1.1); } 30% { transform: scale(1); } 45% { transform: scale(1.07); } }
+.deco-crown::before, .deco-halo::before, .deco-catears::before, .deco-catears::after, .deco-bunny::before, .deco-bunny::after, .deco-horns::before, .deco-horns::after, .deco-stars::before, .deco-stars::after, .deco-hearts::before, .deco-hearts::after { content: ""; position: absolute; }
+.deco-crown::before { left: 18%; right: 18%; top: -34%; height: 38%; background: linear-gradient(#fde68a, #f59e0b); clip-path: polygon(0 100%, 0 20%, 25% 55%, 50% 0, 75% 55%, 100% 20%, 100% 100%); }
+.deco-halo::before { left: 16%; right: 16%; top: -24%; height: 22%; border: 2px solid #fde68a; border-radius: 50%; box-shadow: 0 0 6px #fde68a, inset 0 0 4px #fde68a; }
+.deco-catears::before, .deco-catears::after { top: -22%; width: 34%; height: 34%; background: #f9a8d4; clip-path: polygon(0 100%, 50% 0, 100% 100%); }
+.deco-catears::before { left: 4%; transform: rotate(-18deg); }
+.deco-catears::after { right: 4%; transform: rotate(18deg); }
+.deco-horns::before, .deco-horns::after { top: -24%; width: 30%; height: 36%; background: linear-gradient(#ef4444, #7f1d1d); clip-path: polygon(0 100%, 20% 0, 100% 100%); }
+.deco-horns::before { left: 8%; transform: rotate(-12deg); }
+.deco-horns::after { right: 8%; transform: rotate(12deg) scaleX(-1); }
+.deco-bunny::before, .deco-bunny::after { top: -46%; width: 24%; height: 52%; background: #fff; border-radius: 50% 50% 0 0 / 70% 70% 0 0; box-shadow: inset 0 0 0 3px #f9a8d4; }
+.deco-bunny::before { left: 22%; transform: rotate(-10deg); }
+.deco-bunny::after { right: 22%; transform: rotate(10deg); }
+.deco-stars { animation: spin 6s linear infinite; }
+.deco-stars::before { inset: -6%; background: radial-gradient(circle 2px at 50% 0, #fff 95%, transparent), radial-gradient(circle 2px at 100% 50%, #fde68a 95%, transparent), radial-gradient(circle 2px at 50% 100%, #fff 95%, transparent), radial-gradient(circle 2px at 0 50%, #fde68a 95%, transparent); filter: drop-shadow(0 0 3px #fff); }
+.deco-hearts::before, .deco-hearts::after { content: "♥"; color: #f472b6; font-size: 0.8rem; line-height: 1; text-shadow: 0 0 4px #be185d; animation: twinkle 2.4s ease-in-out infinite both; }
+.deco-hearts::before { top: -12%; left: -10%; }
+.deco-hearts::after { bottom: -8%; right: -10%; animation-delay: 1.2s; }
+html[data-avatar="square"] .avatar :is(.deco-dashed, .deco-double, .deco-shadow, .deco-pulse, .deco-crown, .deco-halo, .deco-catears, .deco-bunny, .deco-horns, .deco-stars, .deco-hearts) { mask: none; padding: 0; border-radius: 0; }
+
+/* Altri effetti della scheda: particelle che cadono, salgono o brillano. */
+@keyframes fall { from { top: -12%; } to { top: 108%; } }
+@keyframes rise { from { top: 108%; } to { top: -14%; } }
+@keyframes drift { from { transform: translate(0, 0); } to { transform: translate(24px, -16px); } }
+@keyframes sway { 0% { transform: translateX(0) rotate(0); } 50% { transform: translateX(14px) rotate(160deg); } 100% { transform: translateX(-6px) rotate(320deg); } }
+.effect-rain span { width: 1px; height: 14px; background: linear-gradient(transparent, rgb(147 197 253 / 0.9)); animation: fall 0.9s linear infinite; }
+.effect-snowfall span { width: 4px; height: 4px; border-radius: 50%; background: #fff; box-shadow: 0 0 4px #fff; animation: fall 5s linear infinite; }
+.effect-snowfall span:nth-child(3n) { animation-duration: 7s; width: 3px; height: 3px; }
+.effect-fireflies span { width: 4px; height: 4px; border-radius: 50%; background: #fde047; box-shadow: 0 0 8px 3px rgb(253 224 71 / 0.7); animation: drift 5s ease-in-out infinite alternate, twinkle 2.4s ease-in-out infinite both; }
+.effect-matrix span { width: 2px; height: 28px; background: linear-gradient(transparent, #4ade80); animation: fall 1.7s linear infinite; }
+.effect-matrix span:nth-child(2n) { animation-duration: 2.3s; opacity: 0.6; }
+.effect-love span { width: 12px; height: 12px; font-size: 12px; line-height: 1; color: #f472b6; animation: rise 5s ease-in infinite; }
+.effect-love span::before { content: "♥"; }
+.effect-love span:nth-child(2n) { animation-duration: 7s; color: #fb7185; }
+.effect-party span { width: 6px; height: 10px; background: #f87171; animation: fall 3.2s linear infinite, spin 1.4s linear infinite; }
+.effect-party span:nth-child(4n+1) { background: #fbbf24; }
+.effect-party span:nth-child(4n+2) { background: #34d399; }
+.effect-party span:nth-child(4n+3) { background: #60a5fa; }
+.effect-embers span { width: 3px; height: 3px; border-radius: 50%; background: #fb923c; box-shadow: 0 0 6px 2px rgb(249 115 22 / 0.8); animation: rise 4s ease-out infinite; }
+.effect-embers span:nth-child(2n) { animation-duration: 6s; background: #fde047; }
+.effect-bubbles span { width: 10px; height: 10px; border-radius: 50%; border: 1px solid rgb(255 255 255 / 0.7); background: radial-gradient(circle at 30% 30%, rgb(255 255 255 / 0.5), transparent 60%); animation: rise 6s linear infinite; }
+.effect-bubbles span:nth-child(2n) { animation-duration: 8s; width: 14px; height: 14px; }
+.effect-petals span { width: 9px; height: 6px; background: #f9a8d4; border-radius: 80% 0 80% 0; animation: fall 7s linear infinite, sway 3s ease-in-out infinite alternate; }
+.effect-glitch span { inset: auto 0 !important; width: auto; height: 6px; background: rgb(255 0 80 / 0.3); animation: slice 2.4s steps(1) infinite; }
+.effect-glitch span:nth-child(2) { background: rgb(0 229 255 / 0.3); animation-delay: 0.7s !important; }
+.effect-glitch span:nth-child(3) { background: rgb(255 255 255 / 0.2); animation-delay: 1.3s !important; }
+@keyframes slice { 0%, 100% { opacity: 0; } 10% { opacity: 1; top: 20%; transform: translateX(-6px); } 14% { opacity: 1; top: 60%; transform: translateX(8px); } 18% { opacity: 0; } 50% { opacity: 1; top: 80%; transform: translateX(-4px); } 54% { opacity: 0; } }
+.effect-neon { box-shadow: inset 0 0 0 2px var(--color-violet), inset 0 0 24px 2px rgb(from var(--color-violet) r g b / 0.5); animation: neonglow 2.4s ease-in-out infinite alternate; }
+.effect-neon span { display: none; }
+@keyframes neonglow { to { box-shadow: inset 0 0 0 2px #22d3ee, inset 0 0 34px 4px rgb(34 211 238 / 0.45); } }
+.effect-scanner span { inset: 0 0 auto 0 !important; width: auto; height: 3px; background: linear-gradient(90deg, transparent, #67e8f9, transparent); box-shadow: 0 0 12px 2px #22d3ee; animation: fall 2.6s linear infinite; }
+.effect-scanner span:nth-child(n+2) { display: none; }
+.effect-lightning span { inset: 0 !important; width: auto; height: auto; background: rgb(255 255 255 / 0.3); opacity: 0; animation: flash 4.5s steps(1) infinite; }
+.effect-lightning span:nth-child(n+2) { display: none; }
+@keyframes flash { 0%, 100% { opacity: 0; } 4% { opacity: 1; } 6% { opacity: 0; } 9% { opacity: 0.7; } 12% { opacity: 0; } }
+.effect-shimmer span { inset: 0 !important; width: auto; height: auto; background: linear-gradient(105deg, transparent 40%, rgb(255 255 255 / 0.35) 50%, transparent 60%); background-size: 300% 100%; animation: holo 3.6s ease-in-out infinite; }
+.effect-shimmer span:nth-child(n+2) { display: none; }
+
 @media (prefers-reduced-motion: reduce) { .deco { animation: none !important; } .effect { display: none; } }
 
 /* Super reazione: alone permanente e un'esplosione quando compare. */

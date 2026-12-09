@@ -21,8 +21,17 @@ export function applyTheme(accent: Accent, glass: number, custom = "") {
 const gradient = (a: string, b: string, c: string) => `linear-gradient(135deg, ${a}, ${b} 55%, ${c})`;
 
 /** Sfondi dell'intera finestra: scuri, perché il testo resti leggibile. */
+const dim = (color: string) => `color-mix(in srgb, ${color} 55%, #09090b)`;
+
+/** Un tema è lo sfondo con il suo vetro e la sua tinta dei pannelli. */
+export const THEMES: Partial<Record<string, { glass: number; tint: string }>> = {
+  prism: { glass: 45, tint: "#262626" },
+  none: { glass: 50, tint: "" },
+};
+
 export const BACKGROUNDS = {
-  none: { label: "Prism classico", css: "" },
+  prism: { label: "Prism", css: `linear-gradient(135deg, ${dim("#7b24ff")}, ${dim("#00080a")})` },
+  none: { label: "Dark", css: "" },
   aurora: { label: "Aurora", css: gradient("#312e81", "#0f172a", "#065f46") },
   sunset: { label: "Tramonto", css: gradient("#7c2d12", "#4a044e", "#1e1b4b") },
   ocean: { label: "Oceano", css: gradient("#0c4a6e", "#172554", "#042f2e") },
@@ -33,7 +42,6 @@ export type Background = keyof typeof BACKGROUNDS;
 
 export function applyBackground(background: Background | "image" | "custom", image: string, from: string, to: string) {
   // Sull'immagine un velo scuro: anche una foto chiara deve lasciar leggere.
-  const dim = (color: string) => `color-mix(in srgb, ${color} 55%, #09090b)`;
   const css =
     background === "image"
       ? image && `linear-gradient(rgb(9 9 11 / 0.68) 0 0), url("${image}") center / cover`
