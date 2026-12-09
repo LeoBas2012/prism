@@ -348,6 +348,14 @@ try {
   assert.equal((await rows(anna.c.from("profiles").select().eq("id", bruno.id))).length, 1, "l'autore resta riconoscibile");
   await rows(anna.c.from("servers").delete().eq("id", sid).select());
   await rows(anna.c.from("servers").delete().like("name", "Extra%").select());
+
+  // Importazione: server e canali in un colpo solo, community per gli annunci, niente tipi strani.
+  await denied(anna.c.rpc("import_server", { server_name: "Vuoto", items: [] }), "importa senza canali");
+  await denied(anna.c.rpc("import_server", { server_name: "Strano", items: [{ name: "x", kind: "dm" }] }), "tipo di canale non valido");
+  const imported = await rows(anna.c.rpc("import_server", { server_name: "Da Discord", items: [{ name: "generale", kind: "text" }, { name: "annunci", kind: "text", community: true }, { name: "vocale", kind: "voice", community: true }] }));
+  const made = await rows(anna.c.from("channels").select().eq("server_id", imported).order("position"));
+  assert.deepEqual(made.map((c) => [c.name, c.kind, c.is_community]), [["generale", "text", false], ["annunci", "text", true], ["vocale", "voice", false]]);
+  await rows(anna.c.from("servers").delete().eq("id", imported).select());
   assert.equal((await rows(anna.c.from("channels").select().neq("server_id", official?.id ?? sid))).length, 0);
 
   console.log("RLS e Realtime: tutto ok");

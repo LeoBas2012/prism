@@ -80,6 +80,8 @@ Per scegliere bene serve sapere anche questo:
 - **Canali privati**, visibili solo ai ruoli o alle persone scelte
 - Riordino dei canali trascinandoli, ed espulsione dei membri
 - **Immagine del server**, anche GIF animata
+- **Importa da Discord** (con **+**): canali, vocali, forum, annunci e immagine di un tuo server, tramite un bot creato da te
+  (non i messaggi né i membri). Il token serve una volta e non viene salvato
 - Canali **community**: scrivono solo il proprietario e le persone scelte, gli altri leggono e reagiscono
 - **Prism Official**: il server a cui ogni account è iscritto, con aggiornamenti, aiuto e feedback.
   Lì non si vede l'elenco degli altri iscritti; chi scrive nel feedback è visibile a tutti
@@ -203,6 +205,7 @@ Per preparare Supabase:
     npx supabase functions deploy webhook --no-verify-jwt
     npx supabase functions deploy youtube-search
     npx supabase functions deploy gemini
+    npx supabase functions deploy discord
     npx supabase secrets set GEMINI_API_KEY=...    # per @gemini (Google AI Studio)
     npx supabase secrets set YOUTUBE_API_KEY=...   # facoltativa: ricerca per nome (YouTube Data API v3)
 
@@ -228,7 +231,7 @@ Per aggiornare la pagina: `npm run build` e caricare il contenuto di `dist` sul 
     src/components   interfaccia
     src/stores       stato (Zustand)
     src/services     Supabase, suoni, notifiche, impostazioni locali
-    supabase         migrazioni, funzioni (livekit-token, link-preview, webhook, youtube-search, gemini), test
+    supabase         migrazioni, funzioni (livekit-token, link-preview, webhook, youtube-search, gemini, discord), test
     src-tauri/src    impostazioni locali in SQLite
 
 Account, server e messaggi stanno su Supabase; le impostazioni in `%APPDATA%\app.prism.chat\prism.db`.

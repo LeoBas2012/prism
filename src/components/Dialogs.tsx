@@ -10,6 +10,7 @@ import { AssetsDialog } from "./AssetsDialog";
 import { field, primary } from "./AuthScreen";
 import { Avatar } from "./Avatar";
 import { DangerButton } from "./DangerButton";
+import { ImportDiscordDialog } from "./ImportDiscord";
 import { WebhooksDialog } from "./WebhooksDialog";
 
 export function Modal({ title, onClose, children, className = "w-80 space-y-3 p-5" }: { title: string; onClose: () => void; children: ReactNode; className?: string }) {
@@ -67,6 +68,8 @@ export function AddFriendDialog({ onClose }: { onClose: () => void }) {
 }
 
 export function AddServerDialog({ onClose }: { onClose: () => void }) {
+  const [importing, setImporting] = useState(false);
+  if (importing) return <ImportDiscordDialog onClose={onClose} />;
   const enter = (id: string) => {
     useApp.getState().selectServer(id);
     onClose();
@@ -76,6 +79,8 @@ export function AddServerDialog({ onClose }: { onClose: () => void }) {
       <Form label="Nome del nuovo server" action="Crea server" autoFocus onSubmit={async (v) => enter(await createServer(v))} />
       <hr className="border-white/10" />
       <Form label="Codice invito" action="Entra con il codice" onSubmit={async (v) => enter(await joinServer(v))} />
+      <hr className="border-white/10" />
+      <button className={primary} onClick={() => setImporting(true)}>Importa da Discord</button>
     </Modal>
   );
 }
